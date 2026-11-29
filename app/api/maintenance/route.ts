@@ -194,6 +194,18 @@ export async function PATCH(request: Request) {
       await db.update(maintenanceOrders).set({ maintenanceStatus: "Aguardando aprovação da Ficha", requestApprovalStatus: "pending", approvalRequestedAt: now, approvalRequestedBy: access.user.userId, approvedAt: null, approvedBy: null }).where(eq(maintenanceOrders.id, order.id));
       return Response.json({ requestApprovalStatus: "pending", requestedAt: now });
     }
+    if (body.action === "set_status") {
+      const nextStatus = String(body.maintenanceStatus || "").trim();
+      if (!nextStatus) return Response.json({ error: "Informe o novo status da O.S." }, { status: 400 });
+      const isConcluded = /conclu/i.test(nextStatus);
+      const today = new Date().toISOString().slice(0, 10);
+      await db.update(maintenanceOrders).set({
+        maintenanceStatus: nextStatus,
+        status: isConcluded ? "closed" : "open",
+        closedAt: isConcluded ? (order.closedAt || today) : null,
+      }).where(eq(maintenanceOrders.id, order.id));
+      return Response.json({ ok: true, maintenanceStatus: nextStatus, status: isConcluded ? "closed" : "open" });
+    }
     if (body.action === "approve") {
       if (order.requestApprovalStatus !== "pending") return Response.json({ error: "A Ficha precisa estar aguardando aprovação." }, { status: 400 });
       const now = new Date().toISOString();

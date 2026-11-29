@@ -40,7 +40,7 @@ export async function GET(request: Request) {
       ? await db.select({ total: sql<number>`coalesce(sum(${measurements.amountCents}), 0)` }).from(measurements).where(and(eq(measurements.companyId, companyId), eq(measurements.contractId, contractItem.contractId), eq(measurements.status, "approved")))
       : [{ total: 0 }];
     const approvedMeasuredCents = Number(approvedMeasurement?.total || 0);
-    const contractualMonthlyCents = contractItem ? calculateContractMonthlyCents(contractItem) : asset.monthlyRentCents;
+    const contractualMonthlyCents = contractItem ? calculateContractMonthlyCents(contractItem) : 0;
     const movementCents = movementType === "mobilization" ? (contractItem?.mobilizationCents || 0) : movementType === "demobilization" ? (contractItem?.demobilizationCents || 0) : 0;
     if (movementType !== "normal" && !contractItem)
       return Response.json({ error: "Este equipamento não possui contrato vigente no período informado." }, { status: 404 });

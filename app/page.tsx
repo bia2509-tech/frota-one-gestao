@@ -3728,7 +3728,7 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
           <button type="button" onClick={() => setMode("list")} className="btn-secondary">Voltar à lista</button>
           {selected.orderKind === "purchase_service" && <>
             <button type="button" disabled={!items.length} onClick={printRequestSheet} className="btn-secondary disabled:opacity-50"><Printer size={16} />Exportar PDF / Ficha</button>
-            <button type="button" disabled={!items.length} onClick={() => exportMaintenanceOrderXlsx(selected, items)} className="btn-secondary disabled:opacity-50"><Download size={16} />Exportar Excel (.xlsx)</button>
+            <button type="button" disabled={!items.length} onClick={async () => { await exportMaintenanceOrderXlsx(selected, items); await offlineRequest("/api/maintenance", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, maintenanceOrderId: selected.id, action: "mark_printed" }) }); await loadOrders(selected.id); }} className="btn-secondary disabled:opacity-50"><Download size={16} />Exportar Excel (.xlsx)</button>
             {selected.approvalStatus === "not_requested" && <button type="button" disabled={!items.length || saving} onClick={() => approvalAction("request_approval")} className="rounded-xl bg-[#DC2626] px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-red-700 disabled:opacity-50">Solicitar aprovação da Ficha</button>}
           </>}
         </div>

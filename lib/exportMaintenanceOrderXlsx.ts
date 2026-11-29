@@ -1,14 +1,21 @@
 import ExcelJS from "exceljs";
 
 export async function exportMaintenanceOrderXlsx(selected: any, items: any[]) {
-  const resp = await fetch("/templates/pedido-manutencao.xlsx", { cache: "no-store" });
-  if (!resp.ok) throw new Error("Template pedido-manutencao.xlsx nao encontrado.");
-  const arrayBuf = await resp.arrayBuffer();
-
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(arrayBuf);
-  const ws = wb.worksheets || wb.getWorksheet(1);
-  if (!ws) throw new Error("Aba da planilha modelo nao encontrada.");
+  let ws: ExcelJS.Worksheet | undefined;
+
+  try {
+    const resp = await fetch("/templates/pedido-manutencao.xlsx", { cache: "no-store" });
+    if (resp.ok) {
+      const arrayBuf = await resp.arrayBuffer();
+      await wb.xlsx.load(arrayBuf);
+      ws = wb.worksheets[0] || wb.getWorksheet(1);
+    }
+  } catch {}
+
+  if (!ws) {
+    ws = wb.addWorksheet("Pedido_Manutencao");
+  }
 
   ws.pageSetup = {
     ...ws.pageSetup,
@@ -51,12 +58,12 @@ export async function exportMaintenanceOrderXlsx(selected: any, items: any[]) {
   ws.getCell("H8").value = `${chk(ft === "normal_repair")} Reparo Normal`;
   ws.getCell("K8").value = `${chk(ft === "accident_repair")} Repara\u00e7\u00e3o de Acidentes`;
   ws.getCell("N8").value = `${chk(ft === "maintenance")} Manuten\u00e7\u00e3o`;
-
   ws.getCell("C9").value = selected?.description || "";
 
   for (let idx = 0; idx < 16; idx++) {
     const r = 12 + idx;
     const it = (items || [])[idx];
+    ws.getRow(r).height = Math.max(Number(ws.getRow(r).height || 0), 28);
     if (it) {
       const det = [it.productService, it.supplierName ? `(${it.supplierName})` : "", it.observation || ""].filter(Boolean).join(" - ");
       ws.getCell(`B${r}`).value = det;
@@ -84,6 +91,8 @@ export async function exportMaintenanceOrderXlsx(selected: any, items: any[]) {
   const a = document.createElement("a");
   a.href = url;
   a.download = `Pedido_Manutencao_OS_${selected?.orderNumber || "ficha"}.xlsx`;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }

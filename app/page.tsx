@@ -3552,21 +3552,55 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
     setMessage(selected.orderKind === "purchase_service" ? "O.S. concluída. Custos enviados para a apropriação." : "O.S. concluída. Equipamento liberado e período de manutenção encerrado."); await loadCompany(companyId); const refreshedResponse = await fetch(`/api/maintenance?companyId=${encodeURIComponent(companyId)}`); const refreshedData = await refreshedResponse.json(); const refreshedOrder = (refreshedData.orders || []).find((row: any) => row.id === selected.id); if (refreshedOrder) { setSelected(refreshedOrder); setClosingDate(refreshedOrder.closedAt || effectiveClosingDate); }
   }
   async function printRequestSheet() {
-    if (!selected || !items.length) return setMessage("Lance todos os produtos e serviços antes de imprimir a Ficha.");
-    if (items.some((row) => row.itemOrigin !== "stock_withdrawal" && !row.supplierName)) return setMessage("Informe o fornecedor de cada item comprado antes de imprimir a Ficha.");
-    const printWindow = window.open("", "_blank", "width=1200,height=850");
-    if (!printWindow) return setMessage("Permita a abertura da janela de impressão no navegador.");
-    const response = await offlineRequest("/api/maintenance", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, maintenanceOrderId: selected.id, action: "mark_printed" }) });
-    const data = await response.json();
-    if (!response.ok) { printWindow.close(); return setMessage(data.error || "Não foi possível gerar a Ficha."); }
-    const esc = (value: any) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char] || char));
-    const money = (cents: number) => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-    const checked = (condition: boolean) => condition ? "☒" : "☐";
-    const itemRows = items.map((row, index) => `<tr><td>${index + 1}</td><td>${esc(row.productService)}${row.observation ? `<br><b>Observação:</b> ${esc(row.observation)}` : ""}${row.tireDot ? `<br>DOT: ${esc(row.tireDot)}` : ""}${row.batteryCertificateNumber ? `<br>Certificado: ${esc(row.batteryCertificateNumber)}` : ""}</td><td>${esc(row.supplierName || (row.itemOrigin === "stock_withdrawal" ? "ESTOQUE" : "—"))}</td><td>${Number(row.quantityMilli) / 1000}</td><td>${money(row.unitPriceCents)}</td><td>${money(row.discountCents || 0)}</td><td>${money(row.totalCents)}</td><td>${checked(row.paymentResponsibility === "lessor")} Reembolso<br>${checked(row.paymentResponsibility === "company_charge_lessor")} Desconto locador<br>${checked(row.paymentResponsibility === "company")} Custo obra</td></tr>`).join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Ficha de Pedido - O.S. ${esc(selected.orderNumber)}</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0;font-size:10px}h1{font-size:18px;margin:0;text-align:center}.cn{text-align:center;font-weight:bold;margin:2px 0 8px}.top,.grid,table{width:100%;border-collapse:collapse}.top td,.grid td,th,td{border:1px solid #111;padding:5px;vertical-align:middle}.label{font-size:8px;font-weight:bold;text-transform:uppercase;color:#333}.value{font-size:11px;font-weight:bold;margin-top:2px}.types{font-size:12px;word-spacing:3px;text-align:center}th{background:#eee;font-size:9px}td:nth-child(1){text-align:center}.desc{height:46px}.sign{height:58px;text-align:center;vertical-align:bottom!important}.obs{height:38px}.footer{margin-top:4px;font-size:8px;color:#555}.no{font-size:14px;font-weight:bold;text-align:right}</style></head><body><table class="top"><tr><td style="width:20%"><b>POWERCHINA</b><br>Gestão de Frota</td><td><h1>Pedido de Manutenção e Reparação de Veículos</h1><div class="cn">车辆保养维修申请表</div></td><td style="width:20%" class="no">O.S. Nº ${esc(selected.orderNumber)}</td></tr></table><table class="grid"><tr><td><div class="label">Data da aplicação / 申请日期</div><div class="value">${esc(selected.startedAt)}</div></td><td><div class="label">Frota / ID / 车队编号</div><div class="value">${esc(selected.fleetNumber)}</div></td><td><div class="label">Placa / 车牌</div><div class="value">${esc(selected.plate || "—")}</div></td><td><div class="label">Locador / 出租方</div><div class="value">${esc(selected.lessorName || "—")}</div></td><td><div class="label">Status da O.S. / 工单状态</div><div class="value">${esc(selected.maintenanceStatus || orderWorkflowStatus(selected).label)}</div></td></tr><tr><td colspan="2"><div class="label">Modelo / 型号</div><div class="value">${esc(selected.equipmentModel || selected.equipmentDescription)}</div></td><td colspan="2"><div class="label">Motorista / operador / 驾驶员</div><div class="value">${esc(selected.operatorName || "—")}</div></td><td><div class="label">KM / Horímetro / 公里·小时</div><div class="value">${esc(selected.kilometer ?? "—")} / ${esc(selected.hourmeter ?? "—")}</div></td></tr><tr><td colspan="5" class="types">${checked(selected.maintenanceFormType === "normal_repair")} Reparo normal / 正常维修 &nbsp;&nbsp; ${checked(selected.maintenanceFormType === "accident_repair")} Reparação de acidentes / 事故维修 &nbsp;&nbsp; ${checked(selected.maintenanceFormType === "maintenance")} Manutenção / 保养</td></tr><tr><td colspan="5" class="desc"><div class="label">Descrição / 情况描述</div><div class="value">${esc(selected.description)}</div></td></tr></table><table><thead><tr><th>Item / 项目</th><th>Detalhar / 说明</th><th>Fornecedor / 供应商</th><th>Qtde. / 数量</th><th>Valor unit. / 单价</th><th>Desconto / 折扣</th><th>Total / 总额</th><th>Destino / 费用归属</th></tr></thead><tbody>${itemRows}<tr><td colspan="6" style="text-align:right;font-weight:bold">PREÇO FINAL / 最终价格</td><td colspan="2" style="font-size:13px;font-weight:bold">${money(items.reduce((sum, row) => sum + Number(row.totalCents || 0), 0))}</td></tr></tbody></table><table class="grid"><tr><td class="sign">Gerente<br>经理</td><td class="sign">Subgerente<br>副经理</td><td class="sign">Verificador / Aprovação<br>审批</td><td class="sign">Requerente / 申请人<br>${esc(selected.requestedBy || "—")}</td></tr><tr><td colspan="4" class="obs"><b>OBSERVAÇÃO / 备注:</b></td></tr></table><div class="footer">Ficha gerada pelo Frota One. Os campos marcados refletem os dados lançados na O.S. ${esc(selected.orderNumber)}. Conferir antes de solicitar aprovação.</div><script>window.onload=()=>{window.print()}<\/script></body></html>`;
-    printWindow.document.open(); printWindow.document.write(html); printWindow.document.close();
-    setSelected({ ...selected, maintenanceStatus: "Aguardando assinatura da Ficha", requestPrintedAt: data.requestPrintedAt });
-    setMessage("Ficha impressa/gerada. Confira os campos e então solicite a aprovação.");
+    if (!selected || !items.length) return setMessage("Lance todos os produtos e servi\u00e7os antes de imprimir a Ficha.");
+    if (items.some((row) => row.itemOrigin !== "stock_withdrawal" && !row.supplierName)) {
+      return setMessage("Informe o fornecedor de cada item comprado antes de imprimir a Ficha.");
+    }
+    const respList = Array.from(new Set(items.map((r: any) => String(r.paymentResponsibility || "")).filter(Boolean)));
+    const pagtoLabel = respList.includes("lessor")
+      ? (respList.length > 1 ? "REEMBOLSO PARCIAL" : "REEMBOLSO (Locador)")
+      : respList.includes("company_charge_lessor")
+        ? "N\u00c3O (Desconto Locador)"
+        : "N\u00c3O (Custo Obra)";
+    const ft = String(selected.maintenanceFormType || "");
+    const chk = (ok: boolean) => (ok ? "&#9745;" : "&#9744;");
+    const fleetType = selected.fleetType || (selected.lessorName ? "Locado / \u79df\u8d41" : "Pr\u00f3prio / \u81ea\u6709");
+    const totalFinal = items.reduce((acc, r) => acc + Number(r.totalCents || 0), 0) / 100;
+    const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const rowsHtml = Array.from({ length: 16 }, (_, idx) => {
+      const it = items[idx];
+      const det = it ? [it.productService, it.supplierName ? `(${it.supplierName})` : "", it.observation || ""].filter(Boolean).join(" - ") : "";
+      return `<tr>
+        <td style="text-align:center">${idx + 1}</td>
+        <td style="text-align:left;padding:3px 6px">${det}</td>
+        <td style="text-align:center">${it ? (Number(it.quantityMilli || 0) / 1000).toLocaleString("pt-BR") : ""}</td>
+        <td style="text-align:center">${it ? (it.unit || "UN") : ""}</td>
+        <td style="text-align:right;padding:3px 6px">${it ? fmt(Number(it.unitPriceCents || 0) / 100) : ""}</td>
+        <td style="text-align:right;padding:3px 6px">${it ? fmt(Number(it.discountCents || 0) / 100) : ""}</td>
+        <td style="text-align:right;padding:3px 6px">${it ? fmt(Number(it.totalCents || 0) / 100) : ""}</td>
+      </tr>`;
+    }).join("");
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Pedido Manuten\u00e7\u00e3o OS ${selected.orderNumber}</title>
+      <style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial,sans-serif;font-size:10px;color:#000}table{width:100%;border-collapse:collapse}td,th{border:1px solid #000;padding:4px 5px;vertical-align:middle}.hdr{display:flex;align-items:center;justify-content:space-between;border:1px solid #000;border-bottom:none;padding:6px 10px}</style>
+      </head><body>
+      <div class="hdr"><img src="/assets/sepco1-logo-template.png" style="height:36px"/><div style="text-align:center;flex:1"><div style="font-size:15px;font-weight:700">Pedido de Manuten\u00e7\u00e3o e Repara\u00e7\u00e3o de Ve\u00edculos</div><div style="font-size:12px;font-weight:700">\u8f66 \u8f86 \u4fdd \u517b \u7ef4 \u4fee \u7533 \u8bf7 \u8868</div></div><div style="width:110px"></div></div>
+      <table>
+        <tr><td colspan="4"><b>No. ${selected.orderNumber || ""}</b></td><td colspan="3" style="text-align:right"><b>Data da aplica\u00e7\u00e3o: ${String(selected.startedAt || "").slice(0, 10)}</b></td></tr>
+        <tr><th>PLACA<br/>\u76d8\u5b50</th><td>${selected.plate || selected.fleetNumber || ""}</td><th>LOCADOR</th><td>${selected.lessorName || ""}</td><th>FRENTE DE SERVI\u00c7O</th><td colspan="2">${selected.costCenter || ""}</td></tr>
+        <tr><th>Modelo<br/>\u578b\u53f7</th><td colspan="3">${selected.equipmentModel || selected.equipmentDescription || ""}</td><th>Motorista<br/>\u53f8\u673a</th><td colspan="2">${selected.operatorName || ""}</td></tr>
+        <tr><th>Tipo Frota<br/>\u673a\u961f\u7c7b\u578b</th><td>${fleetType}</td><th>Pagto/Res.<br/>\u4ed8\u6b3e/\u8d23\u4efb</th><td><b>${pagtoLabel}</b></td><td>${chk(ft === "normal_repair")} Reparo Normal</td><td>${chk(ft === "accident_repair")} Repara\u00e7\u00e3o de Acidentes</td><td>${chk(ft === "maintenance")} Manuten\u00e7\u00e3o</td></tr>
+        <tr><th>Descri\u00e7\u00e3o<br/>\u60c5\u51b5\u63cf\u8ff0</th><td colspan="6" style="height:36px;vertical-align:top">${selected.description || ""}</td></tr>
+        <tr><th colspan="7" style="background:#f2f4f8">Itens de manuten\u00e7\u00e3o e or\u00e7amento &nbsp;&nbsp; \u7ef4\u4fee\u9879\u76ee\u53ca\u4ef7\u683c\u4f30\u7b97</th></tr>
+        <tr style="background:#f8fafc"><th>Itens</th><th>Detalhar</th><th>QTDE</th><th>UNID.</th><th>Valor unit.</th><th>Desconto</th><th>Valor total</th></tr>
+        ${rowsHtml}
+        <tr><th colspan="6" style="text-align:right">PRE\u00c7O FINAL</th><th style="text-align:right">${fmt(totalFinal)}</th></tr>
+        <tr><td colspan="2" style="height:44px;vertical-align:bottom;text-align:center"><b>Gerente \u7ecf\u7406</b></td><td colspan="2" style="vertical-align:bottom;text-align:center"><b>Subgerente \u526f\u7ecf\u7406</b></td><td style="vertical-align:bottom;text-align:center"><b>Verificador \u5ba1\u6279</b></td><td colspan="2" style="vertical-align:bottom;text-align:center"><b>Requerente \u7533\u8bf7\u4eba</b><br/>${selected.requestedBy || ""}</td></tr>
+        <tr><td colspan="7" style="height:32px;vertical-align:top"><b>OBSERVA\u00c7\u00c3O:</b> ${selected.notes || ""}</td></tr>
+      </table><script>window.onload=function(){window.print();}</script></body></html>`;
+    const win = window.open("", "_blank");
+    if (win) { win.document.open(); win.document.write(html); win.document.close(); }
+    await offlineRequest("/api/maintenance", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, maintenanceOrderId: selected.id, action: "mark_printed" }) });
+    await loadOrders(selected.id);
   }
   async function approvalAction(action: "request_approval" | "approve") { if (!selected) return; const response = await offlineRequest("/api/maintenance", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, maintenanceOrderId: selected.id, action }) }); const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível atualizar a Ficha."); const nextStatus = action === "approve" ? "approved" : "pending"; setSelected({ ...selected, maintenanceStatus: action === "approve" ? "Ficha aprovada" : "Aguardando aprovação da Ficha", requestApprovalStatus: nextStatus }); setMessage(action === "approve" ? "Ficha de Pedido aprovada. A O.S. já pode ser concluída." : "Ficha enviada para aprovação com todos os itens e fornecedores informados."); }
   async function saveQuotation(event: React.FormEvent) {

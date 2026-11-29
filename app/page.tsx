@@ -2922,10 +2922,14 @@ function Dashboard({
           <button type="button" onClick={() => { setScreen("Contratos"); setModal("novo contrato"); }} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><FileText size={14} className="text-[#006EFD]" /> Novo Contrato</button>
           <button type="button" onClick={() => setScreen("Equipamentos")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><FileSpreadsheet size={14} className="text-[#006EFD]" /> Importar Planilha</button>
           <button type="button" onClick={() => setScreen("Relatórios")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><BarChart3 size={14} className="text-[#006EFD]" /> Relatórios</button>
-          <button type="button" onClick={() => setScreen("Apropriação")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><ClipboardCheck size={14} className="text-[#006EFD]" /> Gerar Apropriação</button>
+          <button type="button" onClick={() => setScreen("Apropriação")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><ClipboardCheck size={14} className="text-[#006EFD]" /> Gerar Apropria??o</button>
         </div>
       </div>
     </div>
+  
+      </div>
+    </div>
+  </div>
   );
 }
 function ModulePage({

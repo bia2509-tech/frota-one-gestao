@@ -999,7 +999,7 @@ Object.assign(zh, {
   "Saldo disponível:": "可用余额：",
   "Horímetro": "小时表",
   "KM": "公里数"
-});; Traduções explícitas do formulário e das abas de Contratos. Os escapes Unicode mantêm os caracteres chineses intactos em qualquer codificação do editor.
+}); // Traduções explícitas do formulário e das abas de Contratos. Os escapes Unicode mantêm os caracteres chineses intactos em qualquer codificação do editor.
 Object.assign(zh, {
   "Número do contrato": "\u5408\u540c\u7f16\u53f7",
   "Número do aditivo": "\u8865\u5145\u534f\u8bae\u7f16\u53f7",
@@ -1064,21 +1064,21 @@ function dynamicChinese(value: string) {
   return value
     .replace(/Contrato vence em (\d+) dias/gi, "合同将在 $1 天后到期")
     .replace(/Tacógrafo vence em (\d+) dias/gi, "行车记录仪将在 $1 天后到期")
-    .replace(\d+)\s+registro\(s\)/gi, "$1 条记录")
-    .replace(\d+)\s+resultado\(s\)/gi, "$1 个结果")
-    .replace(\d+)\s+equipamento\(s\) disponível\(is\)/gi, "$1 台设备可用")
-    .replace(\d+)\s+produto\(s\) e serviço\(s\)/gi, "$1 项产品和服务")
-    .replace(\d+)\s+lançamento\(s\) salvo\(s\) neste aparelho e ainda não confirmado\(s\) na base/gi, "$1 条记录保存在本设备，尚未写入数据库")
-    .replace(\d+)\s+lançamento\(s\) aguardando sincronização/gi, "$1 条记录等待同步")
+    .replace(/(\d+)\s+registro\(s\)/gi, "$1 条记录")
+    .replace(/(\d+)\s+resultado\(s\)/gi, "$1 个结果")
+    .replace(/(\d+)\s+equipamento\(s\) disponível\(is\)/gi, "$1 台设备可用")
+    .replace(/(\d+)\s+produto\(s\) e serviço\(s\)/gi, "$1 项产品和服务")
+    .replace(/(\d+)\s+lançamento\(s\) salvo\(s\) neste aparelho e ainda não confirmado\(s\) na base/gi, "$1 条记录保存在本设备，尚未写入数据库")
+    .replace(/(\d+)\s+lançamento\(s\) aguardando sincronização/gi, "$1 条记录等待同步")
     .replace(/Offline\s*•\s*(\d+)\s+lançamento\(s\) salvo\(s\) neste aparelho/gi, "离线 • $1 条记录已保存在本设备")
-    .replace(\d+)\s+resultado\(s\)/gi, "$1 个结果")
-    .replace(\d+)\s+item\(ns\)/gi, "$1 个项目")
-    .replace(\d+)\s+checklist\(s\) registrado\(s\)/gi, "$1 份检查表已登记")
-    .replace(\d+)\s+dias restantes/gi, "$1 天后到期")
-    .replace(\d+)\s+dia\(s\)/gi, "$1 天")
-    .replace(\d+)\s+dias?/gi, "$1 天")
-    .replace(\d+)\s+alertas?/gi, "$1 条提醒")
-    .replace(\d+)\s+registros aguardam conferência/gi, "$1 条记录等待审核")
+    .replace(/(\d+)\s+resultado\(s\)/gi, "$1 个结果")
+    .replace(/(\d+)\s+item\(ns\)/gi, "$1 个项目")
+    .replace(/(\d+)\s+checklist\(s\) registrado\(s\)/gi, "$1 份检查表已登记")
+    .replace(/(\d+)\s+dias restantes/gi, "$1 天后到期")
+    .replace(/(\d+)\s+dia\(s\)/gi, "$1 天")
+    .replace(/(\d+)\s+dias?/gi, "$1 天")
+    .replace(/(\d+)\s+alertas?/gi, "$1 条提醒")
+    .replace(/(\d+)\s+registros aguardam conferência/gi, "$1 条记录等待审核")
     .replace(/faltam\s+(\d+)\s+km/gi, "还差 $1 公里")
     .replace(/\bFrota\b/gi, "车队")
     .replace(/\bplaca\b/gi, "车牌")
@@ -1121,8 +1121,8 @@ function applyLanguage(root: HTMLElement, language: Language) {
       originalText.set(node, detected || current);
     const pt = originalText.get(node)!;
     const translated = translatedValue(pt, language);
-    const before = (node.nodeValue || "").match(/^\s*?.[0] || "",
-      after = (node.nodeValue || "").match(/\s*$?.[0] || "";
+    const before = (node.nodeValue || "").match(/^\s*/)?.[0] || "",
+      after = (node.nodeValue || "").match(/\s*$/)?.[0] || "";
     if (current !== translated)
       node.nodeValue = `${before}${translated}${after}`;
   }
@@ -1374,7 +1374,7 @@ export default function Home() {
           </label>
           <div className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
             <div className="grid h-9 w-9 place-items-center rounded-full bg-blue-600 text-sm font-bold">
-              {currentUser.name.split(/\s+.slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
+              {currentUser.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
             </div>
             <div>
               <div className="text-sm font-semibold">{currentUser.name}</div>
@@ -2394,8 +2394,8 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
     const esc = (value: any) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char] || char));
     const money = (cents: number) => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     const checked = (condition: boolean) => condition ? "☒" : "☐";
-    const itemRows = items.map((row, index) => `<tr><td>${index + 1}</td><td>${esc(row.productService)}${row.observation ? `<br><b>Observação:</b> ${esc(row.observation)}` : ""}${row.tireDot ? `<br>DOT: ${esc(row.tireDot)}` : ""}${row.batteryCertificateNumber ? `<br>Certificado: ${esc(row.batteryCertificateNumber)}` : ""}</td><td>${esc(row.supplierName || (row.itemOrigin === "stock_withdrawal" ? "ESTOQUE" : "—"))}</td><td>${Number(row.quantityMilli) / 1000}</td><td>${money(row.unitPriceCents)}</td><td>${money(row.discountCents || 0)}</td><td>${money(row.totalCents)}</td><td>${checked(row.paymentResponsibility === "lessor")} Reembolso<br>${checked(row.paymentResponsibility === "company_charge_lessor")} Desconto locador<br>${checked(row.paymentResponsibility === "company")} Custo obra</td></tr>`).join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Ficha de Pedido - O.S. ${esc(selected.orderNumber)}</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0;font-size:10px}h1{font-size:18px;margin:0;text-align:center}.cn{text-align:center;font-weight:bold;margin:2px 0 8px}.top,.grid,table{width:100%;border-collapse:collapse}.top td,.grid td,th,td{border:1px solid #111;padding:5px;vertical-align:middle}.label{font-size:8px;font-weight:bold;text-transform:uppercase;color:#333}.value{font-size:11px;font-weight:bold;margin-top:2px}.types{font-size:12px;word-spacing:3px;text-align:center}th{background:#eee;font-size:9px}td:nth-child(1){text-align:center}.desc{height:46px}.sign{height:58px;text-align:center;vertical-align:bottom!important}.obs{height:38px}.footer{margin-top:4px;font-size:8px;color:#555}.no{font-size:14px;font-weight:bold;text-align:right}</style></head><body><table class="top"><tr><td style="width:20%"><b>POWERCHINA</b><br>Gestão de Frota</td><td><h1>Pedido de Manutenção e Reparação de Veículos</h1><div class="cn">车辆保养维修申请表</div></td><td style="width:20%" class="no">O.S. Nº ${esc(selected.orderNumber)}</td></tr></table><table class="grid"><tr><td><div class="label">Data da aplicação</div><div class="value">${esc(selected.startedAt)}</div></td><td><div class="label">Frota / ID</div><div class="value">${esc(selected.fleetNumber)}</div></td><td><div class="label">Placa</div><div class="value">${esc(selected.plate || "—")}</div></td><td><div class="label">Locador</div><div class="value">${esc(selected.lessorName || "—")}</div></td><td><div class="label">Status da O.S.</div><div class="value">${esc(selected.maintenanceStatus || orderWorkflowStatus(selected).label)}</div></td></tr><tr><td colspan="2"><div class="label">Modelo</div><div class="value">${esc(selected.equipmentModel || selected.equipmentDescription)}</div></td><td colspan="2"><div class="label">Motorista / operador</div><div class="value">${esc(selected.operatorName || "—")}</div></td><td><div class="label">KM / Horímetro</div><div class="value">${esc(selected.kilometer ?? "—")} / ${esc(selected.hourmeter ?? "—")}</div></td></tr><tr><td colspan="5" class="types">${checked(selected.maintenanceFormType === "normal_repair")} Reparo normal &nbsp;&nbsp; ${checked(selected.maintenanceFormType === "accident_repair")} Reparação de acidentes &nbsp;&nbsp; ${checked(selected.maintenanceFormType === "maintenance")} Manutenção</td></tr><tr><td colspan="5" class="desc"><div class="label">Descrição</div><div class="value">${esc(selected.description)}</div></td></tr></table><table><thead><tr><th>Item</th><th>Detalhar</th><th>Fornecedor</th><th>Qtde.</th><th>Valor unit.</th><th>Desconto</th><th>Total</th><th>Destino</th></tr></thead><tbody>${itemRows}<tr><td colspan="6" style="text-align:right;font-weight:bold">PREÇO FINAL</td><td colspan="2" style="font-size:13px;font-weight:bold">${money(items.reduce((sum, row) => sum + Number(row.totalCents || 0), 0))}</td></tr></tbody></table><table class="grid"><tr><td class="sign">Gerente<br>经理</td><td class="sign">Subgerente<br>副经理</td><td class="sign">Verificador / Aprovação<br>审批</td><td class="sign">Requerente<br>${esc(selected.requestedBy || "—")}</td></tr><tr><td colspan="4" class="obs"><b>OBSERVAÇÃO:</b></td></tr></table><div class="footer">Ficha gerada pelo Frota One. Os campos marcados refletem os dados lançados na O.S. ${esc(selected.orderNumber)}. Conferir antes de solicitar aprovação.</div><script>window.onload=()=>{window.print()}<\/script></body></html>`;
+    const itemRows = items.map((row, index) => `<tr><td>${index + 1}</td><td>${esc(row.productService)}${row.observation ? `<br><b>Observação:</b> ${esc(row.observation)}` : ""}${row.tireDot ? `<br>DOT: ${esc(row.tireDot)}` : ""}${row.batteryCertificateNumber ? `<br>Certificado: ${esc(row.batteryCertificateNumber)}` : ""}</td><td>${esc(row.supplierName || (row.itemOrigin === "stock_withdrawal" ? "ESTOQUE" : "—"))}</td><td>${Number(row.quantityMilli) / 1000}</td><td>${money(row.unitPriceCents)}</td><td>${money(row.discountCents || 0)}</td><td>${money(row.totalCents)}</td><td>${checked(row.paymentResponsibility === "lessor")} Reembolso<br>${checked(row.paymentResponsibility === "company_charge_lessor")} // Desconto locador<br>${checked(row.paymentResponsibility === "company")} // Custo obra</td></tr>`).join("");
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Ficha de Pedido - O.S. ${esc(selected.orderNumber)}</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0;font-size:10px}h1{font-size:18px;margin:0;text-align:center}.cn{text-align:center;font-weight:bold;margin:2px 0 8px}.top,.grid,table{width:100%;border-collapse:collapse}.top td,.grid td,th,td{border:1px solid #111;padding:5px;vertical-align:middle}.label{font-size:8px;font-weight:bold;text-transform:uppercase;color:#333}.value{font-size:11px;font-weight:bold;margin-top:2px}.types{font-size:12px;word-spacing:3px;text-align:center}th{background:#eee;font-size:9px}td:nth-child(1){text-align:center}.desc{height:46px}.sign{height:58px;text-align:center;vertical-align:bottom!important}.obs{height:38px}.footer{margin-top:4px;font-size:8px;color:#555}.no{font-size:14px;font-weight:bold;text-align:right}</style></head><body><table class="top"><tr><td style="width:20%"><b>POWERCHINA</b><br>Gestão de Frota</td><td><h1>Pedido de Manutenção e Reparação de Veículos</h1><div class="cn">车辆保养维修申请表</div></td><td style="width:20%" class="no">O.S. Nº ${esc(selected.orderNumber)}</td></tr></table><table class="grid"><tr><td><div class="label">Data da aplicação</div><div class="value">${esc(selected.startedAt)}</div></td><td><div class="label">Frota / ID</div><div class="value">${esc(selected.fleetNumber)}</div></td><td><div class="label">Placa</div><div class="value">${esc(selected.plate || "—")}</div></td><td><div class="label">Locador</div><div class="value">${esc(selected.lessorName || "—")}</div></td><td><div class="label">Status da O.S.</div><div class="value">${esc(selected.maintenanceStatus || orderWorkflowStatus(selected).label)}</div></td></tr><tr><td colspan="2"><div class="label">Modelo</div><div class="value">${esc(selected.equipmentModel || selected.equipmentDescription)}</div></td><td colspan="2"><div class="label">Motorista / operador</div><div class="value">${esc(selected.operatorName || "—")}</div></td><td><div class="label">KM / Horímetro</div><div class="value">${esc(selected.kilometer ?? "—")} / ${esc(selected.hourmeter ?? "—")}</div></td></tr><tr><td colspan="5" class="types">${checked(selected.maintenanceFormType === "normal_repair")} // Reparo normal &nbsp;&nbsp; ${checked(selected.maintenanceFormType === "accident_repair")} // Reparação de acidentes &nbsp;&nbsp; ${checked(selected.maintenanceFormType === "maintenance")} Manutenção</td></tr><tr><td colspan="5" class="desc"><div class="label">Descrição</div><div class="value">${esc(selected.description)}</div></td></tr></table><table><thead><tr><th>Item</th><th>Detalhar</th><th>Fornecedor</th><th>Qtde.</th><th>Valor unit.</th><th>Desconto</th><th>Total</th><th>Destino</th></tr></thead><tbody>${itemRows}<tr><td colspan="6" style="text-align:right;font-weight:bold">PREÇO FINAL</td><td colspan="2" style="font-size:13px;font-weight:bold">${money(items.reduce((sum, row) => sum + Number(row.totalCents || 0), 0))}</td></tr></tbody></table><table class="grid"><tr><td class="sign">Gerente<br>经理</td><td class="sign">Subgerente<br>副经理</td><td class="sign">Verificador / Aprovação<br>审批</td><td class="sign">Requerente<br>${esc(selected.requestedBy || "—")}</td></tr><tr><td colspan="4" class="obs"><b>OBSERVAÇÃO:</b></td></tr></table><div class="footer">Ficha gerada pelo Frota One. Os campos marcados refletem os dados lançados na O.S. ${esc(selected.orderNumber)}. Conferir antes de solicitar aprovação.</div><script>window.onload=()=>{window.print()}<\/script></body></html>`;
     printWindow.document.open(); printWindow.document.write(html); printWindow.document.close();
     setSelected({ ...selected, maintenanceStatus: "Aguardando assinatura da Ficha", requestPrintedAt: data.requestPrintedAt });
     setMessage("Ficha impressa/gerada. Confira os campos e então solicite a aprovação.");
@@ -3229,7 +3229,7 @@ function GenericModule({
     </div>
   );
 }
-const emptyEquipmentForm = () => ({ id: "", fleetNumber: "", plate: "", description: "", equipmentType: "", brand: "", model: "", manufactureYear: "", chassis: "", renavam: "", color: "", fuelType: "", serialNumber: "", ownerName: "", ownerTaxId: "", lessorId: "", lessorName: "", lessorTaxId: "", ownershipType: "leased", isCommodatum: "no", commodatumName: "", commodatumTaxId: "", status: "registering", monthlyRent: "", arrivalDate: "", departureDate: "", registrationDate: "", crlvExpiryDate: "", tachographNumber: "", tachographCalibrationDate: "", tachographExpiryDate: "", insuranceProvider: "", insurancePolicyNumber: "", insuranceStartDate: "", insuranceExpiryDate: "", projectName: "", frontName: "", costCenter: "", operatorName: "", measurementType: "kilometer", currentKilometer: "", currentHourmeter: "", observation: "" }); Mantido apenas para compatibilidade com versões antigas do componente móvel, que não é mais exibido nem aceita gravações no sistema.
+const emptyEquipmentForm = () => ({ id: "", fleetNumber: "", plate: "", description: "", equipmentType: "", brand: "", model: "", manufactureYear: "", chassis: "", renavam: "", color: "", fuelType: "", serialNumber: "", ownerName: "", ownerTaxId: "", lessorId: "", lessorName: "", lessorTaxId: "", ownershipType: "leased", isCommodatum: "no", commodatumName: "", commodatumTaxId: "", status: "registering", monthlyRent: "", arrivalDate: "", departureDate: "", registrationDate: "", crlvExpiryDate: "", tachographNumber: "", tachographCalibrationDate: "", tachographExpiryDate: "", insuranceProvider: "", insurancePolicyNumber: "", insuranceStartDate: "", insuranceExpiryDate: "", projectName: "", frontName: "", costCenter: "", operatorName: "", measurementType: "kilometer", currentKilometer: "", currentHourmeter: "", observation: "" }); // Mantido apenas para compatibilidade com versões antigas do componente móvel, que não é mais exibido nem aceita gravações no sistema.
 const newEntryChecklist = () => [] as Array<{ label: string; result: string; observation: string; photoName?: string }>;
 
 function DeletionRequestButton({ companyId, module, entityType, entityId, label, snapshot, onSent }: { companyId: string; module: string; entityType: string; entityId: string; label: string; snapshot?: unknown; onSent?: (message: string) => void }) {
@@ -3355,7 +3355,7 @@ function EquipmentPage() {
   }
   function documentFields(text: string, documentType: string) {
     const clean = text.replace(/\r/g, "").replace(/[ \t]+/g, " ");
-    const dateToIso = (value: string) => { const match = value.match(\d{2})[\/.\-](\d{2})[\/.\-](\d{4}); return match ? `${match[3]}-${match[2]}-${match[1]}` : ""; };
+    const dateToIso = (value: string) => { const match = value.match(/^(\d{2})[\/.-](\d{2})[\/.-](\d{4})$/); return match ? `${match[3]}-${match[2]}-${match[1]}` : ""; };
     if (documentType === "crlv") {
       const plate = (clean.match(/\b[A-Z]{3}[0-9][A-Z0-9][0-9]{2}\b/i)?.[0] || "").toUpperCase();
       const renavam = valueAfterLabel(clean, ["RENAVAM"], "[0-9.\\- ]{9,16}").replace(/\D/g, "");
@@ -3584,7 +3584,7 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
       if (typeof raw === "number") { const date = new Date(Math.round((raw - 25569) * 86400000)); return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10); }
       const text = String(raw ?? "").trim();
       if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
-      const parts = text.split(/[\/.-];
+      const parts = text.split(/[\/.-]/);
       return parts.length === 3 ? `${parts[2].padStart(4, "20")}-${parts[1].padStart(2, "0")}-${parts[0].padStart(2, "0")}` : "";
     };
     const statusValue = (raw: any) => {
@@ -3938,13 +3938,13 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
         const value = String(raw ?? "").trim();
         if (!value || /^[-—–]+$/.test(value)) return "";
         if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
-        const match = value.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4});
+        const match = value.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
         return match ? `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}` : "";
       };
       const parseNumber = (raw: any) => { if (typeof raw === "number") return raw; const value = String(raw ?? "").trim().replace(/\./g, "").replace(",", "."); const result = Number(value); return value && Number.isFinite(result) ? result : null; };
       const rows = matrix.slice(headerIndex + 1).map((row, index) => {
         const identity = String(cell(row, columns.identity) ?? "").trim();
-        const pieces = identity.split(/[\/|].map((value) => value.trim()).filter(Boolean);
+        const pieces = identity.split(/[\/|]/).map((value) => value.trim()).filter(Boolean);
         const state = String(cell(row, columns.status) ?? "").trim();
         const actualExitDate = columns.actualExit.map((column) => parseDate(cell(row, column))).find(Boolean) || "";
         return {
@@ -4170,7 +4170,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
     setEquipmentRows(rows); setEquipmentId(rows[0]?.id || ""); setData(null);
   }
   async function loadMaintenanceRule(id: string) { const response = await fetch(`/api/maintenance-rule?companyId=${encodeURIComponent(id)}`), json = await response.json(); if (response.ok) setMaintenanceGraceDays(Number(json.graceDays ?? 2)); }
-  async function saveMaintenanceRule() { if (!companyId) return; setSavingMaintenanceRule(true); const response = await fetch("/api/maintenance-rule", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, graceDays: maintenanceGraceDays }) }), json = await response.json(); setSavingMaintenanceRule(false); setMessage(response.ok ? `${json.message} A partir do ${json.discountStartsOnDay}º dia contínuo, todos os dias do período serão descontados.` : json.error || "Não foi possível atualizar a regra."); if (response.ok) setData(null); }
+  async function saveMaintenanceRule() { if (!companyId) return; setSavingMaintenanceRule(true); const response = await fetch("/api/maintenance-rule", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, graceDays: maintenanceGraceDays }) }), json = await response.json(); setSavingMaintenanceRule(false); setMessage(response.ok ? `${json.message} // A partir do ${json.discountStartsOnDay}º dia contínuo, todos os dias do período serão descontados.` : json.error || "Não foi possível atualizar a regra."); if (response.ok) setData(null); }
   async function generate() { if (!companyId || !equipmentId) return setMessage("Selecione a empresa e o equipamento."); setMessage("Calculando..."); const response = await fetch(`/api/appropriation?companyId=${encodeURIComponent(companyId)}&equipmentId=${encodeURIComponent(equipmentId)}&referenceMonth=${referenceMonth}&periodStart=${periodStart}&periodEnd=${periodEnd}&movementType=${movementType}`), json = await response.json(); if (!response.ok) { setData(null); return setMessage(json.error || "Não foi possível calcular a apropriação."); } setData(json); setMessage(""); }
   const money = (cents = 0) => (Number(cents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const ap = data?.appropriation, financial = data?.maintenanceFinancial, fuelSummary = data?.fuel, quickSummary = data?.quickServices;
@@ -4230,7 +4230,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await templateResponse.arrayBuffer());
       const sheet = workbook.getWorksheet("MEDIÇÃO") || workbook.worksheets[0];
-      if (!sheet) throw new Error("A planilha MEDIÇÃO não foi encontrada no modelo de apropriação."); Clear the #VALUE! placeholder present in the official template.
+      if (!sheet) throw new Error("A planilha MEDIÇÃO não foi encontrada no modelo de apropriação."); // Clear the #VALUE! placeholder present in the official template.
       for (const address of ["A1", "C3"]) sheet.getCell(address).value = null;      const logoResponse = await fetch("/assets/sepco1-logo-template.png");
       if (logoResponse.ok) {
         const logoFile = await logoResponse.blob();
@@ -4250,7 +4250,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         } finally {
           URL.revokeObjectURL(logoUrl);
         }
-      } Guarda as linhas diárias já formatadas para restaurar integralmente o estilo do molde.
+      } // Guarda as linhas diárias já formatadas para restaurar integralmente o estilo do molde.
       const dailyTemplateRows = [13, 14, 15].map((rowNumber) => {
         const row = sheet.getRow(rowNumber);
         return { rowNumber, height: row.height, styles: Array.from({ length: 17 }, (_, index) => JSON.parse(JSON.stringify(row.getCell(index + 1).style || {}))) };
@@ -4264,9 +4264,9 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const insertCount = totalRow - 16;
       const originalMerges: string[] = [...(sheet.model?.merges || Object.keys(sheet._merges || {}))];
       for (const merge of originalMerges) sheet.unMergeCells(merge);
-      if (insertCount > 0) { Continua o padrão já formatado do molde: 13, 14 e 15; a primeira nova linha repete 15.
+      if (insertCount > 0) { // Continua o padrão já formatado do molde: 13, 14 e 15; a primeira nova linha repete 15.
         sheet.insertRows(16, Array.from({ length: insertCount }, () => []), "n");
-        for (let rowIndex = 16; rowIndex < 16 + insertCount; rowIndex++) { A linha 13 tem borda de início do quadro. Repeti-la a cada três linhas criava bordas sobrepostas no Excel; use a linha 15 como padrão de continuação para todas as linhas inseridas.
+        for (let rowIndex = 16; rowIndex < 16 + insertCount; rowIndex++) { // A linha 13 tem borda de início do quadro. Repeti-la a cada três linhas criava bordas sobrepostas no Excel; use a linha 15 como padrão de continuação para todas as linhas inseridas.
           const sourceRowIndex = 15;
           const referenceRow = sheet.getRow(sourceRowIndex);
           const targetRow = sheet.getRow(rowIndex);
@@ -4280,14 +4280,14 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         }
       }
       for (const merge of originalMerges) {
-        const match = merge.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$;
+        const match = merge.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);
         if (!match) throw new Error(`N\u00e3o foi poss\u00edvel preservar a c\u00e9lula mesclada ${merge} do modelo.`);
         const [, startColumn, startRowText, endColumn, endRowText] = match;
         const startRow = Number(startRowText), endRow = Number(endRowText);
         const shiftedStart = startRow >= 16 ? startRow + insertCount : startRow;
         const shiftedEnd = startRow < 16 && endRow >= 16 ? endRow + insertCount : endRow >= 16 ? endRow + insertCount : endRow;
         sheet.mergeCells(`${startColumn}${shiftedStart}:${endColumn}${shiftedEnd}`);
-      } Restaura bordas, formatos, alturas e alinhamentos exatos das linhas preformatadas 13–15.
+      } // Restaura bordas, formatos, alturas e alinhamentos exatos das linhas preformatadas 13–15.
       for (const templateRow of dailyTemplateRows) {
         const row = sheet.getRow(templateRow.rowNumber);
         row.height = templateRow.height;
@@ -4333,7 +4333,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         const distance = start != null && end != null ? Math.round((Number(end) - Number(start) + Number.EPSILON) * 100) / 100 : 0;
         const liters = Number(fuel?.litersMilli || 0) / 1000, fuelCents = Number(fuel?.totalCents || 0);
         const serviceCents = services.reduce((sum: number, item: any) => sum + Number(item.totalCents || 0), 0);
-        totalDistance = Math.round((totalDistance + distance) * 100) / 100; totalLiters = Math.round((totalLiters + liters) * 1000) / 1000; totalFuelCents += fuelCents; totalServiceCents += serviceCents; A e B são colunas auxiliares fora da área impressa. Não recriar as fórmulas do modelo: algumas versões do Excel/WPS avaliam essas referências como #VALOR! após inserir linhas no intervalo diário.
+        totalDistance = Math.round((totalDistance + distance) * 100) / 100; totalLiters = Math.round((totalLiters + liters) * 1000) / 1000; totalFuelCents += fuelCents; totalServiceCents += serviceCents; // A e B são colunas auxiliares fora da área impressa. Não recriar as fórmulas do modelo: algumas versões do Excel/WPS avaliam essas referências como #VALOR! após inserir linhas no intervalo diário.
         set(`A${rowNumber}`, null);
         set(`B${rowNumber}`, null);
         set(`C${rowNumber}`, new Date(`${day}T12:00:00Z`), "dd/mm");
@@ -4863,7 +4863,7 @@ function ReportsPageLegacy() {
   const [reportCompanies, setReportCompanies] = useState<any[]>([]), [reportCompanyId, setReportCompanyId] = useState("");
   const [reportRows, setReportRows] = useState<any[]>([]), [reportMessage, setReportMessage] = useState(""), [reportLoading, setReportLoading] = useState(false), [reportData, setReportData] = useState<any>(null);
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const list=data.companies||[]; setReportCompanies(list); if(list[0]) setReportCompanyId(list[0].id); }).catch(()=>setReportMessage("Não foi possível carregar as empresas.")); }, []);
-  const periodDates = () => { const match=period.match(\d{2})\\d{2})\\d{4}) a (\d{2})\\d{2})\\d{4}); return match ? { from:`${match[3]}-${match[2]}-${match[1]}`, to:`${match[6]}-${match[5]}-${match[4]}` } : { from:"",to:"" }; };
+  const periodDates = () => { const match=period.match(/(\d{2})\/(\d{2})\/(\d{4}) a (\d{2})\/(\d{2})\/(\d{4})/); return match ? { from:`${match[3]}-${match[2]}-${match[1]}`, to:`${match[6]}-${match[5]}-${match[4]}` } : { from:"",to:"" }; };
   async function generateSelectedReport(name=selectedReport) {
     if(!reportCompanyId) return; setReportLoading(true); setReportMessage(""); setReportRows([]);
     try { const {from,to}=periodDates();

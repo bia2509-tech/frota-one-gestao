@@ -2615,14 +2615,14 @@ function Dashboard({
       const fresh = { cache: "no-store" as RequestCache };
       const q = encodeURIComponent(companyId);
       const [eqR, ctR, odR, flR, dlR, rsR, invR, delR] = await Promise.allSettled([
-        fetch(`/api/equipment?companyId=${q}`, fresh),
-        fetch(`/api/contracts?companyId=${q}`, fresh),
-        fetch(`/api/maintenance?companyId=${q}`, fresh),
-        fetch(`/api/fuel?companyId=${q}`, fresh),
-        fetch(`/api/daily-logs?companyId=${q}`, fresh),
-        fetch(`/api/rapid-services?companyId=${q}`, fresh),
-        fetch(`/api/invoices?companyId=${q}`, fresh),
-        fetch(`/api/deletion-requests?companyId=${q}`, fresh),
+        fetch(`/api/equipmentçcompanyId=${q}`, fresh),
+        fetch(`/api/contractsçcompanyId=${q}`, fresh),
+        fetch(`/api/maintenanceçcompanyId=${q}`, fresh),
+        fetch(`/api/fuelçcompanyId=${q}`, fresh),
+        fetch(`/api/daily-logsçcompanyId=${q}`, fresh),
+        fetch(`/api/rapid-servicesçcompanyId=${q}`, fresh),
+        fetch(`/api/invoicesçcompanyId=${q}`, fresh),
+        fetch(`/api/deletion-requestsçcompanyId=${q}`, fresh),
       ]);
       const parse = async (r: PromiseSettledResult<Response>) =>
         r.status === "fulfilled" && r.value.ok ? await r.value.json() : {};
@@ -2758,24 +2758,24 @@ function Dashboard({
   const categoryBars = [
     { name: "Abastecimento", valor: Math.round(totalFuelCents / 100), label: (totalFuelCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#006EFD" },
     { name: "Borracharia / Lavajato", valor: Math.round(rapidTotalCents / 100), label: (rapidTotalCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#E30613" },
-    { name: "Manuten??o", valor: Math.round(maintCostCents / 100), label: (maintCostCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#10B981" },
-    { name: "Loca??o / Contratos", valor: Math.round(contractTotalCents / 100), label: (contractTotalCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#F59E0B" },
+    { name: "Manutenção", valor: Math.round(maintCostCents / 100), label: (maintCostCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#10B981" },
+    { name: "Locação / Contratos", valor: Math.round(contractTotalCents / 100), label: (contractTotalCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#F59E0B" },
   ];
 
   const donutData = [
-    { name: "Em opera??o", value: eqActive, color: "#10B981" },
-    { name: "Em manuten??o", value: eqMaint, color: "#F59E0B" },
+    { name: "Em operação", value: eqActive, color: "#10B981" },
+    { name: "Em manutenção", value: eqMaint, color: "#F59E0B" },
     { name: "Desmobilizados", value: eqDemob, color: "#94A3B8" },
     { name: "Reservas / Outros", value: eqReserve, color: "#006EFD" },
   ];
 
   const operationalAlerts = [
-    { show: preventiveByDailyLogs.length > 0, tone: "amber", text: `${preventiveByDailyLogs.length} Manuten??es Preventivas programadas`, target: "Ordens de Servi?o" as Screen },
-    { show: expiringContracts.length + expiredContracts.length > 0, tone: "amber", text: `${expiringContracts.length + expiredContracts.length} contratos pr?ximos do vencimento`, target: "Contratos" as Screen },
-    { show: overdueOrders.length > 0, tone: "red", text: `${overdueOrders.length} O.S. em atraso`, target: "Ordens de Servi?o" as Screen },
+    { show: preventiveByDailyLogs.length > 0, tone: "amber", text: `${preventiveByDailyLogs.length} Manutenções Preventivas programadas`, target: "Ordens de Serviço" as Screen },
+    { show: expiringContracts.length + expiredContracts.length > 0, tone: "amber", text: `${expiringContracts.length + expiredContracts.length} contratos próximos do vencimento`, target: "Contratos" as Screen },
+    { show: overdueOrders.length > 0, tone: "red", text: `${overdueOrders.length} O.S. em atraso`, target: "Ordens de Serviço" as Screen },
     { show: lowComboios.length > 0, tone: "blue", text: `${lowComboios.length} comboios abaixo de 40% da capacidade`, target: "Abastecimento" as Screen },
-    { show: pendingInvoices.length > 0, tone: "red", text: `${pendingInvoices.length} Notas fiscais pendentes de apropria??o`, target: "Notas fiscais" as Screen },
-    { show: pendingApprovals.length > 0, tone: "red", text: `${pendingApprovals.length} solicita??es de exclus?o aguardando aprova??o`, target: "Central administrativa" as Screen },
+    { show: pendingInvoices.length > 0, tone: "red", text: `${pendingInvoices.length} Notas fiscais pendentes de apropriação`, target: "Notas fiscais" as Screen },
+    { show: pendingApprovals.length > 0, tone: "red", text: `${pendingApprovals.length} solicitações de exclusão aguardando aprovação`, target: "Central administrativa" as Screen },
   ].filter((a) => a.show);
   return (
     <div id="exec-dashboard-print" className="space-y-4">
@@ -2783,45 +2783,45 @@ function Dashboard({
       <div className="relative overflow-hidden rounded-2xl border border-[#0B2D6B]/30 p-5 text-white shadow-lg" style={{ backgroundImage: "linear-gradient(90deg, rgba(11,45,107,0.92) 0%, rgba(11,45,107,0.68) 45%, rgba(11,45,107,0.85) 100%), url('/banner-frota-sepco1.png')", backgroundSize: "cover", backgroundPosition: "center" }}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-100">SEPCO1 ? Frota One Gest?o</div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-100">SEPCO1 ? Frota One Gestão</div>
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Painel Operacional da Frota</h1>
-            <p className="mt-0.5 text-xs text-blue-100 sm:text-sm">Gest?o integrada de equipamentos, contratos, manuten??o, abastecimento e custos.</p>
+            <p className="mt-0.5 text-xs text-blue-100 sm:text-sm">Gestão integrada de equipamentos, contratos, manutenção, abastecimento e custos.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-2 rounded-xl border border-white/25 bg-[#0B2D6B]/85 px-3 py-2 text-xs backdrop-blur-sm">
               <CalendarClock size={16} className="text-blue-200" />
-              <span className="font-semibold text-blue-100">Per?odo:</span>
+              <span className="font-semibold text-blue-100">Período:</span>
               <input type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} className="rounded bg-white/15 px-2 py-0.5 text-xs font-bold text-white outline-none" />
-              <span>?</span>
+              <span>ç</span>
               <input type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} className="rounded bg-white/15 px-2 py-0.5 text-xs font-bold text-white outline-none" />
             </div>
-            <button type="button" onClick={() => window.print()} className="no-print-exec inline-flex items-center gap-2 rounded-xl bg-[#E30613] px-4 py-2.5 text-xs font-extrabold text-white shadow-md transition hover:bg-red-700"><Printer size={16} /> Imprimir Relat?rio Executivo</button>
+            <button type="button" onClick={() => window.print()} className="no-print-exec inline-flex items-center gap-2 rounded-xl bg-[#E30613] px-4 py-2.5 text-xs font-extrabold text-white shadow-md transition hover:bg-red-700"><Printer size={16} /> Imprimir Relatçrio Executivo</button>
           </div>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <button type="button" onClick={() => setScreen("Equipamentos")} className="rounded-xl bg-gradient-to-br from-[#0B2D6B] to-[#006EFD] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Truck size={20} /></div><div><div className="text-[11px] font-semibold text-blue-100">Equipamentos Gerenciados</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(totalEq)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-blue-100">{eqActive} ativos | {eqMaint} em manuten??o | {eqDemob} desmob.</div></button>
+          <button type="button" onClick={() => setScreen("Equipamentos")} className="rounded-xl bg-gradient-to-br from-[#0B2D6B] to-[#006EFD] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Truck size={20} /></div><div><div className="text-[11px] font-semibold text-blue-100">Equipamentos Gerenciados</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(totalEq)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-blue-100">{eqActive} ativos | {eqMaint} em manutenção | {eqDemob} desmob.</div></button>
           <button type="button" onClick={() => setScreen("Contratos")} className="rounded-xl bg-gradient-to-br from-[#065F46] to-[#10B981] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><FileText size={20} /></div><div><div className="text-[11px] font-semibold text-emerald-100">Contratos Ativos</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(activeContracts.length)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-emerald-100">{fmtBrl(contractTotalCents)}</div></button>
-          <button type="button" onClick={() => setScreen("Ordens de Servi?o")} className="rounded-xl bg-gradient-to-br from-[#C2410C] to-[#F97316] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Wrench size={20} /></div><div><div className="text-[11px] font-semibold text-orange-100">O.S. em Andamento</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(openOrders.length)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-orange-100">{preventiveOrders.length} Preventivas | {correctiveOrders.length} Corretivas</div></button>
-          <button type="button" onClick={() => setScreen("Abastecimento")} className="rounded-xl bg-gradient-to-br from-[#4C1D95] to-[#7C3AED] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Fuel size={20} /></div><div><div className="text-[11px] font-semibold text-purple-100">Consumo (Per?odo)</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(totalLiters)} L</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-purple-100">{fmtBrl(totalFuelCents)}</div></button>
-          <button type="button" onClick={() => setScreen("Servi?os r?pidos")} className="rounded-xl bg-gradient-to-br from-[#0F766E] to-[#14B8A6] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Package size={20} /></div><div><div className="text-[11px] font-semibold text-teal-100">Custos Adicionais</div><div className="text-xl font-extrabold leading-tight">{fmtBrl(rapidTotalCents)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-teal-100">Borracharia e Lavajato</div></button>
-          <button type="button" onClick={() => setScreen("Contratos")} className="rounded-xl bg-gradient-to-br from-[#0B2D6B] to-[#1D4ED8] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><BarChart3 size={20} /></div><div><div className="text-[11px] font-semibold text-blue-100">Saldo Contratual</div><div className="text-xl font-extrabold leading-tight">{fmtBrl(contractBalanceCents)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-blue-100">{expiringContracts.length} vencem em at? 30 dias</div></button>
+          <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl bg-gradient-to-br from-[#C2410C] to-[#F97316] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Wrench size={20} /></div><div><div className="text-[11px] font-semibold text-orange-100">O.S. em Andamento</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(openOrders.length)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-orange-100">{preventiveOrders.length} Preventivas | {correctiveOrders.length} Corretivas</div></button>
+          <button type="button" onClick={() => setScreen("Abastecimento")} className="rounded-xl bg-gradient-to-br from-[#4C1D95] to-[#7C3AED] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Fuel size={20} /></div><div><div className="text-[11px] font-semibold text-purple-100">Consumo (Período)</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(totalLiters)} L</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-purple-100">{fmtBrl(totalFuelCents)}</div></button>
+          <button type="button" onClick={() => setScreen("Serviços rápidos")} className="rounded-xl bg-gradient-to-br from-[#0F766E] to-[#14B8A6] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Package size={20} /></div><div><div className="text-[11px] font-semibold text-teal-100">Custos Adicionais</div><div className="text-xl font-extrabold leading-tight">{fmtBrl(rapidTotalCents)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-teal-100">Borracharia e Lavajato</div></button>
+          <button type="button" onClick={() => setScreen("Contratos")} className="rounded-xl bg-gradient-to-br from-[#0B2D6B] to-[#1D4ED8] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><BarChart3 size={20} /></div><div><div className="text-[11px] font-semibold text-blue-100">Saldo Contratual</div><div className="text-xl font-extrabold leading-tight">{fmtBrl(contractBalanceCents)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-blue-100">{expiringContracts.length} vencem em até 30 dias</div></button>
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Truck size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Situa??o da Frota</h3></div>
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Truck size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Situação da Frota</h3></div>
           <div className="mt-3 grid grid-cols-[135px_1fr] items-center gap-3">
             <div className="relative h-[135px] w-[135px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={totalEq > 0 ? donutData : [{ name: "Sem dados", value: 1, color: "#E2E8F0" }]} dataKey="value" innerRadius={42} outerRadius={62} paddingAngle={2}>{(totalEq > 0 ? donutData : [{ color: "#E2E8F0" }]).map((entry, i) => <Cell key={i} fill={entry.color} />)}</Pie></PieChart></ResponsiveContainer><div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"><span className="text-xl font-extrabold text-slate-900">{fmtInt(totalEq)}</span><span className="text-[10px] font-semibold text-slate-500">Equipamentos</span></div></div>
             <div className="space-y-2 text-xs">{donutData.map((d) => (<div key={d.name} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 font-medium text-slate-700"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.color }} />{d.name}</span><span className="font-extrabold text-slate-900">{d.value} <span className="font-normal text-slate-400">({pct(d.value)}%)</span></span></div>))}</div>
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Wrench size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Ordens de Servi?o (O.S.)</h3></div>
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Wrench size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Ordens de Serviço (O.S.)</h3></div>
           <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <button type="button" onClick={() => setScreen("Ordens de Servi?o")} className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-center transition hover:bg-blue-100/70"><div className="text-2xl font-extrabold text-[#006EFD]">{openOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Em andamento</div></button>
-            <button type="button" onClick={() => setScreen("Ordens de Servi?o")} className="rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-center transition hover:bg-amber-100/70"><div className="text-2xl font-extrabold text-amber-600">{awaitingOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Aguard. aprova??o</div></button>
-            <button type="button" onClick={() => setScreen("Ordens de Servi?o")} className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3 text-center transition hover:bg-emerald-100/70"><div className="text-2xl font-extrabold text-emerald-600">{concludedPeriodOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Conclu?das (per?odo)</div></button>
-            <button type="button" onClick={() => setScreen("Ordens de Servi?o")} className="rounded-xl border border-red-100 bg-red-50/70 p-3 text-center transition hover:bg-red-100/70"><div className="text-2xl font-extrabold text-[#E30613]">{overdueOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Atrasadas</div></button>
+            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-center transition hover:bg-blue-100/70"><div className="text-2xl font-extrabold text-[#006EFD]">{openOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Em andamento</div></button>
+            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-center transition hover:bg-amber-100/70"><div className="text-2xl font-extrabold text-amber-600">{awaitingOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Aguard. aprovação</div></button>
+            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3 text-center transition hover:bg-emerald-100/70"><div className="text-2xl font-extrabold text-emerald-600">{concludedPeriodOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Concluídas (período)</div></button>
+            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-red-100 bg-red-50/70 p-3 text-center transition hover:bg-red-100/70"><div className="text-2xl font-extrabold text-[#E30613]">{overdueOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Atrasadas</div></button>
           </div>
         </div>
 
@@ -2831,46 +2831,46 @@ function Dashboard({
             <div className="rounded-xl bg-slate-50 p-2.5"><div className="text-[11px] font-semibold text-slate-500">Volume Total</div><div className="mt-1 text-base font-extrabold text-slate-900">{fmtInt(totalLiters)} L</div></div>
             <div className="rounded-xl bg-slate-50 p-2.5"><div className="text-[11px] font-semibold text-slate-500">Valor Total</div><div className="mt-1 text-sm font-extrabold text-slate-900">{fmtBrl(totalFuelCents)}</div></div>
             <button type="button" onClick={() => setScreen("Abastecimento")} className="rounded-xl bg-blue-50/80 p-2.5 text-left transition hover:bg-blue-100/70"><div className="text-[11px] font-semibold text-slate-600">Total Comboio</div><div className="mt-0.5 flex items-center gap-1 text-base font-extrabold text-[#0B2D6B]"><Truck size={15} className="text-[#006EFD]" /> {comboioAssets.length}</div><div className="text-[10px] font-bold text-[#006EFD]">(Ver saldos)</div></button>
-            <div className="flex flex-col justify-between rounded-xl bg-slate-50 p-2.5"><div className="text-[10px] font-semibold leading-tight text-slate-600">Excluir consumo pr?prio do comboio</div><button type="button" onClick={() => setExcludeComboioOwn(!excludeComboioOwn)} className={`mt-1.5 inline-flex h-6 w-11 items-center rounded-full p-0.5 transition ${excludeComboioOwn ? "bg-[#006EFD]" : "bg-slate-300"}`}><span className={`h-5 w-5 rounded-full bg-white shadow transition ${excludeComboioOwn ? "translate-x-5" : "translate-x-0"}`} /></button></div>
+            <div className="flex flex-col justify-between rounded-xl bg-slate-50 p-2.5"><div className="text-[10px] font-semibold leading-tight text-slate-600">Excluir consumo próprio do comboio</div><button type="button" onClick={() => setExcludeComboioOwn(!excludeComboioOwn)} className={`mt-1.5 inline-flex h-6 w-11 items-center rounded-full p-0.5 transition ${excludeComboioOwn ? "bg-[#006EFD]" : "bg-slate-300"}`}><span className={`h-5 w-5 rounded-full bg-white shadow transition ${excludeComboioOwn ? "translate-x-5" : "translate-x-0"}`} /></button></div>
           </div>
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><FileText size={17} className="text-[#006EFD]" /><div><h4 className="text-sm font-extrabold text-[#0B2D6B]">Contratos</h4><p className="text-[10px] text-slate-400">Vis?o geral e vig?ncias</p></div></div>
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><FileText size={17} className="text-[#006EFD]" /><div><h4 className="text-sm font-extrabold text-[#0B2D6B]">Contratos</h4><p className="text-[10px] text-slate-400">Visão geral e vigências</p></div></div>
           <div className="mt-2.5 space-y-1.5 text-xs">
-            <div className="flex justify-between"><span className="text-slate-600">? Ativos</span><span className="font-extrabold text-emerald-600">{activeContracts.length}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">? Vencem em at? 30 dias</span><span className="font-extrabold text-amber-600">{expiringContracts.length}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">? Vencidos</span><span className="font-extrabold text-[#E30613]">{expiredContracts.length}</span></div>
-            <div className="flex justify-between border-t border-slate-100 pt-1.5"><span className="text-slate-600">? Saldo contratual</span><span className="font-extrabold text-slate-900">{fmtBrl(contractBalanceCents)}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">ç Ativos</span><span className="font-extrabold text-emerald-600">{activeContracts.length}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">ç Vencem em até 30 dias</span><span className="font-extrabold text-amber-600">{expiringContracts.length}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">ç Vencidos</span><span className="font-extrabold text-[#E30613]">{expiredContracts.length}</span></div>
+            <div className="flex justify-between border-t border-slate-100 pt-1.5"><span className="text-slate-600">ç Saldo contratual</span><span className="font-extrabold text-slate-900">{fmtBrl(contractBalanceCents)}</span></div>
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><CalendarClock size={17} className="text-[#006EFD]" /><div><h4 className="text-sm font-extrabold text-[#0B2D6B]">Lan?amento de Partes Di?rias</h4><p className="text-[10px] text-slate-400">Total de lan?amentos no per?odo</p></div></div>
-          <div className="mt-4 flex items-center justify-between"><div><div className="text-3xl font-extrabold text-slate-900">{fmtInt(dailyPeriod.length)}</div><div className={`mt-1 text-[11px] font-semibold ${dailyDeltaPct !== null && dailyDeltaPct < 0 ? "text-amber-600" : "text-emerald-600"}`}>{dailyDeltaPct !== null ? `${dailyDeltaPct >= 0 ? "? +" : "? "}${dailyDeltaPct}% em rela??o ao per?odo anterior` : "Registros reais confirmados no per?odo"}</div></div><ClipboardCheck size={38} className="text-slate-200" /></div>
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><CalendarClock size={17} className="text-[#006EFD]" /><div><h4 className="text-sm font-extrabold text-[#0B2D6B]">Lançamento de Partes Diárias</h4><p className="text-[10px] text-slate-400">Total de lançamentos no período</p></div></div>
+          <div className="mt-4 flex items-center justify-between"><div><div className="text-3xl font-extrabold text-slate-900">{fmtInt(dailyPeriod.length)}</div><div className={`mt-1 text-[11px] font-semibold ${dailyDeltaPct !== null && dailyDeltaPct < 0 ? "text-amber-600" : "text-emerald-600"}`}>{dailyDeltaPct !== null ? `${dailyDeltaPct >= 0 ? "ç +" : "ç "}${dailyDeltaPct}% em relação ao período anterior` : "Registros reais confirmados no período"}</div></div><ClipboardCheck size={38} className="text-slate-200" /></div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><Settings size={17} className="text-[#006EFD]" /><div><h4 className="text-sm font-extrabold text-[#0B2D6B]">Manuten??o</h4><p className="text-[10px] text-slate-400">Preventiva e corretiva</p></div></div>
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><Settings size={17} className="text-[#006EFD]" /><div><h4 className="text-sm font-extrabold text-[#0B2D6B]">Manutenção</h4><p className="text-[10px] text-slate-400">Preventiva e corretiva</p></div></div>
           <div className="mt-2.5 space-y-1.5 text-xs">
-            <div className="flex justify-between"><span className="text-slate-600">? Preventiva</span><span className="font-extrabold text-emerald-600">{preventiveOrders.length}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">? Corretiva</span><span className="font-extrabold text-[#006EFD]">{correctiveOrders.length}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">? MTTR (tempo m?dio)</span><span className="font-extrabold text-slate-900">{mttrDays} dias</span></div>
-            <div className="flex justify-between border-t border-slate-100 pt-1.5"><span className="text-slate-600">? Equip. em atraso</span><span className="font-extrabold text-[#E30613]">{overdueOrders.length}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">ç Preventiva</span><span className="font-extrabold text-emerald-600">{preventiveOrders.length}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">ç Corretiva</span><span className="font-extrabold text-[#006EFD]">{correctiveOrders.length}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">ç MTTR (tempo médio)</span><span className="font-extrabold text-slate-900">{mttrDays} dias</span></div>
+            <div className="flex justify-between border-t border-slate-100 pt-1.5"><span className="text-slate-600">ç Equip. em atraso</span><span className="font-extrabold text-[#E30613]">{overdueOrders.length}</span></div>
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><BarChart3 size={17} className="text-[#006EFD]" /><h4 className="text-sm font-extrabold text-[#0B2D6B]">Principais Indicadores (Per?odo)</h4></div>
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><BarChart3 size={17} className="text-[#006EFD]" /><h4 className="text-sm font-extrabold text-[#0B2D6B]">Principais Indicadores (Período)</h4></div>
           <div className="mt-2.5 grid grid-cols-2 gap-2 text-center">
             <div className="rounded-xl bg-emerald-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Disponibilidade</div><div className="mt-0.5 text-base font-extrabold text-emerald-600">{availabilityPct}%</div></div>
-            <div className="rounded-xl bg-amber-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Tempo m?dio manut.</div><div className="mt-0.5 text-base font-extrabold text-slate-900">{mttrDays} dias</div></div>
+            <div className="rounded-xl bg-amber-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Tempo médio manut.</div><div className="mt-0.5 text-base font-extrabold text-slate-900">{mttrDays} dias</div></div>
             <div className="rounded-xl bg-blue-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Custo / equipamento</div><div className="mt-0.5 text-xs font-extrabold text-slate-900">{fmtBrl(costPerEqCents)}</div></div>
-            <div className="rounded-xl bg-purple-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Consumo m?dio / eq.</div><div className="mt-0.5 text-base font-extrabold text-[#006EFD]">{fmtInt(avgLitersPerEq)} L</div></div>
+            <div className="rounded-xl bg-purple-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Consumo médio / eq.</div><div className="mt-0.5 text-base font-extrabold text-[#006EFD]">{fmtInt(avgLitersPerEq)} L</div></div>
           </div>
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><Fuel size={17} className="text-[#006EFD]" /><h4 className="text-sm font-extrabold text-[#0B2D6B]">Evolu??o do Consumo de Combust?vel (L)</h4></div>
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><Fuel size={17} className="text-[#006EFD]" /><h4 className="text-sm font-extrabold text-[#0B2D6B]">Evolução do Consumo de Combustível (L)</h4></div>
           <div className="mt-3 h-44 w-full"><ResponsiveContainer width="100%" height="100%"><AreaChart data={last6Months} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}><defs><linearGradient id="fuelGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#006EFD" stopOpacity={0.28} /><stop offset="95%" stopColor="#006EFD" stopOpacity={0.02} /></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" /><XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 10 }} width={48} /><Tooltip formatter={(v: any) => [`${fmtInt(Number(v))} L`, "Consumo"]} /><Area type="monotone" dataKey="liters" stroke="#006EFD" strokeWidth={2.5} fill="url(#fuelGrad)" dot={{ r: 3.5, fill: "#006EFD" }} /></AreaChart></ResponsiveContainer></div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -2879,19 +2879,19 @@ function Dashboard({
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2"><div className="flex items-center gap-2"><AlertTriangle size={18} className="text-[#E30613]" /><h4 className="text-sm font-extrabold text-[#0B2D6B]">Alertas Operacionais</h4></div><span className="rounded-full bg-[#E30613] px-2.5 py-0.5 text-xs font-extrabold text-white">{operationalAlerts.length} alertas</span></div>
-          <div className="mt-3 space-y-2">{operationalAlerts.length === 0 ? <div className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">Nenhum alerta operacional cr?tico identificado no per?odo.</div> : operationalAlerts.map((al, i) => <button key={i} type="button" onClick={() => setScreen(al.target)} className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-bold transition hover:opacity-90 ${al.tone === "red" ? "border-red-200 bg-red-50/80 text-red-900" : al.tone === "blue" ? "border-blue-200 bg-blue-50/80 text-blue-900" : "border-amber-200 bg-amber-50/80 text-amber-900"}`}><span>{al.text}</span><ChevronRight size={15} /></button>)}</div>
+          <div className="mt-3 space-y-2">{operationalAlerts.length === 0 ? <div className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">Nenhum alerta operacional crítico identificado no período.</div> : operationalAlerts.map((al, i) => <button key={i} type="button" onClick={() => setScreen(al.target)} className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-bold transition hover:opacity-90 ${al.tone === "red" ? "border-red-200 bg-red-50/80 text-red-900" : al.tone === "blue" ? "border-blue-200 bg-blue-50/80 text-blue-900" : "border-amber-200 bg-amber-50/80 text-amber-900"}`}><span>{al.text}</span><ChevronRight size={15} /></button>)}</div>
         </div>
       </div>
       <div className="no-print-exec flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-        <div><div className="text-sm font-extrabold text-[#0B2D6B]">A??es R?pidas</div><div className="text-[11px] text-slate-500">Acesse os principais processos do sistema</div></div>
+        <div><div className="text-sm font-extrabold text-[#0B2D6B]">Ações Rápidas</div><div className="text-[11px] text-slate-500">Acesse os principais processos do sistema</div></div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setScreen("Ordens de Servi?o")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><Wrench size={14} className="text-[#006EFD]" /> Nova O.S.</button>
-          <button type="button" onClick={() => setScreen("Partes di?rias")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><CalendarClock size={14} className="text-[#006EFD]" /> Nova Parte Di?ria</button>
+          <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><Wrench size={14} className="text-[#006EFD]" /> Nova O.S.</button>
+          <button type="button" onClick={() => setScreen("Partes diárias")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><CalendarClock size={14} className="text-[#006EFD]" /> Nova Parte Diária</button>
           <button type="button" onClick={() => setScreen("Abastecimento")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><Fuel size={14} className="text-[#006EFD]" /> Novo Abastecimento</button>
           <button type="button" onClick={() => { setScreen("Contratos"); setModal("novo contrato"); }} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><FileText size={14} className="text-[#006EFD]" /> Novo Contrato</button>
           <button type="button" onClick={() => setScreen("Equipamentos")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><FileSpreadsheet size={14} className="text-[#006EFD]" /> Importar Planilha</button>
-          <button type="button" onClick={() => setScreen("Relat?rios")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><BarChart3 size={14} className="text-[#006EFD]" /> Relat?rios</button>
-          <button type="button" onClick={() => setScreen("Apropria??o")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><ClipboardCheck size={14} className="text-[#006EFD]" /> Gerar Apropria??o</button>
+          <button type="button" onClick={() => setScreen("Relatórios")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><BarChart3 size={14} className="text-[#006EFD]" /> Relatórios</button>
+          <button type="button" onClick={() => setScreen("Apropriação")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><ClipboardCheck size={14} className="text-[#006EFD]" /> Gerar Apropriação</button>
         </div>
       </div>
     </div>

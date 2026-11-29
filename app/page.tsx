@@ -2592,242 +2592,362 @@ function Dashboard({
   setScreen: (s: Screen) => void;
   setModal: (s: string) => void;
 }) {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const monthStartIso = `${todayIso.slice(0, 7)}-01`;
+  const [periodStart, setPeriodStart] = useState(monthStartIso);
+  const [periodEnd, setPeriodEnd] = useState(todayIso);
+  const [excludeComboioOwn, setExcludeComboioOwn] = useState(true);
   const [pendingApprovals, setPendingApprovals] = useState<any[]>([]);
-  const [approvalLoaded, setApprovalLoaded] = useState(false);
-  const [dashboardData, setDashboardData] = useState<{equipment:any[];contracts:any[];orders:any[]}>({equipment:[],contracts:[],orders:[]});
+  const [dashboardData, setDashboardData] = useState<{
+    equipment: any[];
+    contracts: any[];
+    orders: any[];
+    fuel: any[];
+    dailyLogs: any[];
+    rapidServices: any[];
+  }>({ equipment: [], contracts: [], orders: [], fuel: [], dailyLogs: [], rapidServices: [] });
+
   useEffect(() => {
     let active = true;
     (async () => {
-      try {
-        if (!companyId) return;
-        const response = await fetch(`/api/deletion-requests?companyId=${encodeURIComponent(companyId)}`, { cache: "no-store" });
-        const data = await response.json();
-        if (active && response.ok) setPendingApprovals((data.requests || []).filter((row: any) => row.status === "pending").sort((a: any, b: any) => String(b.requestedAt).localeCompare(String(a.requestedAt))));
-      } catch {} finally { if (active) setApprovalLoaded(true); }
+      if (!companyId) return;
+      const fresh = { cache: "no-store" as RequestCache };
+      const q = encodeURIComponent(companyId);
+      const [eqR, ctR, odR, flR, dlR, rsR, delR] = await Promise.allSettled([
+        fetch(`/api/equipment?companyId=${q}`, fresh),
+        fetch(`/api/contracts?companyId=${q}`, fresh),
+        fetch(`/api/maintenance?companyId=${q}`, fresh),
+        fetch(`/api/fuel?companyId=${q}`, fresh),
+        fetch(`/api/daily-logs?companyId=${q}`, fresh),
+        fetch(`/api/rapid-services?companyId=${q}`, fresh),
+        fetch(`/api/deletion-requests?companyId=${q}`, fresh),
+      ]);
+      const parse = async (r: PromiseSettledResult<Response>) =>
+        r.status === "fulfilled" && r.value.ok ? await r.value.json() : {};
+      const [eqD, ctD, odD, flD, dlD, rsD, delD] = await Promise.all([
+        parse(eqR), parse(ctR), parse(odR), parse(flR), parse(dlR), parse(rsR), parse(delR),
+      ]);
+      if (!active) return;
+      setPendingApprovals((delD.requests || []).filter((row: any) => row.status === "pending"));
+      setDashboardData({
+        equipment: (eqD.equipment || []).filter((row: any) => row.status !== "demo"),
+        contracts: ctD.contracts || [],
+        orders: odD.orders || [],
+        fuel: flD.records || flD.fuelRecords || flD.supplies || [],
+        dailyLogs: dlD.logs || dlD.dailyLogs || dlD.records || [],
+        rapidServices: rsD.services || rsD.rapidServices || rsD.records || [],
+      });
     })();
     return () => { active = false; };
   }, [companyId]);
-  useEffect(() => { (async()=>{ try { if(!companyId)return; const fresh={cache:"no-store" as RequestCache}; const [equipmentResponse,contractResponse,orderResponse]=await Promise.all([fetch(`/api/equipment?companyId=${encodeURIComponent(companyId)}`,fresh),fetch(`/api/contracts?companyId=${encodeURIComponent(companyId)}`,fresh),fetch(`/api/maintenance?companyId=${encodeURIComponent(companyId)}`,fresh)]); const [equipmentData,contractData,orderData]=await Promise.all([equipmentResponse.json(),contractResponse.json(),orderResponse.json()]); setDashboardData({equipment:(equipmentData.equipment||[]).filter((row:any)=>row.status!=="demo"),contracts:contractData.contracts||[],orders:orderData.orders||[]}); } catch{} })(); },[companyId]);
-  const activeEquipment=dashboardData.equipment.filter((row:any)=>row.status!=="demobilized").length, demobilizedEquipment=dashboardData.equipment.filter((row:any)=>row.status==="demobilized").length, maintenanceEquipment=dashboardData.equipment.filter((row:any)=>/maintenance|manuten/i.test(row.status)).length;
-  const openOrders=dashboardData.orders.filter((row:any)=>{
-    const status=String(row.status||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-    const maintenanceStatus=String(row.maintenanceStatus||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-    return !row.closedAt && !["closed","concluido","concluida"].includes(status) && !maintenanceStatus.includes("concluid");
+  const inPeriod = (rawDate: any) => {
+    const d = String(rawDate || "").slice(0, 10);
+    if (!d) return false;
+    return (!periodStart || d >= periodStart) && (!periodEnd || d <= periodEnd);
+  };
+
+  const eqAll = dashboardData.equipment;
+  const totalEq = eqAll.length;
+  const eqMaint = eqAll.filter((r: any) => /maintenance|manuten/i.test(String(r.status || ""))).length;
+  const eqDemob = eqAll.filter((r: any) => /demobilized|desmobiliz/i.test(String(r.status || ""))).length;
+  const eqReserve = eqAll.filter((r: any) => /reserve|reserva|dispon/i.test(String(r.status || ""))).length;
+  const eqActive = Math.max(0, totalEq - eqMaint - eqDemob - eqReserve);
+  const pct = (n: number) => (totalEq > 0 ? ((n / totalEq) * 100).toFixed(1).replace(".", ",") : "0,0");
+
+  const now = new Date();
+  const in30 = new Date(now);
+  in30.setDate(in30.getDate() + 30);
+  const activeContracts = dashboardData.contracts.filter((r: any) => r.status !== "closed" && r.status !== "cancelled");
+  const expiringContracts = activeContracts.filter((r: any) => r.endsAt && new Date(`${r.endsAt}T00:00:00`) >= now && new Date(`${r.endsAt}T00:00:00`) <= in30);
+  const expiredContracts = activeContracts.filter((r: any) => r.endsAt && new Date(`${r.endsAt}T00:00:00`) < now);
+  const contractTotalCents = activeContracts.reduce((acc: number, r: any) => acc + Number(r.totalValueCents || r.monthlyValueCents || 0), 0);
+  const contractBalanceCents = activeContracts.reduce((acc: number, r: any) => acc + Number(r.remainingValueCents ?? r.balanceCents ?? r.totalValueCents ?? r.monthlyValueCents ?? 0), 0);
+
+  const isClosedOrder = (r: any) => {
+    const st = String(r.status || "").toLowerCase();
+    const mst = String(r.maintenanceStatus || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return Boolean(r.closedAt) || ["closed", "concluido", "concluida"].includes(st) || mst.includes("concluid");
+  };
+  const openOrders = dashboardData.orders.filter((r: any) => !isClosedOrder(r));
+  const awaitingOrders = openOrders.filter((r: any) => /aprova|assinatura/i.test(`${r.requestApprovalStatus || ""} ${r.maintenanceStatus || ""}`));
+  const concludedPeriodOrders = dashboardData.orders.filter((r: any) => isClosedOrder(r) && inPeriod(r.closedAt || r.startedAt));
+  const overdueOrders = openOrders.filter((r: any) => {
+    const due = String(r.expectedEndAt || r.dueDate || "").slice(0, 10);
+    return due && due < todayIso;
   });
-  const now=new Date(), in30=new Date(now); in30.setDate(in30.getDate()+30);
-  const expiringContracts=dashboardData.contracts.filter((row:any)=>row.endsAt&&new Date(`${row.endsAt}T00:00:00`)>=now&&new Date(`${row.endsAt}T00:00:00`)<=in30).sort((a:any,b:any)=>String(a.endsAt).localeCompare(String(b.endsAt)));
-  const tachographAlerts=dashboardData.equipment.filter((row:any)=>row.tachographExpiryDate&&new Date(`${row.tachographExpiryDate}T00:00:00`)>=now&&new Date(`${row.tachographExpiryDate}T00:00:00`)<=in30);
-  const cards = [
-    {
-      label: "Equipamentos ativos",
-      value: String(activeEquipment),
-      detail: `${maintenanceEquipment} em manutenção • ${demobilizedEquipment} desmobilizados`,
-      icon: Truck,
-      color: "blue",
-    },
-    {
-      label: "Contratos ativos",
-      value: String(dashboardData.contracts.filter((row:any)=>row.status!=="closed"&&row.status!=="cancelled").length),
-      detail: `${expiringContracts.length} vencem em até 30 dias`,
-      icon: FileText,
-      color: "red",
-    },
-    {
-      label: "O.S. em andamento",
-      value: String(openOrders.length),
-      detail: `${openOrders.filter((row:any)=>/aprova/i.test(row.requestApprovalStatus||row.flowStatus||"")).length} aguardando aprovação`,
-      icon: Wrench,
-      color: "amber",
-    },
-    {
-      label: "Apropriação do mês",
-      value: "—",
-      detail: "Calculada somente após os lançamentos reais da competência",
-      icon: BarChart3,
-      color: "green",
-    },
+  const preventiveOrders = openOrders.filter((r: any) => /preventiv/i.test(`${r.maintenanceType || ""} ${r.serviceType || ""} ${r.classification || ""}`));
+  const correctiveOrders = openOrders.filter((r: any) => !/preventiv/i.test(`${r.maintenanceType || ""} ${r.serviceType || ""} ${r.classification || ""}`));
+
+  const closedOrdersWithDates = dashboardData.orders.filter((r: any) => isClosedOrder(r) && r.startedAt && r.closedAt);
+  const mttrDays = closedOrdersWithDates.length > 0
+    ? (closedOrdersWithDates.reduce((acc: number, r: any) => {
+        const diff = (new Date(`${String(r.closedAt).slice(0, 10)}T00:00:00`).getTime() - new Date(`${String(r.startedAt).slice(0, 10)}T00:00:00`).getTime()) / 86400000;
+        return acc + Math.max(0.5, diff || 1);
+      }, 0) / closedOrdersWithDates.length).toFixed(1).replace(".", ",")
+    : "0,0";
+
+  const fuelFiltered = dashboardData.fuel.filter((r: any) => {
+    if (!inPeriod(r.suppliedAt || r.date || r.createdAt)) return false;
+    if (excludeComboioOwn && /comboio|transfer/i.test(`${r.supplyType || ""} ${r.operationType || ""} ${r.notes || ""}`)) return false;
+    return true;
+  });
+  const totalLiters = fuelFiltered.reduce((acc: number, r: any) => acc + Number(r.liters || r.quantity || 0), 0);
+  const totalFuelCents = fuelFiltered.reduce((acc: number, r: any) => acc + Number(r.totalValueCents || Math.round(Number(r.totalValue || 0) * 100) || 0), 0);
+  const comboioAssets = eqAll.filter((r: any) => /comboio|abastecedor/i.test(`${r.description || ""} ${r.category || ""} ${r.equipmentType || ""}`));
+  const lowComboios = comboioAssets.filter((r: any) => {
+    const cap = Number(r.tankCapacityLiters || r.capacityLiters || 0);
+    const bal = Number(r.currentFuelLiters ?? r.fuelBalanceLiters ?? cap);
+    return cap > 0 && bal / cap < 0.4;
+  });
+
+  const rapidPeriod = dashboardData.rapidServices.filter((r: any) => inPeriod(r.serviceDate || r.date || r.createdAt));
+  const rapidTotalCents = rapidPeriod.reduce((acc: number, r: any) => acc + Number(r.totalValueCents || Math.round(Number(r.value || r.totalValue || 0) * 100) || 0), 0);
+  const dailyPeriod = dashboardData.dailyLogs.filter((r: any) => inPeriod(r.workDate || r.date || r.createdAt));
+  const preventiveByDailyLogs = eqAll.filter((r: any) => {
+    const dueDate = String(r.preventiveDueDate || r.nextMaintenanceDate || "").slice(0, 10);
+    if (dueDate && dueDate <= in30.toISOString().slice(0, 10)) return true;
+    const dueKm = Number(r.preventiveDueKm || 0);
+    const curKm = Number(r.currentKm || 0);
+    return dueKm > 0 && curKm >= dueKm - 1000;
+  });
+
+  const availabilityPct = totalEq > 0 ? (((totalEq - eqMaint) / totalEq) * 100).toFixed(1).replace(".", ",") : "100,0";
+  const costPerEqCents = totalEq > 0 ? Math.round((totalFuelCents + rapidTotalCents) / totalEq) : 0;
+  const avgLitersPerEq = totalEq > 0 ? Math.round(totalLiters / totalEq) : 0;
+  const fmtBrl = (cents: number) => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const fmtInt = (n: number) => Math.round(Number(n || 0)).toLocaleString("pt-BR");
+
+  const monthNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+  const last6Months = Array.from({ length: 6 }, (_, idx) => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - (5 - idx));
+    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const liters = dashboardData.fuel
+      .filter((r: any) => String(r.suppliedAt || r.date || r.createdAt || "").startsWith(ym))
+      .reduce((acc: number, r: any) => acc + Number(r.liters || r.quantity || 0), 0);
+    return { ym, label: monthNames[d.getMonth()], liters: Math.round(liters) };
+  });
+
+  const maintCostCents = dashboardData.orders
+    .filter((r: any) => inPeriod(r.closedAt || r.startedAt))
+    .reduce((acc: number, r: any) => acc + Number(r.totalCostCents || r.totalValueCents || 0), 0);
+  const categoryBars = [
+    { name: "Abastecimento", valor: Math.round(totalFuelCents / 100), color: "#006EFD" },
+    { name: "Borracharia / Lavajato", valor: Math.round(rapidTotalCents / 100), color: "#E30613" },
+    { name: "Manutenção", valor: Math.round(maintCostCents / 100), color: "#059669" },
+    { name: "Locação / Contratos", valor: Math.round(contractTotalCents / 100), color: "#D97706" },
   ];
+
+  const donutData = [
+    { name: "Em operação", value: eqActive, color: "#10B981" },
+    { name: "Em manutenção", value: eqMaint, color: "#F59E0B" },
+    { name: "Desmobilizados", value: eqDemob, color: "#94A3B8" },
+    { name: "Reservas / Outros", value: eqReserve, color: "#006EFD" },
+  ];
+
+  const operationalAlerts = [
+    { show: preventiveByDailyLogs.length > 0, tone: "amber", text: `${preventiveByDailyLogs.length} Manutenções Preventivas programadas / próximas`, target: "Ordens de Serviço" as Screen },
+    { show: expiringContracts.length > 0 || expiredContracts.length > 0, tone: "amber", text: `${expiringContracts.length + expiredContracts.length} contratos próximos do vencimento ou vencidos`, target: "Contratos" as Screen },
+    { show: overdueOrders.length > 0, tone: "red", text: `${overdueOrders.length} O.S. em atraso`, target: "Ordens de Serviço" as Screen },
+    { show: lowComboios.length > 0, tone: "blue", text: `${lowComboios.length} comboios abaixo de 40% da capacidade`, target: "Abastecimento" as Screen },
+    { show: pendingApprovals.length > 0, tone: "red", text: `${pendingApprovals.length} solicitações de exclusão aguardando aprovação`, target: "Central administrativa" as Screen },
+  ].filter((a) => a.show);
   return (
-    <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold">Painel operacional SEPCO1</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Acompanhe as pendências e a operação da frota em tempo real.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setScreen("Equipamentos")}
-            className="btn-secondary"
-          >
-            <Upload size={17} />
-            Importar planilha
-          </button>
-          <button
-            onClick={() => setScreen("Equipamentos")}
-            className="btn-primary"
-          >
-            <Plus size={17} />
-            Novo equipamento
-          </button>
-        </div>
-      </div>
-      {approvalLoaded && pendingApprovals.length > 0 && <section className="mb-6 overflow-hidden rounded-2xl border-2 border-red-300 bg-red-50 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-red-200 px-5 py-4"><div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-full bg-red-100 text-red-700"><ShieldCheck size={22}/></div><div><h3 className="font-black text-red-900">{pendingApprovals.length} aprovação(ões) de exclusão pendente(s)</h3><p className="text-sm text-red-700">Ação exclusiva do Administrador Master</p></div></div><button onClick={() => setScreen("Usuários e permissões")} className="btn-primary"><ShieldCheck size={17}/>Analisar solicitações</button></div><div className="divide-y divide-red-100">{pendingApprovals.slice(0, 4).map((row) => <button key={row.id} onClick={() => setScreen("Usuários e permissões")} className="grid w-full gap-1 px-5 py-3 text-left hover:bg-red-100/60 md:grid-cols-[180px_1fr_180px]"><span className="text-sm font-bold text-red-900">{row.companyName}</span><span><span className="block text-sm font-semibold text-slate-900">{row.entityLabel}</span><span className="block truncate text-xs text-slate-600">Motivo: {row.reason}</span></span><span className="text-xs text-slate-500 md:text-right">{row.requestedByName || "Usuário"}<br/>{new Date(row.requestedAt).toLocaleString("pt-BR")}</span></button>)}</div>{pendingApprovals.length > 4 && <div className="border-t border-red-200 px-5 py-2 text-center text-xs font-bold text-red-700">Mais {pendingApprovals.length - 4} solicitação(ões) aguardando análise</div>}</section>}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((c) => {
-          const I = c.icon;
-          return (
-            <div key={c.label} className="panel p-5">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-sm font-medium text-slate-500">
-                    {c.label}
-                  </div>
-                  <div className="mt-2 text-3xl font-bold">{c.value}</div>
-                </div>
-                <div className={`iconbox ${c.color}`}>
-                  <I size={21} />
-                </div>
-              </div>
-              <div className="mt-4 text-xs font-medium text-slate-500">
-                {c.detail}
-              </div>
+    <div id="exec-dashboard-print" className="space-y-4">
+      <style>{`@media print { body * { visibility: hidden !important; } #exec-dashboard-print, #exec-dashboard-print * { visibility: visible !important; } #exec-dashboard-print { position: fixed !important; inset: 0 !important; width: 100% !important; background: #F5F7FA !important; padding: 12px !important; z-index: 99999 !important; } .no-print-exec { display: none !important; } }`}</style>
+
+      <div className="relative overflow-hidden rounded-2xl border border-[#0B2D6B]/30 p-5 text-white shadow-lg" style={{ backgroundImage: "linear-gradient(90deg, rgba(11,45,107,0.92) 0%, rgba(11,45,107,0.68) 45%, rgba(11,45,107,0.85) 100%), url('/banner-frota-sepco1.png')", backgroundSize: "cover", backgroundPosition: "center" }}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-100">SEPCO1 · Frota One Gestão</div>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Painel Operacional da Frota</h1>
+            <p className="mt-0.5 text-xs text-blue-100 sm:text-sm">Gestão integrada de equipamentos, contratos, manutenção, abastecimento e custos.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 rounded-xl border border-white/25 bg-[#0B2D6B]/85 px-3 py-2 text-xs backdrop-blur-sm">
+              <CalendarClock size={16} className="text-blue-200" />
+              <span className="font-semibold text-blue-100">Período:</span>
+              <input type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} className="rounded bg-white/15 px-2 py-0.5 text-xs font-bold text-white outline-none" />
+              <span>–</span>
+              <input type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} className="rounded bg-white/15 px-2 py-0.5 text-xs font-bold text-white outline-none" />
             </div>
-          );
-        })}
-      </div>
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.4fr_.8fr]">
-        <section className="panel overflow-hidden">
-          <div className="panel-head">
-            <div>
-              <h3>Contratos próximos do vencimento</h3>
-              <p>Prioridade para renovação ou encerramento</p>
-            </div>
-            <button
-              onClick={() => setScreen("Contratos")}
-              className="text-sm font-semibold text-blue-700"
-            >
-              Ver todos
+            <button type="button" onClick={() => window.print()} className="no-print-exec inline-flex items-center gap-2 rounded-xl bg-[#E30613] px-4 py-2.5 text-xs font-extrabold text-white shadow-md transition hover:bg-red-700">
+              <Printer size={16} /> Imprimir Relatório Executivo
             </button>
           </div>
-          <div className="overflow-x-auto">
-            <table>
-              <thead>
-                <tr>
-                  <th>Contrato</th>
-                  <th>Fornecedor / objeto</th>
-                  <th>Vencimento</th>
-                  <th>Saldo</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {expiringContracts.map((c:any) => (
-                  <tr key={c.id||c.number}>
-                    <td className="font-semibold">{c.number}</td>
-                    <td>
-                      <div className="font-medium">{c.supplierName||"—"}</div>
-                      <div className="text-xs text-slate-400">{c.object}</div>
-                    </td>
-                    <td>
-                      <div>{String(c.endsAt).split("-").reverse().join("/")}</div>
-                      <div
-                        className={
-                          Math.ceil((new Date(`${c.endsAt}T00:00:00`).getTime()-now.getTime())/86400000) <= 10
-                            ? "text-xs font-semibold text-red-600"
-                            : "text-xs text-slate-400"
-                        }
-                      >
-                        {Math.max(0,Math.ceil((new Date(`${c.endsAt}T00:00:00`).getTime()-now.getTime())/86400000))} dias
-                      </div>
-                    </td>
-                    <td>{(Number(c.balanceCents||0)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>
-                    <td>
-                      <button
-                        onClick={() => setScreen("Contratos")}
-                        className="row-action"
-                      >
-                        Abrir
-                      </button>
-                    </td>
-                  </tr>
-                ))}{!expiringContracts.length&&<tr><td colSpan={5} className="py-8 text-center text-slate-500">Nenhum contrato real vence nos próximos 30 dias.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <section className="panel p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-bold">Alertas operacionais</h3>
-              <p className="text-sm text-slate-500">Exigem atenção hoje</p>
-            </div>
-            <Badge tone="red">{pendingApprovals.length+expiringContracts.length+tachographAlerts.length+openOrders.length} alertas</Badge>
-          </div>
-          <div className="mt-5 space-y-3">
-            {pendingApprovals.length > 0 && <button onClick={() => setScreen("Usuários e permissões")} className="flex w-full items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-left hover:bg-red-100"><div className="iconbox red"><ShieldCheck size={18}/></div><div><div className="text-sm font-bold text-red-900">Exclusões aguardando aprovação</div><div className="text-xs text-red-700">{pendingApprovals.length} solicitação(ões) para o Master analisar</div></div><ChevronRight className="ml-auto text-red-600" size={17}/></button>}
-            {expiringContracts.length>0&&<AlertItem icon={CalendarClock} color="red" title={`${expiringContracts.length} contrato(s) próximo(s) do vencimento`} text="Consulte a lista de contratos reais ao lado."/>}
-            {tachographAlerts.length>0&&<AlertItem icon={ShieldCheck} color="amber" title={`${tachographAlerts.length} tacógrafo(s) vence(m) em até 30 dias`} text={tachographAlerts.slice(0,3).map((row:any)=>`${row.fleetNumber} • ${row.plate||"sem placa"}`).join(", ")}/>} 
-            {openOrders.length>0&&<AlertItem icon={Wrench} color="amber" title={`${openOrders.length} O.S. em andamento`} text="Valores calculados exclusivamente pelas ordens reais cadastradas."/>}
-            {pendingApprovals.length+expiringContracts.length+tachographAlerts.length+openOrders.length===0&&<div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Nenhum alerta real identificado.</div>}
-          </div>
-        </section>
+        </div>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <button type="button" onClick={() => setScreen("Equipamentos")} className="rounded-xl bg-gradient-to-br from-[#0B2D6B] to-[#006EFD] p-3.5 text-left text-white shadow transition hover:scale-[1.01]">
+            <div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Truck size={20} /></div><div><div className="text-[11px] font-semibold text-blue-100">Equipamentos Gerenciados</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(totalEq)}</div></div></div>
+            <div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-blue-100">{eqActive} ativos | {eqMaint} em manutenção | {eqDemob} desmob.</div>
+          </button>
+          <button type="button" onClick={() => setScreen("Contratos")} className="rounded-xl bg-gradient-to-br from-[#065F46] to-[#10B981] p-3.5 text-left text-white shadow transition hover:scale-[1.01]">
+            <div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><FileText size={20} /></div><div><div className="text-[11px] font-semibold text-emerald-100">Contratos Ativos</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(activeContracts.length)}</div></div></div>
+            <div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-emerald-100">{fmtBrl(contractTotalCents)}</div>
+          </button>
+          <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl bg-gradient-to-br from-[#C2410C] to-[#F97316] p-3.5 text-left text-white shadow transition hover:scale-[1.01]">
+            <div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Wrench size={20} /></div><div><div className="text-[11px] font-semibold text-orange-100">O.S. em Andamento</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(openOrders.length)}</div></div></div>
+            <div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-orange-100">{preventiveOrders.length} Preventivas | {correctiveOrders.length} Corretivas</div>
+          </button>
+          <button type="button" onClick={() => setScreen("Abastecimento")} className="rounded-xl bg-gradient-to-br from-[#4C1D95] to-[#7C3AED] p-3.5 text-left text-white shadow transition hover:scale-[1.01]">
+            <div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Fuel size={20} /></div><div><div className="text-[11px] font-semibold text-purple-100">Consumo (Período)</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(totalLiters)} L</div></div></div>
+            <div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-purple-100">{fmtBrl(totalFuelCents)}</div>
+          </button>
+          <button type="button" onClick={() => setScreen("Serviços rápidos")} className="rounded-xl bg-gradient-to-br from-[#0F766E] to-[#14B8A6] p-3.5 text-left text-white shadow transition hover:scale-[1.01]">
+            <div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Package size={20} /></div><div><div className="text-[11px] font-semibold text-teal-100">Custos Adicionais</div><div className="text-xl font-extrabold leading-tight">{fmtBrl(rapidTotalCents)}</div></div></div>
+            <div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-teal-100">Borracharia e Lavajato</div>
+          </button>
+          <button type="button" onClick={() => setScreen("Contratos")} className="rounded-xl bg-gradient-to-br from-[#0B2D6B] to-[#1D4ED8] p-3.5 text-left text-white shadow transition hover:scale-[1.01]">
+            <div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><BarChart3 size={20} /></div><div><div className="text-[11px] font-semibold text-blue-100">Saldo Contratual</div><div className="text-xl font-extrabold leading-tight">{fmtBrl(contractBalanceCents)}</div></div></div>
+            <div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-blue-100">{expiringContracts.length} vencem em até 30 dias</div>
+          </button>
+        </div>
       </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="panel p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-bold">Situação da frota (equipamentos)</h3>
-              <p className="text-sm text-slate-500">
-                Distribuição atual dos {dashboardData.equipment.length} equipamentos reais
-              </p>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Truck size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Situação da Frota</h3></div>
+          <div className="mt-3 grid grid-cols-[135px_1fr] items-center gap-3">
+            <div className="relative h-[135px] w-[135px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart><Pie data={totalEq > 0 ? donutData : [{ name: "Sem dados", value: 1, color: "#E2E8F0" }]} dataKey="value" innerRadius={42} outerRadius={62} paddingAngle={2}>{(totalEq > 0 ? donutData : [{ color: "#E2E8F0" }]).map((entry, i) => <Cell key={i} fill={entry.color} />)}</Pie></PieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"><span className="text-xl font-extrabold text-slate-900">{fmtInt(totalEq)}</span><span className="text-[10px] font-semibold text-slate-500">Equipamentos</span></div>
             </div>
-            <CarFront className="text-slate-400" />
+            <div className="space-y-2 text-xs">
+              {donutData.map((d) => (<div key={d.name} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 font-medium text-slate-700"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.color }} />{d.name}</span><span className="font-extrabold text-slate-900">{d.value} <span className="font-normal text-slate-400">({pct(d.value)}%)</span></span></div>))}
+            </div>
           </div>
-          <div className="mt-6 flex h-4 overflow-hidden rounded-full">
-            <div style={{width:`${dashboardData.equipment.length?activeEquipment/dashboardData.equipment.length*100:0}%`}} className="bg-emerald-500" />
-            <div style={{width:`${dashboardData.equipment.length?maintenanceEquipment/dashboardData.equipment.length*100:0}%`}} className="bg-amber-400" />
-            <div style={{width:`${dashboardData.equipment.length?demobilizedEquipment/dashboardData.equipment.length*100:0}%`}} className="bg-slate-300" />
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Wrench size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Ordens de Serviço (O.S.)</h3></div>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-center transition hover:bg-blue-100/70"><div className="text-2xl font-extrabold text-[#006EFD]">{openOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Em andamento</div></button>
+            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-center transition hover:bg-amber-100/70"><div className="text-2xl font-extrabold text-amber-600">{awaitingOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Aguard. aprovação</div></button>
+$b3 = @'
+  return (
+    <div id="exec-dashboard-print" className="space-y-4">
+      <style>{`@media print { body * { visibility: hidden !important; } #exec-dashboard-print, #exec-dashboard-print * { visibility: visible !important; } #exec-dashboard-print { position: fixed !important; inset: 0 !important; width: 100% !important; background: #F5F7FA !important; padding: 12px !important; z-index: 99999 !important; } .no-print-exec { display: none !important; } }`}</style>
+      <div className="relative overflow-hidden rounded-2xl border border-[#0B2D6B]/30 p-5 text-white shadow-lg" style={{ backgroundImage: "linear-gradient(90deg, rgba(11,45,107,0.92) 0%, rgba(11,45,107,0.68) 45%, rgba(11,45,107,0.85) 100%), url('/banner-frota-sepco1.png')", backgroundSize: "cover", backgroundPosition: "center" }}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-100">SEPCO1 · Frota One Gestão</div>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Painel Operacional da Frota</h1>
+            <p className="mt-0.5 text-xs text-blue-100 sm:text-sm">Gestão integrada de equipamentos, contratos, manutenção, abastecimento e custos.</p>
           </div>
-          <div className="mt-5 grid grid-cols-3 gap-3">
-            <Legend value={String(activeEquipment)} label="Mobilizados" color="bg-emerald-500" />
-            <Legend value={String(maintenanceEquipment)} label="Manutenção" color="bg-amber-400" />
-            <Legend value={String(demobilizedEquipment)} label="Desmobilizados" color="bg-slate-300" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 rounded-xl border border-white/25 bg-[#0B2D6B]/85 px-3 py-2 text-xs backdrop-blur-sm">
+              <CalendarClock size={16} className="text-blue-200" />
+              <span className="font-semibold text-blue-100">Período:</span>
+              <input type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} className="rounded bg-white/15 px-2 py-0.5 text-xs font-bold text-white outline-none" />
+              <span>–</span>
+              <input type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} className="rounded bg-white/15 px-2 py-0.5 text-xs font-bold text-white outline-none" />
+            </div>
+            <button type="button" onClick={() => window.print()} className="no-print-exec inline-flex items-center gap-2 rounded-xl bg-[#E30613] px-4 py-2.5 text-xs font-extrabold text-white shadow-md transition hover:bg-red-700">
+              <Printer size={16} /> Imprimir Relatório Executivo
+            </button>
           </div>
-        </section>
-        <section className="panel p-5">
-          <h3 className="font-bold">Ações rápidas</h3>
-          <p className="text-sm text-slate-500">
-            Acesse os processos mais usados
-          </p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Quick
-              icon={ClipboardCheck}
-              label="Lançar parte diária"
-              onClick={() => setScreen("Partes diárias")}
-            />
-            <Quick
-              icon={Wrench}
-              label="Abrir ordem de serviço"
-              onClick={() => setScreen("Ordens de Serviço")}
-            />
-            <Quick
-              icon={Fuel}
-              label="Importar abastecimento"
-              onClick={() => setModal("importar abastecimento")}
-            />
-            <Quick
-              icon={Printer}
-              label="Gerar apropriação"
-              onClick={() => setScreen("Apropriação")}
-            />
-          </div>
-        </section>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <button type="button" onClick={() => setScreen("Equipamentos")} className="rounded-xl bg-gradient-to-br from-[#0B2D6B] to-[#006EFD] p-3.5 text-left text-white shadow">
+            <div className="text-[11px] font-semibold text-blue-100">Equipamentos Gerenciados</div>
+            <div className="text-2xl font-extrabold">{fmtInt(totalEq)}</div>
+            <div className="mt-1.5 border-t border-white/15 pt-1 text-[10px] text-blue-100">{eqActive} ativos | {eqMaint} manut. | {eqDemob} desmob.</div>
+          </button>
+          <button type="button" onClick={() => setScreen("Contratos")} className="rounded-xl bg-gradient-to-br from-[#065F46] to-[#10B981] p-3.5 text-left text-white shadow">
+            <div className="text-[11px] font-semibold text-emerald-100">Contratos Ativos</div>
+            <div className="text-2xl font-extrabold">{fmtInt(activeContracts.length)}</div>
+            <div className="mt-1.5 border-t border-white/15 pt-1 text-[10px] text-emerald-100">{fmtBrl(contractTotalCents)}</div>
+          </button>
+          <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl bg-gradient-to-br from-[#C2410C] to-[#F97316] p-3.5 text-left text-white shadow">
+            <div className="text-[11px] font-semibold text-orange-100">O.S. em Andamento</div>
+            <div className="text-2xl font-extrabold">{fmtInt(openOrders.length)}</div>
+            <div className="mt-1.5 border-t border-white/15 pt-1 text-[10px] text-orange-100">{preventiveOrders.length} Preventivas | {correctiveOrders.length} Corretivas</div>
+          </button>
+          <button type="button" onClick={() => setScreen("Abastecimento")} className="rounded-xl bg-gradient-to-br from-[#4C1D95] to-[#7C3AED] p-3.5 text-left text-white shadow">
+            <div className="text-[11px] font-semibold text-purple-100">Consumo (Período)</div>
+            <div className="text-2xl font-extrabold">{fmtInt(totalLiters)} L</div>
+            <div className="mt-1.5 border-t border-white/15 pt-1 text-[10px] text-purple-100">{fmtBrl(totalFuelCents)}</div>
+          </button>
+          <button type="button" onClick={() => setScreen("Serviços rápidos")} className="rounded-xl bg-gradient-to-br from-[#0F766E] to-[#14B8A6] p-3.5 text-left text-white shadow">
+            <div className="text-[11px] font-semibold text-teal-100">Custos Adicionais</div>
+            <div className="text-xl font-extrabold">{fmtBrl(rapidTotalCents)}</div>
+            <div className="mt-1.5 border-t border-white/15 pt-1 text-[10px] text-teal-100">Borracharia e Lavajato</div>
+          </button>
+          <button type="button" onClick={() => setScreen("Contratos")} className="rounded-xl bg-gradient-to-br from-[#0B2D6B] to-[#1D4ED8] p-3.5 text-left text-white shadow">
+            <div className="text-[11px] font-semibold text-blue-100">Saldo Contratual</div>
+            <div className="text-xl font-extrabold">{fmtBrl(contractBalanceCents)}</div>
+            <div className="mt-1.5 border-t border-white/15 pt-1 text-[10px] text-blue-100">{expiringContracts.length} vencem em até 30 dias</div>
+          </button>
+        </div>
       </div>
-    </>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Truck size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Situação da Frota</h3></div>
+          <div className="mt-3 grid grid-cols-[135px_1fr] items-center gap-3">
+            <div className="relative h-[135px] w-[135px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart><Pie data={totalEq > 0 ? donutData : [{ name: "Sem dados", value: 1, color: "#E2E8F0" }]} dataKey="value" innerRadius={42} outerRadius={62} paddingAngle={2}>{(totalEq > 0 ? donutData : [{ color: "#E2E8F0" }]).map((entry, i) => <Cell key={i} fill={entry.color} />)}</Pie></PieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"><span className="text-xl font-extrabold text-slate-900">{fmtInt(totalEq)}</span><span className="text-[10px] font-semibold text-slate-500">Equipamentos</span></div>
+            </div>
+            <div className="space-y-2 text-xs">
+              {donutData.map((d) => (<div key={d.name} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 font-medium text-slate-700"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.color }} />{d.name}</span><span className="font-extrabold text-slate-900">{d.value} <span className="font-normal text-slate-400">({pct(d.value)}%)</span></span></div>))}
+            </div>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Wrench size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Ordens de Serviço (O.S.)</h3></div>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-center"><div className="text-2xl font-extrabold text-[#006EFD]">{openOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Em andamento</div></button>
+            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-center"><div className="text-2xl font-extrabold text-amber-600">{awaitingOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Aguard. aprovação</div></button>
+            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3 text-center"><div className="text-2xl font-extrabold text-emerald-600">{concludedPeriodOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Concluídas (período)</div></button>
+            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-red-100 bg-red-50/70 p-3 text-center"><div className="text-2xl font-extrabold text-[#E30613]">{overdueOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Atrasadas</div></button>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Fuel size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Abastecimento</h3></div>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="rounded-xl bg-slate-50 p-2.5"><div className="text-[11px] font-semibold text-slate-500">Volume Total</div><div className="mt-1 text-base font-extrabold text-slate-900">{fmtInt(totalLiters)} L</div></div>
+            <div className="rounded-xl bg-slate-50 p-2.5"><div className="text-[11px] font-semibold text-slate-500">Valor Total</div><div className="mt-1 text-sm font-extrabold text-slate-900">{fmtBrl(totalFuelCents)}</div></div>
+            <button type="button" onClick={() => setScreen("Abastecimento")} className="rounded-xl bg-blue-50/80 p-2.5 text-left"><div className="text-[11px] font-semibold text-slate-600">Total Comboio</div><div className="mt-0.5 text-base font-extrabold text-[#0B2D6B]">{comboioAssets.length}</div><div className="text-[10px] font-bold text-[#006EFD]">(Ver saldos)</div></button>
+            <div className="flex flex-col justify-between rounded-xl bg-slate-50 p-2.5"><div className="text-[10px] font-semibold text-slate-600">Excluir consumo próprio</div><button type="button" onClick={() => setExcludeComboioOwn(!excludeComboioOwn)} className={`mt-1.5 inline-flex h-6 w-11 items-center rounded-full p-0.5 transition ${excludeComboioOwn ? "bg-[#006EFD]" : "bg-slate-300"}`}><span className={`h-5 w-5 rounded-full bg-white shadow transition ${excludeComboioOwn ? "translate-x-5" : "translate-x-0"}`} /></button></div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><Fuel size={17} className="text-[#006EFD]" /><h4 className="text-sm font-extrabold text-[#0B2D6B]">Evolução do Consumo de Combustível (L)</h4></div>
+          <div className="mt-3 h-44 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={last6Months}><XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 10 }} width={48} /><Tooltip formatter={(v: any) => [`${fmtInt(Number(v))} L`, "Consumo"]} /><Bar dataKey="liters" fill="#006EFD" radius={} /></BarChart></ResponsiveContainer></div>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><BarChart3 size={17} className="text-[#006EFD]" /><h4 className="text-sm font-extrabold text-[#0B2D6B]">Custo Mensal por Categoria (R$)</h4></div>
+          <div className="mt-3 h-44 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={categoryBars}><XAxis dataKey="name" tick={{ fontSize: 10 }} /><YAxis tick={{ fontSize: 10 }} width={52} /><Tooltip formatter={(v: any) => [Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }), "Valor"]} /><Bar dataKey="valor" radius={}>{categoryBars.map((entry, idx) => <Cell key={idx} fill={entry.color} />)}</Bar></BarChart></ResponsiveContainer></div>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2"><div className="flex items-center gap-2"><AlertTriangle size={18} className="text-[#E30613]" /><h4 className="text-sm font-extrabold text-[#0B2D6B]">Alertas Operacionais</h4></div><span className="rounded-full bg-[#E30613] px-2.5 py-0.5 text-xs font-extrabold text-white">{operationalAlerts.length} alertas</span></div>
+          <div className="mt-3 space-y-2">{operationalAlerts.length === 0 ? <div className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">Nenhum alerta operacional crítico identificado no período.</div> : operationalAlerts.map((al, i) => <button key={i} type="button" onClick={() => setScreen(al.target)} className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-bold ${al.tone === "red" ? "border-red-200 bg-red-50/80 text-red-900" : al.tone === "blue" ? "border-blue-200 bg-blue-50/80 text-blue-900" : "border-amber-200 bg-amber-50/80 text-amber-900"}`}><span>{al.text}</span><ChevronRight size={15} /></button>)}</div>
+        </div>
+      </div>
+      <div className="no-print-exec flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+        <div><div className="text-sm font-extrabold text-[#0B2D6B]">Ações Rápidas</div><div className="text-[11px] text-slate-500">Acesse os principais processos do sistema</div></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><Wrench size={14} className="text-[#006EFD]" /> Nova O.S.</button>
+          <button type="button" onClick={() => setScreen("Partes diárias")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><CalendarClock size={14} className="text-[#006EFD]" /> Nova Parte Diária</button>
+          <button type="button" onClick={() => setScreen("Abastecimento")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><Fuel size={14} className="text-[#006EFD]" /> Novo Abastecimento</button>
+          <button type="button" onClick={() => { setScreen("Contratos"); setModal("novo contrato"); }} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><FileText size={14} className="text-[#006EFD]" /> Novo Contrato</button>
+          <button type="button" onClick={() => setScreen("Equipamentos")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><FileSpreadsheet size={14} className="text-[#006EFD]" /> Importar Planilha</button>
+          <button type="button" onClick={() => setScreen("Relatórios")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><BarChart3 size={14} className="text-[#006EFD]" /> Relatórios</button>
+          <button type="button" onClick={() => setScreen("Apropriação")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><ClipboardCheck size={14} className="text-[#006EFD]" /> Gerar Apropriação</button>
+        </div>
+      </div>
+    </div>
   );
 }
+
 function ModulePage({
   screen,
   query,

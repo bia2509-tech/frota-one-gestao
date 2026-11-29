@@ -2616,14 +2616,14 @@ function Dashboard({
       const fresh = { cache: "no-store" as RequestCache };
       const q = encodeURIComponent(companyId);
       const [eqR, ctR, odR, flR, dlR, rsR, invR, delR] = await Promise.allSettled([
-        fetch(`/api/equipmentçcompanyId=${q}`, fresh),
-        fetch(`/api/contractsçcompanyId=${q}`, fresh),
-        fetch(`/api/maintenanceçcompanyId=${q}`, fresh),
-        fetch(`/api/fuelçcompanyId=${q}`, fresh),
-        fetch(`/api/daily-logsçcompanyId=${q}`, fresh),
-        fetch(`/api/rapid-servicesçcompanyId=${q}`, fresh),
-        fetch(`/api/invoicesçcompanyId=${q}`, fresh),
-        fetch(`/api/deletion-requestsçcompanyId=${q}`, fresh),
+        fetch(`/api/equipment?companyId=${q}`, fresh),
+        fetch(`/api/contracts?companyId=${q}`, fresh),
+        fetch(`/api/maintenance?companyId=${q}`, fresh),
+        fetch(`/api/fuel?companyId=${q}`, fresh),
+        fetch(`/api/equipment?companyId=${q}&dailyList=1`, fresh),
+        fetch(`/api/quick-services?companyId=${q}`, fresh),
+        fetch(`/api/invoices?companyId=${q}`, fresh),
+        fetch(`/api/admin/deletion-requests?companyId=${q}`, fresh),
       ]);
       const parse = async (r: PromiseSettledResult<Response>) =>
         r.status === "fulfilled" && r.value.ok ? await r.value.json() : {};
@@ -2781,10 +2781,10 @@ function Dashboard({
   return (
     <div id="exec-dashboard-print" className="space-y-4">
       <style>{`@media print { body * { visibility: hidden !important; } #exec-dashboard-print, #exec-dashboard-print * { visibility: visible !important; } #exec-dashboard-print { position: fixed !important; inset: 0 !important; width: 100% !important; background: #F5F7FA !important; padding: 12px !important; z-index: 99999 !important; } .no-print-exec { display: none !important; } }`}</style>
-      <div className="relative overflow-hidden rounded-2xl border border-[#0B2D6B]/30 p-5 text-white shadow-lg" style={{ backgroundImage: "linear-gradient(90deg, rgba(11,45,107,0.92) 0%, rgba(11,45,107,0.68) 45%, rgba(11,45,107,0.85) 100%), url('/banner-frota-sepco1.png')", backgroundSize: "cover", backgroundPosition: "center" }}>
+      <div className="-mx-4 -mt-4 overflow-hidden px-4 pb-6 pt-5 text-white md:-mx-8 md:-mt-8 md:px-8" style={{ backgroundImage: "linear-gradient(180deg, rgba(11,45,107,0.72) 0%, rgba(11,45,107,0.88) 55%, #F5F7FA 100%), url('/banner-frota-sepco1.png')", backgroundSize: "cover", backgroundPosition: "center" }}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-100">SEPCO1 ? Frota One Gestão</div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-100">SEPCO1 · Frota One Gestão</div>
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Painel Operacional da Frota</h1>
             <p className="mt-0.5 text-xs text-blue-100 sm:text-sm">Gestão integrada de equipamentos, contratos, manutenção, abastecimento e custos.</p>
           </div>
@@ -2793,10 +2793,10 @@ function Dashboard({
               <CalendarClock size={16} className="text-blue-200" />
               <span className="font-semibold text-blue-100">Período:</span>
               <input type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} className="rounded bg-white/15 px-2 py-0.5 text-xs font-bold text-white outline-none" />
-              <span>ç</span>
+              <span>–</span>
               <input type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} className="rounded bg-white/15 px-2 py-0.5 text-xs font-bold text-white outline-none" />
             </div>
-            <button type="button" onClick={() => window.print()} className="no-print-exec inline-flex items-center gap-2 rounded-xl bg-[#E30613] px-4 py-2.5 text-xs font-extrabold text-white shadow-md transition hover:bg-red-700"><Printer size={16} /> Imprimir Relatçrio Executivo</button>
+            <button type="button" onClick={() => window.print()} className="no-print-exec inline-flex items-center gap-2 rounded-xl bg-[#E30613] px-4 py-2.5 text-xs font-extrabold text-white shadow-md transition hover:bg-red-700"><Printer size={16} /> Imprimir Relatório Executivo</button>
           </div>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">

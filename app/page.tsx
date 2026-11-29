@@ -2518,7 +2518,63 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
           <div className="border-t border-slate-200 bg-slate-50 p-5">{orderForm.orderKind === "purchase_service" ? <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900"><strong>Ficha de Pedido:</strong> abra a O.S. primeiro, lance todos os produtos e serviços com seus respectivos fornecedores e somente depois solicite a aprovação da Ficha.</div> : <label className="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" className="h-4 w-4 accent-blue-700" checked={orderForm.notifyLessor} onChange={(e) => setOrderForm({ ...orderForm, notifyLessor: e.target.checked })}/>Preparar aviso por e-mail ao locador</label>}</div>
           <div className="flex justify-end gap-2 border-t border-slate-200 p-4"><button type="button" onClick={() => { setEditingOrderId(""); setMode("list"); }} className="btn-secondary">Cancelar</button><button disabled={saving} className="btn-primary"><CheckCircle2 size={17}/>{saving ? "Salvando..." : editingOrderId ? "Salvar alterações" : "Abrir O.S."}</button></div>
         
-  {selected.orderKind === "purchase_service" && <div className="space-y-4">
+  </form> : selected ? <div className="space-y-5">
+  <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#041E54] via-[#0A2E7A] to-[#06225E] px-6 py-4 text-white shadow-lg">
+    <div className="pointer-events-none absolute inset-y-0 left-1/2 w-28 -translate-x-1/2 -skew-x-12 bg-[#DC2626]/90" />
+    <div className="pointer-events-none absolute inset-y-0 left-[54%] w-24 -skew-x-12 bg-[#1D4ED8]/80" />
+    <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25"><Wrench size={20} /></div>
+        <div><h3 className="text-lg font-extrabold tracking-tight">Ordem de Serviços</h3><p className="text-xs text-blue-100">Gestão de manutenção, peças e serviços</p></div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <span className="rounded-lg bg-white/15 px-3 py-1.5 ring-1 ring-white/20">O.S. nº: <strong>{selected.orderNumber}</strong></span>
+        <span className="rounded-lg bg-white/15 px-3 py-1.5 ring-1 ring-white/20">Data: <strong>{selected.startedAt || "-"}</strong></span>
+      </div>
+    </div>
+  </div>
+  <div className="grid gap-4 lg:grid-cols-3">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div className="text-base font-extrabold text-[#061E52]">Detalhes da Ordem de Serviço</div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-slate-500">{selected.fleetNumber} · {selected.plate || "Sem placa"} · {selected.equipmentDescription}</span>
+          {selected.status !== "closed" && <button type="button" onClick={() => editOrder(selected)} className="btn-secondary text-xs"><Pencil size={14} />Alterar / editar</button>}
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">Número da O.S.</div><div className="mt-1 text-sm font-extrabold text-slate-900">{selected.orderNumber}</div></div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">Abertura</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.startedAt || "-"}</div></div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">Encerramento</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.closedAt || "Em aberto"}</div></div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">Status da O.S.</div><div className="mt-1"><Badge tone={maintenanceStatusTone(selected.maintenanceStatus)}>{selected.maintenanceStatus || orderWorkflowStatus(selected).label}</Badge></div></div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">Situação do fluxo</div><div className="mt-1 text-sm font-bold text-slate-900">{orderWorkflowStatus(selected).label}</div></div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">Tipo de manutenção</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.maintenanceType || "-"}</div></div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">Tipo de serviço</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.serviceType || "-"}</div></div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">Classificação da Ficha</div><div className="mt-1 text-xs font-bold text-slate-900">{selected.maintenanceFormType === "accident_repair" ? "Reparação de acidentes" : selected.maintenanceFormType === "maintenance" ? "Manutenção" : "Reparo normal"}</div></div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">Centro de custo</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.costCenter || "-"}</div></div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">Responsável</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.preparedByName || selected.preparedBy || "-"}</div></div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">KM</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.kilometer?.toString() || "-"}</div></div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">Horímetro</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.hourmeter?.toString() || "-"}</div></div>
+      </div>
+      <div className="mt-3 rounded-xl border border-slate-200/90 bg-slate-50/60 p-3.5"><div className="text-[11px] font-bold uppercase text-slate-500">Descrição</div><div className="mt-1 min-h-[48px] text-sm text-slate-800">{selected.description || "-"}</div></div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+        <div className="flex items-center gap-3 rounded-xl bg-blue-50 px-4 py-2.5 ring-1 ring-blue-100"><DollarSign size={20} className="text-[#061E52]" /><div><div className="text-xs font-bold text-slate-600">Total da O.S.</div><div className="text-lg font-black text-[#061E52]">{items.reduce((s: number, r: any) => s + Number(r.totalCents || 0) / 100, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</div></div></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setMode("list")} className="btn-secondary">Voltar à lista</button>
+          {selected.orderKind === "purchase_service" && <>
+            <button type="button" disabled={!items.length} onClick={printRequestSheet} className="btn-secondary disabled:opacity-50"><Printer size={16} />Exportar PDF / Ficha</button>
+            <button type="button" disabled={!items.length} onClick={() => { const rows = [["Pedido de Manutenção e Reparação de Veículos", "", "", "", "", "", "", "No. " + (selected.orderNumber || "")], ["Data", selected.startedAt || "", "Placa", selected.plate || selected.fleetNumber || "", "Locador", selected.lessorName || "-", "Frente de Serviço", selected.costCenter || "-"], ["Modelo", selected.equipmentModel || selected.equipmentDescription || "", "Motorista", selected.operatorName || "-", "Frota", selected.fleetNumber || "-", "Descrição", selected.description || ""], ["Itens", "Detalhar", "Fornecedor", "QTDE", "UNID.", "Valor unit.", "Desconto", "Valor total"], ...items.map((r: any, idx: number) => [idx + 1, r.productService + (r.observation ? " - " + r.observation : ""), r.supplierName || "ESTOQUE", Number(r.quantityMilli) / 1000, "UN", Number(r.unitPriceCents) / 100, Number(r.discountCents || 0) / 100, Number(r.totalCents) / 100]), ["", "", "", "", "", "", "PREÇO FINAL", items.reduce((s: number, r: any) => s + Number(r.totalCents || 0) / 100, 0)], ["Gerente", "", "Subgerente", "", "Verificador", "", "Requerente", selected.requestedBy || ""]]; const ws = XLSX.utils.aoa_to_sheet(rows); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Pedido_Manutencao"); XLSX.writeFile(wb, "Pedido_Manutencao_OS_" + selected.orderNumber + ".xlsx"); }} className="btn-secondary disabled:opacity-50"><Download size={16} />Exportar Excel (.xlsx)</button>
+            {selected.approvalStatus === "not_requested" && <button type="button" disabled={!items.length || saving} onClick={() => approvalAction("request_approval")} className="rounded-xl bg-[#DC2626] px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-red-700 disabled:opacity-50">Solicitar aprovação da Ficha</button>}
+          </>}
+        </div>
+      </div>
+    </div>
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h4 className="text-sm font-extrabold text-[#061E52]">Fluxo da Ordem de Serviço</h4><div className="mt-3 space-y-2.5"><Progress label="1. Formalização e lançamento" value="Concluído" /><Progress label="2. Ficha aprovada" value={selected.approvalStatus === "approved" ? "Aprovada" : "Pendente"} /><Progress label="3. O.S. e execução" value={selected.maintenanceStatus || "Em execução"} /><Progress label="4. Pagamento" value="Empresa ou locador" /><Progress label="5. Apropriação" value="Linha 41 reembolso" /></div></div>
+      <div className="rounded-2xl bg-[#061E52] p-5 text-white shadow-md"><h4 className="flex items-center gap-2 text-sm font-extrabold"><DollarSign size={17} />Regra financeira</h4><p className="mt-2 text-xs leading-relaxed text-blue-100">Pagamento direto pela empresa exige Nota Fiscal vinculada à O.S. Pagamento pelo locador entra automaticamente como reembolso na linha 41 da Apropriação.</p></div>
+    </div>
+  </div>
+{selected.orderKind === "purchase_service" && <div className="space-y-4">
     {selected.status !== "closed" && <form onSubmit={addItem} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-4 flex items-center gap-2 text-base font-extrabold text-[#061E52]"><Plus size={18} />Peças e Serviços — Adicionar Item</div>
       <div className="grid gap-3 md:grid-cols-6">

@@ -1749,7 +1749,7 @@ function ModulePage({
       icon: Wrench,
     },
     "Ordens de Serviço": {
-      desc: "Operação, compras, serviços, documentos e aprovações no mesmo fluxo.",
+      desc: "",
       action: "Nova O.S.",
       icon: Wrench,
     },
@@ -2041,7 +2041,7 @@ function FuelPage() {
 
         <FuelField label="Litros"><input required min="0.001" step="0.001" type="number" className="input mt-1" value={form.liters} onChange={(e) => change("liters", Number(e.target.value))}/></FuelField>
 
-        <FuelField label="Preço por litro"><input required min="0.001" step="0.001" type="number" className="input mt-1" value={form.unitPrice} onChange={(e) => change("unitPrice", Number(e.target.value))}/></FuelField>
+        <FuelField label="Preço por litro"><input required min="0.001" step="0.001" type="number" className="input mt-1" value={Number(form.unitPrice || 0) === 0 ? "" : form.unitPrice} onChange={(e) => change("unitPrice", Number(e.target.value))}/></FuelField>
 
         <FuelField label="Valor total"><input readOnly type="text" className="input mt-1 bg-slate-50 font-semibold" value={new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(form.total || 0))}/></FuelField>
 
@@ -2535,7 +2535,7 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
 
   <div className="flex items-center gap-2 border-b border-slate-200 px-1">
     <button type="button" onClick={() => setOrderDetailTab("order")} className={`flex items-center gap-2 rounded-t-xl px-4 py-2.5 text-sm font-bold transition ${orderDetailTab === "order" ? "border-b-2 border-[#DC2626] bg-white text-[#DC2626] shadow-sm" : "text-slate-600 hover:text-slate-900"}`}><FileSpreadsheet size={16} />Ordem de Serviços</button>
-    {selected.orderKind === "purchase_service" && <button type="button" onClick={() => setOrderDetailTab("items")} className={`flex items-center gap-2 rounded-t-xl px-4 py-2.5 text-sm font-bold transition ${orderDetailTab === "items" ? "border-b-2 border-[#DC2626] bg-white text-[#DC2626] shadow-sm" : "text-slate-600 hover:text-slate-900"}`}><Wrench size={16} />Peças e Serviços</button>}
+    {<button type="button" onClick={() => setOrderDetailTab("items")} className={`flex items-center gap-2 rounded-t-xl px-4 py-2.5 text-sm font-bold transition ${orderDetailTab === "items" ? "border-b-2 border-[#DC2626] bg-white text-[#DC2626] shadow-sm" : "text-slate-600 hover:text-slate-900"}`}><Wrench size={16} />Peças e Serviços</button>}
   </div>
   {orderDetailTab === "order" && <div className="grid gap-4 lg:grid-cols-3">
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
@@ -2605,15 +2605,15 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
       </div>
     </div>
   </div>}
-  {selected.orderKind === "purchase_service" && orderDetailTab === "items" && <div className="space-y-4">
+  {orderDetailTab === "items" && <div className="space-y-4">
     {selected.status !== "closed" && <form onSubmit={addItem} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-4 flex items-center gap-2 text-base font-extrabold text-[#061E52]"><Plus size={18} />Adicionar Item</div>
       <div className="grid gap-3 md:grid-cols-6">
         <FieldFuel label="Tipo *"><select className="input mt-1" value={itemForm.itemType} onChange={(e) => setItemForm({ ...itemForm, itemType: e.target.value })}><option value="part">Peça</option><option value="service">Serviço</option></select></FieldFuel>
         <FieldFuel label="Produto / Serviço *"><select required className="input mt-1" value={itemForm.productService} onChange={(e) => { const product = maintenanceProducts.find((row) => row.name === e.target.value); setItemForm({ ...itemForm, productService: e.target.value, serviceClass: product?.category || itemForm.serviceClass }); }}><option value="">Selecione um item...</option>{maintenanceProducts.filter((row) => itemForm.itemType === "service" ? row.itemType === "service" : row.itemType !== "service").map((row) => <option key={row.id} value={row.name}>{row.code} · {row.name}</option>)}</select></FieldFuel>
-        <FieldFuel label="Quantidade *"><input required type="number" min="0.001" step="0.001" className="input mt-1" value={itemForm.quantity} onChange={(e) => setItemForm({ ...itemForm, quantity: Number(e.target.value) })} /></FieldFuel>
-        <FieldFuel label="Valor Unitário (R$) *"><input required type="number" min="0" step="0.01" placeholder="R$ 0,00" className="input mt-1" value={itemForm.unitPrice ? itemForm.unitPrice : ""} onChange={(e) => setItemForm({ ...itemForm, unitPrice: e.target.value === "" ? 0 : Number(e.target.value) })} /></FieldFuel>
-        <FieldFuel label="Desconto (R$)"><input type="number" min="0" step="0.01" placeholder="R$ 0,00" className="input mt-1" value={itemForm.discount ? itemForm.discount : ""} onChange={(e) => setItemForm({ ...itemForm, discount: e.target.value === "" ? 0 : Number(e.target.value) })} /></FieldFuel>
+        <FieldFuel label="Quantidade *"><input required type="number" min="0.001" step="0.001" className="input mt-1" value={Number(itemForm.quantity || 0) === 0 ? "" : itemForm.quantity} placeholder="" onChange={(e) => setItemForm({ ...itemForm, quantity: Number(e.target.value) })} /></FieldFuel>
+        <FieldFuel label="Valor Unitário (R$) *"><input required type="number" min="0" step="0.01" placeholder="" className="input mt-1" value={itemForm.unitPrice ? itemForm.unitPrice : ""} onChange={(e) => setItemForm({ ...itemForm, unitPrice: e.target.value === "" ? 0 : Number(e.target.value) })} /></FieldFuel>
+        <FieldFuel label="Desconto (R$)"><input type="number" min="0" step="0.01" placeholder="" className="input mt-1" value={itemForm.discount ? itemForm.discount : ""} onChange={(e) => setItemForm({ ...itemForm, discount: e.target.value === "" ? 0 : Number(e.target.value) })} /></FieldFuel>
         <div><span className="text-xs font-semibold text-slate-600">Valor do Item (R$)</span><div className="mt-1 flex h-[42px] items-center rounded-xl border border-blue-200 bg-blue-50 px-3 text-sm font-black text-[#061E52]">{(Math.max(0, Number(itemForm.quantity) * Number(itemForm.unitPrice) - Number(itemForm.discount || 0))).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</div></div>
       </div>
       <div className="mt-3 grid gap-3 md:grid-cols-3">
@@ -4117,7 +4117,7 @@ function QuickServicesPage() {
 <FuelField label="Fornecedor"><input list="quick-service-suppliers" className="input mt-1" value={form.supplierName} onChange={(e) => setForm({...form,supplierName:e.target.value})} placeholder="Selecione um fornecedor"/></FuelField>
 <FuelField label="Motorista"><input list="quick-service-professionals" className="input mt-1" value={form.driverName} onChange={(e) => setForm({...form,driverName:e.target.value})} placeholder="Selecione um condutor"/></FuelField>
 <FuelField label="Quantidade"><input type="number" min="0.001" step="0.001" className="input mt-1" value={form.quantity} onChange={(e) => setForm({...form,quantity:Number(e.target.value)})}/></FuelField>
-<FuelField label="Valor unitário"><input type="number" min="0" step="0.01" className="input mt-1" value={form.unitPrice} onChange={(e) => setForm({...form,unitPrice:Number(e.target.value)})}/></FuelField>
+<FuelField label="Valor unitário"><input type="number" min="0" step="0.01" className="input mt-1" value={Number(form.unitPrice || 0) === 0 ? "" : form.unitPrice} onChange={(e) => setForm({...form,unitPrice:Number(e.target.value)})}/></FuelField>
 <FuelField label="KM"><input type="number" className="input mt-1" value={form.kilometer} onChange={(e) => setForm({...form,kilometer:e.target.value})}/></FuelField>
 <FuelField label="Horímetro"><input type="number" className="input mt-1" value={form.hourmeter} onChange={(e) => setForm({...form,hourmeter:e.target.value})}/></FuelField>
 <FuelField label="Centro de custo"><input list="quick-service-costs" className="input mt-1" value={form.costCenter} onChange={(e) => setForm({...form,costCenter:e.target.value})} placeholder="Selecione um cadastro"/></FuelField>

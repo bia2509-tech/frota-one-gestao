@@ -76,12 +76,12 @@ function chineseUppercaseMoney(cents: number) {
           if (digit) { text = digits[digit] + units[index] + (localZero ? "零" : "") + text; localZero = false; }
           else if (text) localZero = true;
         }
-        result = text.replace(+$/g, "") + groups[groupIndex] + (pendingZero && result ? "零" : "") + result;
+        result = text.replace(/零+$/g, "") + groups[groupIndex] + (pendingZero && result ? "零" : "") + result;
         pendingZero = group < 1000;
       } else if (result) pendingZero = true;
       value = Math.floor(value / 10000); groupIndex += 1;
     }
-    return result.replace(+/g, "零").replace($/g, "");
+    return result.replace(/零+/g, "零").replace(/零$/g, "");
   };
   const safe = Math.max(0, Math.round(Number(cents) || 0));
   const integer = Math.floor(safe / 100), jiao = Math.floor((safe % 100) / 10), fen = safe % 10;
@@ -170,7 +170,7 @@ const zh: Record<string, string> = {
   "Todos os status": "所有状态",
   Exportar: "导出",
   Número: "编号",
-  "Objeto / fornecedor": "合同标的",
+  "Objeto / fornecedor": "合同标的 / 供应商",
   Vigência: "有效期",
   "Saldo disponível": "可用余额",
   Status: "状态",
@@ -294,7 +294,7 @@ const zh: Record<string, string> = {
   Não: "否",
   Proprietário: "所有人",
   "CPF/CNPJ do proprietário": "所有人 CPF/CNPJ",
-  "Locador/fornecedor": "出租方",
+  "Locador/fornecedor": "出租方/供应商",
   "CPF/CNPJ do locador": "出租方 CPF/CNPJ",
   "Comodato?": "借用合同？",
   "Empresa locadora (comodato)": "借用设备出租公司",
@@ -315,7 +315,7 @@ const zh: Record<string, string> = {
   "Emissão/aferição do tacógrafo": "行车记录仪检定日期",
   "Vencimento do tacógrafo": "行车记录仪到期日",
   "Apólice de seguro": "保险单",
-  "Seguradora/segurado": "保险公司",
+  "Seguradora/segurado": "保险公司/被保险人",
   "Número da apólice": "保险单号",
   "Início do seguro": "保险生效日期",
   "Vencimento do seguro": "保险到期日",
@@ -333,7 +333,7 @@ const zh: Record<string, string> = {
   "Alocação atual": "当前配置",
   Obra: "工程",
   Frente: "作业面",
-  "Condutor/operador": "驾驶员",
+  "Condutor/operador": "驾驶员/操作员",
   "Medição e período": "计量与周期",
   "Tipo de medição": "计量方式",
   Quilômetro: "公里",
@@ -345,7 +345,7 @@ const zh: Record<string, string> = {
   Observações: "备注",
   "Salvar equipamento": "保存设备",
   "Produtos e serviços": "产品与服务",
-  "Produto / serviço": "产品",
+  "Produto / serviço": "产品 / 服务",
   Categoria: "类别",
   Tipo: "类型",
   Unidade: "单位",
@@ -382,9 +382,9 @@ const zh: Record<string, string> = {
   "Salvar parte diária": "保存每日记录",
   "Importar abastecimentos": "导入加油记录",
   "Escolher planilha": "选择表格",
-  "Validação por frota/ID e/ou placa": "按车队编号/ID 和",
+  "Validação por frota/ID e/ou placa": "按车队编号/ID 和/或车牌验证",
   RN: "RN",
-  "Motorista / operador": "驾驶员",
+  "Motorista / operador": "驾驶员 / 操作员",
   "Valor total": "总金额",
   "Salvar abastecimento": "保存加油记录",
   "Histórico de abastecimentos": "加油历史",
@@ -392,7 +392,7 @@ const zh: Record<string, string> = {
   "O.S. Mecânica diária": "每日机械维修工单",
   "O.S. Compra e serviços": "采购与服务工单",
   "Operacional — mecânicos": "运营类 — 维修人员",
-  "Financeira / ADM — compras e serviços": "财务 — 采购与服务",
+  "Financeira / ADM — compras e serviços": "财务 / 行政类 — 采购与服务",
   "Nova ordem de serviço": "新增工单",
   "Número da O.S.": "工单编号",
   Abertura: "开单日期",
@@ -511,9 +511,9 @@ const zh: Record<string, string> = {
   "Nenhum checklist registrado.": "尚无检查表记录。",
   "Nenhum equipamento cadastrado nesta empresa.": "该公司尚无设备记录。",
   "Tipo não informado": "未填写设备类型",
-  "Proprietário/Locador": "所有人",
+  "Proprietário/Locador": "所有人/出租方",
   "Categoria, unidade, aplicação e histórico real das notas fiscais.": "产品类别、单位、适用范围及真实发票采购历史。",
-  "Produto / serviço cadastrado": "已登记产品",
+  "Produto / serviço cadastrado": "已登记产品 / 服务",
   "Referência do fabricante": "制造商参考号",
   "Histórico desta compra:": "本产品采购历史：",
   "Histórico": "历史",
@@ -539,12 +539,12 @@ const zh: Record<string, string> = {
   "Tipos de contratos": "合同类型",
   Treinamentos: "培训",
   "Itens e modelos de checklist": "检查表项目与模板",
-  "Obras/Projetos": "工程",
+  "Obras/Projetos": "工程/项目",
   "Frentes de trabalho": "作业面",
   Profissionais: "专业人员",
   "Data de emissão": "开票日期",
   "Data de entrada": "入账日期",
-  "Nº pedido / requisição": "采购单",
+  "Nº pedido / requisição": "采购单 / 申请编号",
   "Fornecedor (Razão Social)": "供应商（公司法定名称）",
   Vencimento: "到期日",
   "Nº da O.S.": "工单编号",
@@ -596,12 +596,12 @@ const zh: Record<string, string> = {
   "Selecione ou informe": "选择或填写",
   "Detalhes ou observação": "详情或备注",
   "Nome do usuário": "用户姓名",
-  "Obra / canteiro": "工程",
+  "Obra / canteiro": "工程 / 工地",
   "44 dígitos": "44 位数字",
   Administrativo: "管理后台",
   Contrato: "合同",
-  "Fornecedor / objeto": "供应商",
-  "Fornecedor / Objeto": "供应商",
+  "Fornecedor / objeto": "供应商 / 标的",
+  "Fornecedor / Objeto": "供应商 / 标的",
   Saldo: "余额",
   "Contrato vence em 9 dias": "合同将在9天后到期",
   "Preventiva próxima": "预防性维修临近",
@@ -723,18 +723,18 @@ const zh: Record<string, string> = {
   "Nenhum contrato cadastrado nesta empresa.": "该公司尚无合同记录。",
   "Nenhum contrato real vence nos próximos 30 dias.": "未来 30 天内没有真实合同到期。",
   Documento: "文件",
-  "Contrato / aditivo": "合同",
-  "Locador / objeto": "出租方",
+  "Contrato / aditivo": "合同 / 补充协议",
+  "Locador / objeto": "出租方 / 标的",
   "Vigência geral": "总有效期",
   "Contrato inicial": "初始合同",
   "Locador não informado": "未填写出租方",
-  "Abrir / Detalhes": "打开",
+  "Abrir / Detalhes": "打开 / 详情",
   "Histórico de movimentações": "变更历史",
   "Alterações do contrato e dos equipamentos vinculados": "合同及关联设备的变更记录",
   "Data e hora": "日期和时间",
   Usuário: "用户",
   "Nenhuma alteração registrada ainda.": "尚无变更记录。",
-  "Obra / projeto": "工程",
+  "Obra / projeto": "工程 / 项目",
   Cliente: "客户",
   Localização: "地点",
   "Nenhuma obra cadastrada nesta empresa.": "该公司尚无工程记录。",
@@ -860,14 +860,14 @@ Object.assign(zh, {
   "Novo aditivo": "新建补充协议",
   "Contrato inicial": "主合同",
   "Aditivo": "补充协议",
-  "Locador / objeto": "出租方",
+  "Locador / objeto": "出租方 / 标的",
   "Obra": "项目",
   "Equipamentos": "设备",
   "Vigência geral": "总体有效期",
   "Saldo": "余额",
   "Status": "状态",
   "Ações": "操作",
-  "Abrir / Detalhes": "打开",
+  "Abrir / Detalhes": "打开 / 详情",
   "Imprimir Anexo I": "打印附件一",
   "Baixar Excel": "下载 Excel",
   "Editar contrato": "编辑合同",
@@ -875,10 +875,10 @@ Object.assign(zh, {
   "Nº do aditivo": "补充协议编号",
   "Contrato principal": "主合同",
   "Modalidade": "合同类型",
-  "Locadora / fornecedora": "出租方",
+  "Locadora / fornecedora": "出租方 / 供应商",
   "Locação sem mão de obra": "无人工租赁",
   "Locação com mão de obra": "含人工租赁",
-  "Obra / projeto": "项目",
+  "Obra / projeto": "项目 / 工程",
   "Objeto": "合同标的",
   "Início da vigência": "生效日期",
   "Fim da vigência": "到期日期",
@@ -888,22 +888,22 @@ Object.assign(zh, {
   "Mobilização (uma vez)": "进场费（一次性）",
   "Desmobilização (uma vez)": "退场费（一次性）",
   "Código": "编号",
-  "Data / Hora": "日期",
-  "ID / Placa": "车队编号",
+  "Data / Hora": "日期 / 时间",
+  "ID / Placa": "车队编号 / 车牌",
   "Origem": "来源",
   "Litros": "升数",
   "Valor": "金额",
-  "Req. / Cupom": "申请单",
+  "Req. / Cupom": "申请单 / 小票",
   "Situação": "状态",
   "Comprovante": "凭证",
   "Novo abastecimento": "新建加油记录",
   "Código automático": "自动编号",
-  "Requisição / Cupom": "申请单",
+  "Requisição / Cupom": "申请单 / 加油小票",
   "Local de manutenção": "维修地点",
   "Data": "日期",
   "Hora": "时间",
   "Canteiro": "工地",
-  "Posto / Fornecedor": "加油站",
+  "Posto / Fornecedor": "加油站 / 供应商",
   "Nota fiscal existente (opcional)": "已有发票（可选）",
   "Sem vínculo": "不关联",
   "Combustível": "燃料",
@@ -999,7 +999,10 @@ Object.assign(zh, {
   "Saldo disponível:": "可用余额：",
   "Horímetro": "小时表",
   "KM": "公里数"
-}); // Traduções explícitas do formulário e das abas de Contratos. Os escapes Unicode mantêm os caracteres chineses intactos em qualquer codificação do editor.
+});;
+
+// Traduções explícitas do formulário e das abas de Contratos. Os escapes
+// Unicode mantêm os caracteres chineses intactos em qualquer codificação do editor.
 Object.assign(zh, {
   "Número do contrato": "\u5408\u540c\u7f16\u53f7",
   "Número do aditivo": "\u8865\u5145\u534f\u8bae\u7f16\u53f7",
@@ -1403,12 +1406,12 @@ export default function Home() {
               className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 sm:flex"
             >
               <span aria-hidden="true">🌐</span>
-              <span className="sr-only">Idioma</span>
+              <span className="sr-only">Idioma / 语言</span>
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as Language)}
                 className="max-w-[210px] bg-transparent text-sm font-semibold outline-none"
-                aria-label="Selecionar idioma"
+                aria-label="Selecionar idioma / 选择语言"
               >
                 <option value="pt">🇧🇷 Português</option>
                 <option value="zh">🇨🇳 中文（简体）</option>
@@ -1749,7 +1752,7 @@ function ModulePage({
       icon: Wrench,
     },
     "Ordens de Serviço": {
-      desc: "",
+      desc: "Operação, compras, serviços, documentos e aprovações no mesmo fluxo.",
       action: "Nova O.S.",
       icon: Wrench,
     },
@@ -2041,7 +2044,7 @@ function FuelPage() {
 
         <FuelField label="Litros"><input required min="0.001" step="0.001" type="number" className="input mt-1" value={form.liters} onChange={(e) => change("liters", Number(e.target.value))}/></FuelField>
 
-        <FuelField label="Preço por litro"><input required min="0.001" step="0.001" type="number" className="input mt-1" value={Number(form.unitPrice || 0) === 0 ? "" : form.unitPrice} onChange={(e) => change("unitPrice", Number(e.target.value))}/></FuelField>
+        <FuelField label="Preço por litro"><input required min="0.001" step="0.001" type="number" className="input mt-1" value={form.unitPrice} onChange={(e) => change("unitPrice", Number(e.target.value))}/></FuelField>
 
         <FuelField label="Valor total"><input readOnly type="text" className="input mt-1 bg-slate-50 font-semibold" value={new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(form.total || 0))}/></FuelField>
 
@@ -2133,7 +2136,7 @@ function InvoicePage() {
       await workbook.xlsx.load(await templateResponse.arrayBuffer());
       const sheet = workbook.worksheets[0], totalCents = Number(detail.invoice.totalCents || 0);
       const issue = String(detail.invoice.issueDate || "").split("-");
-      sheet.getCell("B3").value = `单位\nEntidade/Departamento\n${detail.invoice.costCenter || "SEPCO1"}`;
+      sheet.getCell("B3").value = `单位/部门：\nEntidade/Departamento\n${detail.invoice.costCenter || "SEPCO1"}`;
       sheet.getCell("N3").value = `${issue[0] || ""} 年 ${issue[1] || ""} 月 ${issue[2] || ""} 日\n${issue[2] || ""}/${issue[1] || ""}/${issue[0] || ""}`;
       sheet.getCell("B4").value = `事由 / Assunto: NF ${detail.invoice.invoiceNumber} • ${detail.invoice.supplierName}`;
       (detail.items || []).slice(0, 6).forEach((row: any, index: number) => {
@@ -2394,8 +2397,8 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
     const esc = (value: any) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char] || char));
     const money = (cents: number) => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     const checked = (condition: boolean) => condition ? "☒" : "☐";
-    const itemRows = items.map((row, index) => `<tr><td>${index + 1}</td><td>${esc(row.productService)}${row.observation ? `<br><b>Observação:</b> ${esc(row.observation)}` : ""}${row.tireDot ? `<br>DOT: ${esc(row.tireDot)}` : ""}${row.batteryCertificateNumber ? `<br>Certificado: ${esc(row.batteryCertificateNumber)}` : ""}</td><td>${esc(row.supplierName || (row.itemOrigin === "stock_withdrawal" ? "ESTOQUE" : "—"))}</td><td>${Number(row.quantityMilli) / 1000}</td><td>${money(row.unitPriceCents)}</td><td>${money(row.discountCents || 0)}</td><td>${money(row.totalCents)}</td><td>${checked(row.paymentResponsibility === "lessor")} Reembolso<br>${checked(row.paymentResponsibility === "company_charge_lessor")} // Desconto locador<br>${checked(row.paymentResponsibility === "company")} // Custo obra</td></tr>`).join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Ficha de Pedido - O.S. ${esc(selected.orderNumber)}</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0;font-size:10px}h1{font-size:18px;margin:0;text-align:center}.cn{text-align:center;font-weight:bold;margin:2px 0 8px}.top,.grid,table{width:100%;border-collapse:collapse}.top td,.grid td,th,td{border:1px solid #111;padding:5px;vertical-align:middle}.label{font-size:8px;font-weight:bold;text-transform:uppercase;color:#333}.value{font-size:11px;font-weight:bold;margin-top:2px}.types{font-size:12px;word-spacing:3px;text-align:center}th{background:#eee;font-size:9px}td:nth-child(1){text-align:center}.desc{height:46px}.sign{height:58px;text-align:center;vertical-align:bottom!important}.obs{height:38px}.footer{margin-top:4px;font-size:8px;color:#555}.no{font-size:14px;font-weight:bold;text-align:right}</style></head><body><table class="top"><tr><td style="width:20%"><b>POWERCHINA</b><br>Gestão de Frota</td><td><h1>Pedido de Manutenção e Reparação de Veículos</h1><div class="cn">车辆保养维修申请表</div></td><td style="width:20%" class="no">O.S. Nº ${esc(selected.orderNumber)}</td></tr></table><table class="grid"><tr><td><div class="label">Data da aplicação</div><div class="value">${esc(selected.startedAt)}</div></td><td><div class="label">Frota / ID</div><div class="value">${esc(selected.fleetNumber)}</div></td><td><div class="label">Placa</div><div class="value">${esc(selected.plate || "—")}</div></td><td><div class="label">Locador</div><div class="value">${esc(selected.lessorName || "—")}</div></td><td><div class="label">Status da O.S.</div><div class="value">${esc(selected.maintenanceStatus || orderWorkflowStatus(selected).label)}</div></td></tr><tr><td colspan="2"><div class="label">Modelo</div><div class="value">${esc(selected.equipmentModel || selected.equipmentDescription)}</div></td><td colspan="2"><div class="label">Motorista / operador</div><div class="value">${esc(selected.operatorName || "—")}</div></td><td><div class="label">KM / Horímetro</div><div class="value">${esc(selected.kilometer ?? "—")} / ${esc(selected.hourmeter ?? "—")}</div></td></tr><tr><td colspan="5" class="types">${checked(selected.maintenanceFormType === "normal_repair")} // Reparo normal &nbsp;&nbsp; ${checked(selected.maintenanceFormType === "accident_repair")} // Reparação de acidentes &nbsp;&nbsp; ${checked(selected.maintenanceFormType === "maintenance")} Manutenção</td></tr><tr><td colspan="5" class="desc"><div class="label">Descrição</div><div class="value">${esc(selected.description)}</div></td></tr></table><table><thead><tr><th>Item</th><th>Detalhar</th><th>Fornecedor</th><th>Qtde.</th><th>Valor unit.</th><th>Desconto</th><th>Total</th><th>Destino</th></tr></thead><tbody>${itemRows}<tr><td colspan="6" style="text-align:right;font-weight:bold">PREÇO FINAL</td><td colspan="2" style="font-size:13px;font-weight:bold">${money(items.reduce((sum, row) => sum + Number(row.totalCents || 0), 0))}</td></tr></tbody></table><table class="grid"><tr><td class="sign">Gerente<br>经理</td><td class="sign">Subgerente<br>副经理</td><td class="sign">Verificador / Aprovação<br>审批</td><td class="sign">Requerente<br>${esc(selected.requestedBy || "—")}</td></tr><tr><td colspan="4" class="obs"><b>OBSERVAÇÃO:</b></td></tr></table><div class="footer">Ficha gerada pelo Frota One. Os campos marcados refletem os dados lançados na O.S. ${esc(selected.orderNumber)}. Conferir antes de solicitar aprovação.</div><script>window.onload=()=>{window.print()}<\/script></body></html>`;
+    const itemRows = items.map((row, index) => `<tr><td>${index + 1}</td><td>${esc(row.productService)}${row.observation ? `<br><b>Observação:</b> ${esc(row.observation)}` : ""}${row.tireDot ? `<br>DOT: ${esc(row.tireDot)}` : ""}${row.batteryCertificateNumber ? `<br>Certificado: ${esc(row.batteryCertificateNumber)}` : ""}</td><td>${esc(row.supplierName || (row.itemOrigin === "stock_withdrawal" ? "ESTOQUE" : "—"))}</td><td>${Number(row.quantityMilli) / 1000}</td><td>${money(row.unitPriceCents)}</td><td>${money(row.discountCents || 0)}</td><td>${money(row.totalCents)}</td><td>${checked(row.paymentResponsibility === "lessor")} Reembolso<br>${checked(row.paymentResponsibility === "company_charge_lessor")} Desconto locador<br>${checked(row.paymentResponsibility === "company")} Custo obra</td></tr>`).join("");
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Ficha de Pedido - O.S. ${esc(selected.orderNumber)}</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0;font-size:10px}h1{font-size:18px;margin:0;text-align:center}.cn{text-align:center;font-weight:bold;margin:2px 0 8px}.top,.grid,table{width:100%;border-collapse:collapse}.top td,.grid td,th,td{border:1px solid #111;padding:5px;vertical-align:middle}.label{font-size:8px;font-weight:bold;text-transform:uppercase;color:#333}.value{font-size:11px;font-weight:bold;margin-top:2px}.types{font-size:12px;word-spacing:3px;text-align:center}th{background:#eee;font-size:9px}td:nth-child(1){text-align:center}.desc{height:46px}.sign{height:58px;text-align:center;vertical-align:bottom!important}.obs{height:38px}.footer{margin-top:4px;font-size:8px;color:#555}.no{font-size:14px;font-weight:bold;text-align:right}</style></head><body><table class="top"><tr><td style="width:20%"><b>POWERCHINA</b><br>Gestão de Frota</td><td><h1>Pedido de Manutenção e Reparação de Veículos</h1><div class="cn">车辆保养维修申请表</div></td><td style="width:20%" class="no">O.S. Nº ${esc(selected.orderNumber)}</td></tr></table><table class="grid"><tr><td><div class="label">Data da aplicação / 申请日期</div><div class="value">${esc(selected.startedAt)}</div></td><td><div class="label">Frota / ID / 车队编号</div><div class="value">${esc(selected.fleetNumber)}</div></td><td><div class="label">Placa / 车牌</div><div class="value">${esc(selected.plate || "—")}</div></td><td><div class="label">Locador / 出租方</div><div class="value">${esc(selected.lessorName || "—")}</div></td><td><div class="label">Status da O.S. / 工单状态</div><div class="value">${esc(selected.maintenanceStatus || orderWorkflowStatus(selected).label)}</div></td></tr><tr><td colspan="2"><div class="label">Modelo / 型号</div><div class="value">${esc(selected.equipmentModel || selected.equipmentDescription)}</div></td><td colspan="2"><div class="label">Motorista / operador / 驾驶员</div><div class="value">${esc(selected.operatorName || "—")}</div></td><td><div class="label">KM / Horímetro / 公里·小时</div><div class="value">${esc(selected.kilometer ?? "—")} / ${esc(selected.hourmeter ?? "—")}</div></td></tr><tr><td colspan="5" class="types">${checked(selected.maintenanceFormType === "normal_repair")} Reparo normal / 正常维修 &nbsp;&nbsp; ${checked(selected.maintenanceFormType === "accident_repair")} Reparação de acidentes / 事故维修 &nbsp;&nbsp; ${checked(selected.maintenanceFormType === "maintenance")} Manutenção / 保养</td></tr><tr><td colspan="5" class="desc"><div class="label">Descrição / 情况描述</div><div class="value">${esc(selected.description)}</div></td></tr></table><table><thead><tr><th>Item / 项目</th><th>Detalhar / 说明</th><th>Fornecedor / 供应商</th><th>Qtde. / 数量</th><th>Valor unit. / 单价</th><th>Desconto / 折扣</th><th>Total / 总额</th><th>Destino / 费用归属</th></tr></thead><tbody>${itemRows}<tr><td colspan="6" style="text-align:right;font-weight:bold">PREÇO FINAL / 最终价格</td><td colspan="2" style="font-size:13px;font-weight:bold">${money(items.reduce((sum, row) => sum + Number(row.totalCents || 0), 0))}</td></tr></tbody></table><table class="grid"><tr><td class="sign">Gerente<br>经理</td><td class="sign">Subgerente<br>副经理</td><td class="sign">Verificador / Aprovação<br>审批</td><td class="sign">Requerente / 申请人<br>${esc(selected.requestedBy || "—")}</td></tr><tr><td colspan="4" class="obs"><b>OBSERVAÇÃO / 备注:</b></td></tr></table><div class="footer">Ficha gerada pelo Frota One. Os campos marcados refletem os dados lançados na O.S. ${esc(selected.orderNumber)}. Conferir antes de solicitar aprovação.</div><script>window.onload=()=>{window.print()}<\/script></body></html>`;
     printWindow.document.open(); printWindow.document.write(html); printWindow.document.close();
     setSelected({ ...selected, maintenanceStatus: "Aguardando assinatura da Ficha", requestPrintedAt: data.requestPrintedAt });
     setMessage("Ficha impressa/gerada. Confira os campos e então solicite a aprovação.");
@@ -2470,7 +2473,7 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
     <datalist id="maintenance-professionals">{maintenanceProfessionals.map((row) => <option key={row.id} value={row.name}>{row.code || "Profissional cadastrado"}</option>)}</datalist>
     <datalist id="maintenance-costs">{maintenanceCosts.map((row) => <option key={row.id} value={row.name}>{row.code || "Centro de custo"}</option>)}</datalist>
     <datalist id="maintenance-locations">{maintenanceLocations.map((row) => <option key={row.id} value={row.name}>{row.code || "Local de manutenção"}</option>)}</datalist>
-    <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-black">Ordens de serviço</h2><p className="text-sm text-slate-500">Operação, compras, serviços, documentos e apropriação no mesmo fluxo.</p></div><div className="flex flex-wrap items-end gap-2"><label className="min-w-64 text-sm font-semibold">Empresa<select className="input mt-1" value={companyId} onChange={(e) => { setCompanyId(e.target.value); loadCompany(e.target.value); }}>{companies.map((row) => <option key={row.id} value={row.id}>{row.tradeName}</option>)}</select></label><button type="button" onClick={() => setShowQuotation(true)} className="btn-secondary"><FileSpreadsheet size={17}/>Mapa de cotação</button><button type="button" onClick={() => { setEditingOrderId(""); setOrderForm({ orderNumber: "", orderKind: "purchase_service", originMaintenanceOrderId: "", equipmentId: "", equipmentSearch: "", quotationMapId: "", maintenanceType: "Desgaste normal", maintenanceStatus: "Em lançamento", serviceType: "", costCenter: "", requestedBy: "", preparedBy: "", maintenanceLocation: "", kilometer: "", hourmeter: "", startedAt: new Date().toISOString().slice(0, 10), description: "" }); setMode("new"); }} className="btn-primary"><Plus size={17}/>Nova ordem de serviço</button></div></div>
+    {mode === "list" && !selected && <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-black">Ordens de serviço</h2><p className="text-sm text-slate-500">Operação, compras, serviços, documentos e apropriação no mesmo fluxo.</p></div><div className="flex flex-wrap items-end gap-2"><label className="min-w-64 text-sm font-semibold">Empresa<select className="input mt-1" value={companyId} onChange={(e) => { setCompanyId(e.target.value); loadCompany(e.target.value); }}>{companies.map((row) => <option key={row.id} value={row.id}>{row.tradeName}</option>)}</select></label><button type="button" onClick={() => setShowQuotation(true)} className="btn-secondary"><FileSpreadsheet size={17}/>Mapa de cotação</button><button type="button" onClick={() => { setEditingOrderId(""); setOrderForm({ orderNumber: "", orderKind: "purchase_service", originMaintenanceOrderId: "", equipmentId: "", equipmentSearch: "", quotationMapId: "", maintenanceType: "Desgaste normal", maintenanceStatus: "Em lançamento", serviceType: "", costCenter: "", requestedBy: "", preparedBy: "", maintenanceLocation: "", kilometer: "", hourmeter: "", startedAt: new Date().toISOString().slice(0, 10), description: "" }); setMode("new"); }} className="btn-primary"><Plus size={17}/>Nova ordem de serviço</button></div></div>
     {showQuotation && <section className="panel overflow-hidden"><form onSubmit={saveQuotation}><div className="panel-head"><div><h3>Novo mapa de cotação</h3><p>Inclua todos os objetos e marque um ou mais fornecedores premiados.</p></div><button type="button" onClick={() => setShowQuotation(false)} className="btn-secondary">Fechar</button></div><div className="grid gap-3 p-5 md:grid-cols-2"><FuelField label="Número do mapa"><input required className="input mt-1" value={quotationForm.number} onChange={(e) => setQuotationForm({ ...quotationForm, number: e.target.value })}/></FuelField><FuelField label="Centro de custo"><input required className="input mt-1" value={quotationForm.costCenter} onChange={(e) => setQuotationForm({ ...quotationForm, costCenter: e.target.value })}/></FuelField></div><div className="border-t border-slate-200 p-5"><div className="mb-3 flex items-center justify-between"><div><h4 className="font-bold">Objetos / necessidades a cotar</h4><p className="text-sm text-slate-500">O mesmo mapa pode reunir vários materiais ou serviços.</p></div><button type="button" onClick={()=>setQuotationForm((c:any)=>({...c,needs:[...c.needs,{description:"",quantity:1,unit:"UN"}]}))} className="btn-secondary"><Plus size={16}/>Adicionar objeto</button></div><div className="space-y-2">{quotationForm.needs.map((need:any,index:number)=><div key={index} className="grid gap-2 md:grid-cols-[1fr_120px_100px_44px]"><input required className="input" placeholder="Descrição do material, serviço ou necessidade" value={need.description} onChange={(e)=>setQuotationForm((c:any)=>({...c,needs:c.needs.map((r:any,i:number)=>i===index?{...r,description:e.target.value}:r)}))}/><input required type="number" min="0.001" step="0.001" className="input" value={need.quantity} onChange={(e)=>setQuotationForm((c:any)=>({...c,needs:c.needs.map((r:any,i:number)=>i===index?{...r,quantity:Number(e.target.value)}:r)}))}/><input required className="input" placeholder="UN" value={need.unit} onChange={(e)=>setQuotationForm((c:any)=>({...c,needs:c.needs.map((r:any,i:number)=>i===index?{...r,unit:e.target.value}:r)}))}/>{quotationForm.needs.length>1?<button type="button" onClick={()=>setQuotationForm((c:any)=>({...c,needs:c.needs.filter((_:any,i:number)=>i!==index)}))} className="row-action text-red-700"><Trash2 size={16}/></button>:<span/>}</div>)}</div></div><div className="border-t border-slate-200 p-5"><FuelField label="Observações do mapa"><textarea className="input mt-1 min-h-24" placeholder="Condições especiais, escopo, justificativas ou informações para a aprovação" value={quotationForm.observation} onChange={(e)=>setQuotationForm({...quotationForm,observation:e.target.value})}/></FuelField></div><div className="overflow-x-auto"><table className="min-w-[900px]"><thead><tr><th>Premiado</th><th>Fornecedor</th><th>Valor total</th><th>Condição de pagamento</th><th>Prazo de entrega</th><th>Validade</th><th></th></tr></thead><tbody>{quotationForm.options.map((row: any, index: number) => <tr key={index}><td><input type="checkbox" checked={row.selected} onChange={(e) => updateQuotationOption(index, "selected", e.target.checked)} className="h-4 w-4 accent-blue-700"/></td><td><input required className="input" value={row.supplierName} onChange={(e) => updateQuotationOption(index, "supplierName", e.target.value)}/></td><td><input required type="number" min="0" step="0.01" className="input" value={row.total} onChange={(e) => updateQuotationOption(index, "total", Number(e.target.value))}/></td><td><input className="input" value={row.paymentTerms} onChange={(e) => updateQuotationOption(index, "paymentTerms", e.target.value)}/></td><td><input type="number" min="0" className="input" value={row.deliveryDays} onChange={(e) => updateQuotationOption(index, "deliveryDays", Number(e.target.value))}/></td><td><input type="date" className="input" value={row.validityDate} onChange={(e) => updateQuotationOption(index, "validityDate", e.target.value)}/></td><td>{quotationForm.options.length > 2 && <button type="button" onClick={() => setQuotationForm((current: any) => ({ ...current, options: current.options.filter((_: any, i: number) => i !== index) }))} className="row-action text-red-700"><Trash2 size={15}/></button>}</td></tr>)}</tbody></table></div><div className="flex flex-wrap justify-between gap-2 border-t border-slate-200 p-4"><button type="button" onClick={() => setQuotationForm((current: any) => ({ ...current, options: [...current.options, { supplierName: "", total: 0, paymentTerms: "", deliveryDays: 0, validityDate: "", selected: false }] }))} className="btn-secondary"><Plus size={16}/>Adicionar proposta</button><button disabled={saving} className="btn-primary"><CheckCircle2 size={17}/>Aprovar mapa de cotação</button></div></form></section>}
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <section className="panel overflow-hidden">
@@ -2507,113 +2510,23 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
 
             <FuelField label="Horímetro atual"><input type="number" min="0" className="input mt-1" value={orderForm?.hourmeter ?? ""} onChange={(e) => setOrderForm({ ...orderForm, hourmeter: e.target.value })}/></FuelField>
 
-            <div className="md:col-span-2 xl:col-span-4"><div className="text-sm font-semibold">Classificação para a Ficha</div><div className="mt-2 grid gap-2 md:grid-cols-3">{[{ value: "normal_repair", pt: "Reparo normal", cn: "正常维修" }, { value: "accident_repair", pt: "Reparação de acidentes", cn: "事故维修" }, { value: "maintenance", pt: "Manutenção", cn: "保养" }].map((option) => <label key={option.value} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${orderForm.maintenanceFormType === option.value ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white"}`}><input type="radio" name="maintenance-form-type" className="h-4 w-4 accent-blue-700" checked={orderForm.maintenanceFormType === option.value} onChange={() => setOrderForm({ ...orderForm, maintenanceFormType: option.value })}/><span><span className="block font-bold">{option.pt}</span><span className="text-xs text-slate-500">{option.cn}</span></span></label>)}</div></div>
+            <div className="md:col-span-2 xl:col-span-4"><div className="text-sm font-semibold">Classificação para a Ficha / 申请表分类</div><div className="mt-2 grid gap-2 md:grid-cols-3">{[{ value: "normal_repair", pt: "Reparo normal", cn: "正常维修" }, { value: "accident_repair", pt: "Reparação de acidentes", cn: "事故维修" }, { value: "maintenance", pt: "Manutenção", cn: "保养" }].map((option) => <label key={option.value} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${orderForm.maintenanceFormType === option.value ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white"}`}><input type="radio" name="maintenance-form-type" className="h-4 w-4 accent-blue-700" checked={orderForm.maintenanceFormType === option.value} onChange={() => setOrderForm({ ...orderForm, maintenanceFormType: option.value })}/><span><span className="block font-bold">{option.pt}</span><span className="text-xs text-slate-500">{option.cn}</span></span></label>)}</div></div>
 
             <div className="md:col-span-2 xl:col-span-3"><FuelField label="Observação / descrição da necessidade ou defeito"><textarea required className="input mt-1 min-h-24" value={orderForm?.description || ""} onChange={(e) => setOrderForm({ ...orderForm, description: e.target.value })} placeholder="Informe a observação geral da ordem de serviço"/></FuelField>
 </div>
           </div>
           <div className="border-t border-slate-200 bg-slate-50 p-5">{orderForm.orderKind === "purchase_service" ? <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900"><strong>Ficha de Pedido:</strong> abra a O.S. primeiro, lance todos os produtos e serviços com seus respectivos fornecedores e somente depois solicite a aprovação da Ficha.</div> : <label className="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" className="h-4 w-4 accent-blue-700" checked={orderForm.notifyLessor} onChange={(e) => setOrderForm({ ...orderForm, notifyLessor: e.target.checked })}/>Preparar aviso por e-mail ao locador</label>}</div>
           <div className="flex justify-end gap-2 border-t border-slate-200 p-4"><button type="button" onClick={() => { setEditingOrderId(""); setMode("list"); }} className="btn-secondary">Cancelar</button><button disabled={saving} className="btn-primary"><CheckCircle2 size={17}/>{saving ? "Salvando..." : editingOrderId ? "Salvar alterações" : "Abrir O.S."}</button></div>
-        </form> : selected ? <div className="space-y-4">
-  <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#041E54] via-[#0A2E7A] to-[#06225E] px-6 py-4 text-white shadow-lg">
-    <div className="pointer-events-none absolute inset-y-0 left-1/2 w-28 -translate-x-1/2 -skew-x-12 bg-[#DC2626]/90" />
-    <div className="pointer-events-none absolute inset-y-0 left-[54%] w-24 -skew-x-12 bg-[#1D4ED8]/80" />
-    <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25"><Wrench size={20} /></div>
-        <div>
-          <h3 className="text-lg font-extrabold tracking-tight">Ordem de Serviços</h3>
-          <p className="text-xs text-blue-100">{orderDetailTab === "items" ? "Lançamento de peças e serviços" : "Gestão de manutenção e serviços"}</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-        <span className="rounded-lg bg-white/15 px-3 py-1.5 ring-1 ring-white/20">O.S. nº: <strong>{selected.orderNumber}</strong></span>
-        <span className="rounded-lg bg-white/15 px-3 py-1.5 ring-1 ring-white/20">Data: <strong>{selected.startedAt || "-"}</strong></span>
-      </div>
-    </div>
-  </div>
-
-  <div className="flex items-center gap-2 border-b border-slate-200 px-1">
-    <button type="button" onClick={() => setOrderDetailTab("order")} className={`flex items-center gap-2 rounded-t-xl px-4 py-2.5 text-sm font-bold transition ${orderDetailTab === "order" ? "border-b-2 border-[#DC2626] bg-white text-[#DC2626] shadow-sm" : "text-slate-600 hover:text-slate-900"}`}><FileSpreadsheet size={16} />Ordem de Serviços</button>
-    {<button type="button" onClick={() => setOrderDetailTab("items")} className={`flex items-center gap-2 rounded-t-xl px-4 py-2.5 text-sm font-bold transition ${orderDetailTab === "items" ? "border-b-2 border-[#DC2626] bg-white text-[#DC2626] shadow-sm" : "text-slate-600 hover:text-slate-900"}`}><Wrench size={16} />Peças e Serviços</button>}
-  </div>
-  {orderDetailTab === "order" && <div className="grid gap-4 lg:grid-cols-3">
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-        <div className="flex items-center gap-2 text-base font-extrabold text-[#061E52]">Detalhes da Ordem de Serviço</div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500">{selected.fleetNumber} · {selected.plate || "Sem placa"} · {selected.equipmentDescription}</span>
-          {selected.status !== "closed" && <button type="button" onClick={() => editOrder(selected)} className="btn-secondary text-xs"><Pencil size={14} />Alterar / editar</button>}
-        </div>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">NÚMERO DA O.S.</div><div className="mt-1 text-sm font-extrabold text-slate-900">{selected.orderNumber}</div></div>
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">ABERTURA</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.startedAt || "-"}</div></div>
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">ENCERRAMENTO</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.closedAt || "Em aberto"}</div></div>
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">STATUS DA O.S.</div><div className="mt-1"><Badge tone={maintenanceStatusTone(selected.maintenanceStatus)}>{selected.maintenanceStatus || orderWorkflowStatus(selected).label}</Badge></div></div>
-
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">SITUAÇÃO DO FLUXO</div><div className="mt-1 text-sm font-bold text-slate-900">{orderWorkflowStatus(selected).label}</div></div>
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">TIPO DE MANUTENÇÃO</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.maintenanceType || "-"}</div></div>
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">TIPO DE SERVIÇO</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.serviceType || "-"}</div></div>
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">CLASSIFICAÇÃO DA FICHA</div><div className="mt-1 text-xs font-bold text-slate-900">{selected.maintenanceFormType === "accident_repair" ? "Reparação de acidentes" : selected.maintenanceFormType === "maintenance" ? "Manutenção" : "Reparo normal"}</div></div>
-
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">CENTRO DE CUSTO</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.costCenter || "-"}</div></div>
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">RESPONSÁVEL</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.preparedByName || selected.preparedBy || "-"}</div></div>
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">KM</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.kilometer?.toString() || "-"}</div></div>
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3"><div className="text-[11px] font-bold uppercase text-slate-500">HORÍMETRO</div><div className="mt-1 text-sm font-bold text-slate-900">{selected.hourmeter?.toString() || "-"}</div></div>
-      </div>
-
-      <div className="mt-3 rounded-xl border border-slate-200/90 bg-slate-50/60 p-3.5">
-        <div className="text-[11px] font-bold uppercase text-slate-500">DESCRIÇÃO</div>
-        <div className="mt-1 min-h-[56px] text-sm text-slate-800">{selected.description || "-"}</div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-        <div className="flex items-center gap-3 rounded-xl bg-blue-50 px-4 py-2.5 ring-1 ring-blue-100">
-          <DollarSign size={20} className="text-[#061E52]" />
-          <div>
-            <div className="text-xs font-bold text-slate-600">Total da O.S.</div>
-            <div className="text-lg font-black text-[#061E52]">{items.reduce((s: number, r: any) => s + Number(r.totalCents || 0) / 100, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</div>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setMode("list")} className="btn-secondary">Voltar à lista</button>
-          {selected.orderKind === "purchase_service" && <>
-            <button type="button" disabled={!items.length} onClick={printRequestSheet} className="btn-secondary disabled:opacity-50"><Printer size={16} />Exportar PDF / Ficha</button>
-            <button type="button" disabled={!items.length} onClick={() => { const rows = [["Pedido de Manutenção e Reparação de Veículos", "", "", "", "", "", "", "No. " + (selected.orderNumber || "")], ["Data", selected.startedAt || "", "PLACA", selected.plate || selected.fleetNumber || "", "LOCADOR", selected.lessorName || "-", "FRENTE DE SERVIÇO", selected.costCenter || "-"], ["Modelo", selected.equipmentModel || selected.equipmentDescription || "", "Motorista", selected.operatorName || "-", "Tipo Frota", selected.fleetNumber || "-", "Descrição", selected.description || ""], ["Itens", "Detalhar", "Fornecedor", "QTDE", "UNID.", "Valor unit.", "Desconto", "Valor total"], ...items.map((r: any, idx: number) => [idx + 1, r.productService + (r.observation ? " - " + r.observation : ""), r.supplierName || "ESTOQUE", Number(r.quantityMilli) / 1000, "UN", Number(r.unitPriceCents) / 100, Number(r.discountCents || 0) / 100, Number(r.totalCents) / 100]), ["", "", "", "", "", "", "PREÇO FINAL", items.reduce((s: number, r: any) => s + Number(r.totalCents || 0) / 100, 0)], ["Gerente", "", "Subgerente", "", "Verificador", "", "Requerente", selected.requestedBy || ""]]; const ws = XLSX.utils.aoa_to_sheet(rows); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Pedido_Manutencao"); XLSX.writeFile(wb, "Pedido_Manutencao_OS_" + selected.orderNumber + ".xlsx"); }} className="btn-secondary disabled:opacity-50"><Download size={16} />Exportar Excel (.xlsx)</button>
-            {selected.approvalStatus === "not_requested" && <button type="button" disabled={!items.length || saving} onClick={() => approvalAction("request_approval")} className="rounded-xl bg-[#DC2626] px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-red-700 disabled:opacity-50">Solicitar aprovação da Ficha</button>}
-          </>}
-        </div>
-      </div>
-    </div>
-
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h4 className="text-sm font-extrabold text-[#061E52]">Fluxo da Ordem de Serviço</h4>
-        <div className="mt-3 space-y-2.5">
-          <Progress label="1. Formalização e lançamento" value="Concluído" />
-          <Progress label="2. Ficha aprovada" value={selected.approvalStatus === "approved" ? "Aprovada" : "Pendente"} />
-          <Progress label="3. O.S. e execução" value={selected.maintenanceStatus || "Em execução"} />
-          <Progress label="4. Pagamento" value="Empresa ou locador" />
-          <Progress label="5. Apropriação" value="Linha 41 reembolso" />
-        </div>
-      </div>
-      <div className="rounded-2xl bg-[#061E52] p-5 text-white shadow-md">
-        <h4 className="flex items-center gap-2 text-sm font-extrabold"><DollarSign size={17} />Regra financeira</h4>
-        <p className="mt-2 text-xs leading-relaxed text-blue-100">Pagamento direto pela empresa exige Nota Fiscal vinculada à O.S. Pagamento pelo locador entra automaticamente como reembolso na linha 41 da Apropriação.</p>
-      </div>
-    </div>
-  </div>}
-  {orderDetailTab === "items" && <div className="space-y-4">
+        
+  {selected.orderKind === "purchase_service" && <div className="space-y-4">
     {selected.status !== "closed" && <form onSubmit={addItem} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex items-center gap-2 text-base font-extrabold text-[#061E52]"><Plus size={18} />Adicionar Item</div>
+      <div className="mb-4 flex items-center gap-2 text-base font-extrabold text-[#061E52]"><Plus size={18} />Peças e Serviços — Adicionar Item</div>
       <div className="grid gap-3 md:grid-cols-6">
         <FieldFuel label="Tipo *"><select className="input mt-1" value={itemForm.itemType} onChange={(e) => setItemForm({ ...itemForm, itemType: e.target.value })}><option value="part">Peça</option><option value="service">Serviço</option></select></FieldFuel>
         <FieldFuel label="Produto / Serviço *"><select required className="input mt-1" value={itemForm.productService} onChange={(e) => { const product = maintenanceProducts.find((row) => row.name === e.target.value); setItemForm({ ...itemForm, productService: e.target.value, serviceClass: product?.category || itemForm.serviceClass }); }}><option value="">Selecione um item...</option>{maintenanceProducts.filter((row) => itemForm.itemType === "service" ? row.itemType === "service" : row.itemType !== "service").map((row) => <option key={row.id} value={row.name}>{row.code} · {row.name}</option>)}</select></FieldFuel>
-        <FieldFuel label="Quantidade *"><input required type="number" min="0.001" step="0.001" className="input mt-1" value={Number(itemForm.quantity || 0) === 0 ? "" : itemForm.quantity} placeholder="" onChange={(e) => setItemForm({ ...itemForm, quantity: Number(e.target.value) })} /></FieldFuel>
-        <FieldFuel label="Valor Unitário (R$) *"><input required type="number" min="0" step="0.01" placeholder="" className="input mt-1" value={itemForm.unitPrice ? itemForm.unitPrice : ""} onChange={(e) => setItemForm({ ...itemForm, unitPrice: e.target.value === "" ? 0 : Number(e.target.value) })} /></FieldFuel>
-        <FieldFuel label="Desconto (R$)"><input type="number" min="0" step="0.01" placeholder="" className="input mt-1" value={itemForm.discount ? itemForm.discount : ""} onChange={(e) => setItemForm({ ...itemForm, discount: e.target.value === "" ? 0 : Number(e.target.value) })} /></FieldFuel>
+        <FieldFuel label="Quantidade *"><input required type="number" min="0.001" step="0.001" className="input mt-1" value={itemForm.quantity} onChange={(e) => setItemForm({ ...itemForm, quantity: Number(e.target.value) })} /></FieldFuel>
+        <FieldFuel label="Valor Unitário (R$) *"><input required type="number" min="0" step="0.01" placeholder="R$ 0,00" className="input mt-1" value={itemForm.unitPrice ? itemForm.unitPrice : ""} onChange={(e) => setItemForm({ ...itemForm, unitPrice: e.target.value === "" ? 0 : Number(e.target.value) })} /></FieldFuel>
+        <FieldFuel label="Desconto (R$)"><input type="number" min="0" step="0.01" placeholder="R$ 0,00" className="input mt-1" value={itemForm.discount ? itemForm.discount : ""} onChange={(e) => setItemForm({ ...itemForm, discount: e.target.value === "" ? 0 : Number(e.target.value) })} /></FieldFuel>
         <div><span className="text-xs font-semibold text-slate-600">Valor do Item (R$)</span><div className="mt-1 flex h-[42px] items-center rounded-xl border border-blue-200 bg-blue-50 px-3 text-sm font-black text-[#061E52]">{(Math.max(0, Number(itemForm.quantity) * Number(itemForm.unitPrice) - Number(itemForm.discount || 0))).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</div></div>
       </div>
       <div className="mt-3 grid gap-3 md:grid-cols-3">
@@ -2626,7 +2539,6 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
         <button type="submit" className="btn-primary h-[42px]"><Plus size={16} />{editingItemId ? "Salvar item" : "Adicionar Item"}</button>
       </div>
     </form>}
-
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-100 px-5 py-3 text-sm font-extrabold text-[#061E52]">Itens da Ordem de Serviços</div>
       <div className="overflow-x-auto">
@@ -2636,20 +2548,12 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
         </table>
       </div>
     </div>
-
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-3 text-sm font-extrabold text-[#061E52]">Totais da OS</div>
       <div className="grid gap-3 md:grid-cols-3">
         <div className="rounded-xl bg-blue-50 p-3.5 ring-1 ring-blue-100"><div className="text-xs font-semibold text-slate-600">Total Bruto</div><div className="mt-1 text-lg font-black text-[#061E52]">{items.reduce((s: number, r: any) => s + (Number(r.totalCents || 0) + Number(r.discountCents || 0)) / 100, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</div></div>
         <div className="rounded-xl bg-red-50 p-3.5 ring-1 ring-red-100"><div className="text-xs font-semibold text-slate-600">Total Desconto</div><div className="mt-1 text-lg font-black text-[#DC2626]">{items.reduce((s: number, r: any) => s + Number(r.discountCents || 0) / 100, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</div></div>
-        <div className="rounded-xl bg-[#061E52] p-4 text-white shadow-sm"><div className="text-xs font-semibold text-blue-200">Total da Ordem de Serviços</div><div className="mt-1 text-lg font-black">{items.reduce((s: number, r: any) => s + Number(r.totalCents || 0) / 100, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</div></div>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-        <button type="button" onClick={() => setOrderDetailTab("order")} className="btn-secondary">Voltar</button>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setOrderDetailTab("order")} className="btn-secondary">Salvar Rascunho</button>
-          {selected.approvalStatus === "not_requested" && <button type="button" disabled={!items.length || saving} onClick={() => approvalAction("request_approval")} className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow hover:bg-emerald-700 disabled:opacity-50">Finalizar OS</button>}
-        </div>
+        <div className="rounded-xl bg-[#061E52] p-3.5 text-white"><div className="text-xs font-semibold text-blue-200">Total da Ordem de Serviços</div><div className="mt-1 text-lg font-black">{items.reduce((s: number, r: any) => s + Number(r.totalCents || 0) / 100, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</div></div>
       </div>
     </div>
   </div>}
@@ -2832,7 +2736,7 @@ function Contracts({ query, setQuery, setModal: _setModal }: { query: string; se
     const equipmentRows = (detail.items || []).map((row: any, index: number) => `<tr><td>${index + 1}</td><td>${row.fleetNumber || "—"}</td><td>${row.plate || "—"}</td><td>${row.description || "—"}<br><small>${[row.brand, row.model].filter(Boolean).join(" / ")}</small></td><td>${row.startsAt.split("-").reverse().join("/")} a ${row.endsAt.split("-").reverse().join("/")}</td><td>${row.billingMode}</td><td>${money(row.monthlyEquipmentCents)}</td><td>${money(row.monthlyOperatorCents)}</td><td>${money(row.mobilizationCents)}</td><td>${money(row.demobilizationCents)}</td></tr>`).join("");
     const popup = window.open("", "_blank", "width=1100,height=800");
     if (!popup) return setMessage("O navegador bloqueou a impressão. Permita pop-ups para imprimir o Anexo do Contrato.");
-    popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Anexo do Contrato ${contract.number}</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #ed1c24;padding-bottom:10px;margin-bottom:14px}h1{font-size:20px;margin:0;color:#0b1930}.logo{font-weight:900;color:#ed1c24;font-size:18px}.info{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.box{border:1px solid #b8c2d0;padding:8px;min-height:42px}.label{font-size:9px;font-weight:bold;color:#64748b;text-transform:uppercase;margin-bottom:4px}table{width:100%;border-collapse:collapse}th{background:#0b1930;color:white;font-size:9px;padding:7px;border:1px solid #536176}td{padding:7px;border:1px solid #aab3c0;vertical-align:top}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:55px;text-align:center}.line{border-top:1px solid #111;padding-top:7px}.footer{margin-top:20px;color:#64748b;font-size:9px;text-align:center}</style></head><body><header><div><h1>ANEXO DO CONTRATO</h1><div>Relação de equipamentos vinculados</div></div><div class="logo">POWERCHINA</div></header><section class="info"><div class="box"><div class="label">Contrato</div><strong>${contract.number}</strong></div><div class="box"><div class="label">Locador</div><strong>${contract.supplierName || "—"}</strong></div><div class="box"><div class="label">Obra</div><strong>${contract.projectName || "—"}</strong></div><div class="box"><div class="label">Vigência</div><strong>${contract.startsAt.split("-").reverse().join("/")} a ${contract.endsAt.split("-").reverse().join("/")}</strong></div><div class="box" style="grid-column:span 2"><div class="label">Objeto</div><strong>${contract.object}</strong></div><div class="box"><div class="label">Valor total</div><strong>${money(contract.totalCents)}</strong></div><div class="box"><div class="label">Valor mensal</div><strong>${money(contract.monthlyAmountCents)}</strong></div></section><table><thead><tr><th>ITEM</th><th>ID</th><th>PLACA<br>车牌</th><th>EQUIPAMENTO<br>设备</th><th>PERÍODO<br>期间</th><th>MODALIDADE<br>方式</th><th>VALOR EQUIP.<br>设备金额</th><th>OPERADOR<br>操作员</th><th>MOBILIZAÇÃO<br>进场</th><th>DESMOBILIZAÇÃO<br>退场</th></tr></thead><tbody>${equipmentRows || '<tr><td colspan="10" style="text-align:center">Nenhum equipamento vinculado.</td></tr>'}</tbody></table><div class="signatures"><div class="line">CONTRATANTE</div><div class="line">LOCADOR</div></div><div class="footer">Anexo emitido pelo sistema Frota One em ${new Date().toLocaleDateString("pt-BR")}</div><script>window.onload=()=>{window.print()}<\/script></body></html>`);
+    popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Anexo do Contrato ${contract.number}</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #ed1c24;padding-bottom:10px;margin-bottom:14px}h1{font-size:20px;margin:0;color:#0b1930}.logo{font-weight:900;color:#ed1c24;font-size:18px}.info{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.box{border:1px solid #b8c2d0;padding:8px;min-height:42px}.label{font-size:9px;font-weight:bold;color:#64748b;text-transform:uppercase;margin-bottom:4px}table{width:100%;border-collapse:collapse}th{background:#0b1930;color:white;font-size:9px;padding:7px;border:1px solid #536176}td{padding:7px;border:1px solid #aab3c0;vertical-align:top}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:55px;text-align:center}.line{border-top:1px solid #111;padding-top:7px}.footer{margin-top:20px;color:#64748b;font-size:9px;text-align:center}</style></head><body><header><div><h1>ANEXO DO CONTRATO / 合同附件</h1><div>Relação de equipamentos vinculados / 关联设备清单</div></div><div class="logo">POWERCHINA</div></header><section class="info"><div class="box"><div class="label">Contrato / 合同</div><strong>${contract.number}</strong></div><div class="box"><div class="label">Locador / 出租方</div><strong>${contract.supplierName || "—"}</strong></div><div class="box"><div class="label">Obra / 项目</div><strong>${contract.projectName || "—"}</strong></div><div class="box"><div class="label">Vigência / 有效期</div><strong>${contract.startsAt.split("-").reverse().join("/")} a ${contract.endsAt.split("-").reverse().join("/")}</strong></div><div class="box" style="grid-column:span 2"><div class="label">Objeto / 合同标的</div><strong>${contract.object}</strong></div><div class="box"><div class="label">Valor total / 总金额</div><strong>${money(contract.totalCents)}</strong></div><div class="box"><div class="label">Valor mensal / 月金额</div><strong>${money(contract.monthlyAmountCents)}</strong></div></section><table><thead><tr><th>ITEM</th><th>ID</th><th>PLACA<br>车牌</th><th>EQUIPAMENTO<br>设备</th><th>PERÍODO<br>期间</th><th>MODALIDADE<br>方式</th><th>VALOR EQUIP.<br>设备金额</th><th>OPERADOR<br>操作员</th><th>MOBILIZAÇÃO<br>进场</th><th>DESMOBILIZAÇÃO<br>退场</th></tr></thead><tbody>${equipmentRows || '<tr><td colspan="10" style="text-align:center">Nenhum equipamento vinculado.</td></tr>'}</tbody></table><div class="signatures"><div class="line">CONTRATANTE / 承租方</div><div class="line">LOCADOR / 出租方</div></div><div class="footer">Anexo emitido pelo sistema Frota One em ${new Date().toLocaleDateString("pt-BR")}</div><script>window.onload=()=>{window.print()}<\/script></body></html>`);
     popup.document.close();
   }
   function printContractAnnexModel() {
@@ -2857,7 +2761,7 @@ function Contracts({ query, setQuery, setModal: _setModal }: { query: string; se
     const totalMob = (detail.items || []).reduce((s: number, r: any) => s + Number(r.mobilizationCents || 0), 0), totalDemob = (detail.items || []).reduce((s: number, r: any) => s + Number(r.demobilizationCents || 0), 0), totalContract = (detail.items || []).reduce((s: number, r: any) => s + Math.round((Number(r.monthlyEquipmentCents || 0) + Number(r.monthlyOperatorCents || 0)) * countContractBillableDays(r.startsAt, r.endsAt) / 30) + Number(r.mobilizationCents || 0) + Number(r.demobilizationCents || 0), 0);
     const popup = window.open("", "_blank", "width=1400,height=900");
     if (!popup) return setMessage("O navegador bloqueou a impressão. Permita pop-ups para imprimir o Anexo I.");
-    popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Anexo I - ${contract.number}</title><style>@page{size:A4 landscape;margin:7mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0;font-size:7px}header{height:64px;border-top:1px solid #111;border-bottom:3px double #111;display:grid;grid-template-columns:180px 1fr 120px;align-items:center}header img{width:145px;max-height:55px;object-fit:contain}h1{font-size:16px;font-weight:500;text-align:center;line-height:1.25;margin:0}.ct{text-align:right;font-size:13px;font-weight:bold;padding-right:8px}.type{display:grid;grid-template-columns:180px 1fr 40px 2.7fr;border-bottom:1px solid #111;min-height:54px;align-items:center}.type>div{padding:5px}.type-title{text-align:center;font-size:9px;font-weight:bold}.check{border:1px solid #111;text-align:center;font-size:16px;font-weight:bold;padding:2px!important}.supplier{text-align:center;font-size:10px;font-weight:bold}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #555;text-align:center;padding:3px 2px;vertical-align:middle}thead th{background:#bfbfbf;font-weight:bold;line-height:1.15}thead .group{font-size:7px}tbody td{height:27px}.desc{text-align:left;color:#e11;font-weight:bold;font-size:6.5px;line-height:1.15}tfoot td{background:#d9e2f3;font-weight:bold;font-size:8px;height:25px}.w-item{width:3.2%}.w-desc{width:13.2%}.w-mode{width:5%}.w-date{width:5%}.notes{margin-top:8px;border:1px solid #777;min-height:38px;padding:5px;font-size:8px}.global{margin-left:auto;margin-top:8px;width:310px;border:1px solid #333;display:grid;grid-template-columns:2fr 1fr;font-size:10px;font-weight:bold}.global div{padding:7px;border-right:1px solid #333;text-align:center}.global div:last-child{border:0}@media print{button{display:none}}</style></head><body><header><img src="${location.origin}/assets/sepco1-logo-template.png"><h1>Anexo I - Contrato ${contract.number}<br>Planilha de Quantidades e Preços 数量和价格电子表格</h1><div class="ct">Nº CT<br>${contract.number}</div></header><section class="type"><div class="type-title">1. TIPO DE CONTRATO :</div><div>LOCAÇÃO DE EQUIPAMENTO SEM OPERADOR<br>无操作员的设备租赁<br><br>LOCAÇÃO DE EQUIPAMENTO COM OPERADOR<br>带操作员的设备租赁</div><div><div class="check">${isWithOperator ? "" : "X"}</div><div class="check" style="margin-top:6px">${isWithOperator ? "X" : ""}</div></div><div class="supplier">${contract.supplierName || "—"}</div></section><table><thead><tr><th rowspan="2" class="w-item">Item</th><th rowspan="2" class="w-desc">Descrição 描述</th><th rowspan="2" class="w-mode">Modalidade de cobrança</th><th colspan="2">Período 时期</th><th colspan="3">Mobilização 动员</th><th colspan="3">Desmobilização 复员</th><th rowspan="2">Total Geral<br>累计:</th><th colspan="5" class="group">CONTRATO</th><th colspan="4" class="group">ADITIVO I</th><th colspan="4" class="group">TOTAL GERAL 累计</th></tr><tr><th class="w-date">Data Início<br>开始日期</th><th class="w-date">Data de Término<br>结束日期</th><th>Quant.<br>数量</th><th>Valor Unitário<br>单位价值</th><th>Total<br>全部的</th><th>Quant.<br>数量</th><th>Valor Unitário<br>单位价值</th><th>Total<br>全部的</th><th>Tempo de Contrato<br>合同期 QUANT.</th><th>Valor Operador</th><th>Valor Unitário<br>单位价值</th><th>Sub-Total<br>全部的</th><th>Total Geral<br>全部的</th><th>Tempo Aditivo<br>添加时间 QUANT.</th><th>Valor Unitário<br>单位价值</th><th>Sub-Total<br>全部的</th><th>Total Geral<br>全部的</th><th>Quant. Total<br>数量</th><th>Valor Unitário<br>单位价值</th><th>Valor Un+mob/desmob</th><th>Total<br>全部的</th></tr></thead><tbody>${equipmentRows || '<tr><td colspan="25">Nenhum equipamento vinculado.</td></tr>'}</tbody><tfoot><tr><td colspan="5">TOTAL GERAL 累计:</td><td></td><td></td><td>${fmt(totalMob)}</td><td></td><td></td><td>${fmt(totalDemob)}</td><td></td><td colspan="5">R$ ${isAmendmentDocument ? "-" : fmt(totalContract)}</td><td colspan="4">R$ ${isAmendmentDocument ? fmt(totalContract) : "-"}</td><td colspan="4">R$ ${fmt(totalContract)}</td></tr></tfoot></table><div class="notes"><strong>Observações:</strong><br>${contract.object || ""}</div><div class="global"><div>VALOR TOTAL DO ANEXO : R$</div><div>R$ ${fmt(totalContract)}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+    popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Anexo I - ${contract.number}</title><style>@page{size:A4 landscape;margin:7mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0;font-size:7px}header{height:64px;border-top:1px solid #111;border-bottom:3px double #111;display:grid;grid-template-columns:180px 1fr 120px;align-items:center}header img{width:145px;max-height:55px;object-fit:contain}h1{font-size:16px;font-weight:500;text-align:center;line-height:1.25;margin:0}.ct{text-align:right;font-size:13px;font-weight:bold;padding-right:8px}.type{display:grid;grid-template-columns:180px 1fr 40px 2.7fr;border-bottom:1px solid #111;min-height:54px;align-items:center}.type>div{padding:5px}.type-title{text-align:center;font-size:9px;font-weight:bold}.check{border:1px solid #111;text-align:center;font-size:16px;font-weight:bold;padding:2px!important}.supplier{text-align:center;font-size:10px;font-weight:bold}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #555;text-align:center;padding:3px 2px;vertical-align:middle}thead th{background:#bfbfbf;font-weight:bold;line-height:1.15}thead .group{font-size:7px}tbody td{height:27px}.desc{text-align:left;color:#e11;font-weight:bold;font-size:6.5px;line-height:1.15}tfoot td{background:#d9e2f3;font-weight:bold;font-size:8px;height:25px}.w-item{width:3.2%}.w-desc{width:13.2%}.w-mode{width:5%}.w-date{width:5%}.notes{margin-top:8px;border:1px solid #777;min-height:38px;padding:5px;font-size:8px}.global{margin-left:auto;margin-top:8px;width:310px;border:1px solid #333;display:grid;grid-template-columns:2fr 1fr;font-size:10px;font-weight:bold}.global div{padding:7px;border-right:1px solid #333;text-align:center}.global div:last-child{border:0}@media print{button{display:none}}</style></head><body><header><img src="${location.origin}/assets/sepco1-logo-template.png"><h1>Anexo I - Contrato ${contract.number}<br>Planilha de Quantidades e Preços 数量和价格电子表格</h1><div class="ct">Nº CT<br>${contract.number}</div></header><section class="type"><div class="type-title">1. TIPO DE CONTRATO :</div><div>LOCAÇÃO DE EQUIPAMENTO SEM OPERADOR<br>无操作员的设备租赁<br><br>LOCAÇÃO DE EQUIPAMENTO COM OPERADOR<br>带操作员的设备租赁</div><div><div class="check">${isWithOperator ? "" : "X"}</div><div class="check" style="margin-top:6px">${isWithOperator ? "X" : ""}</div></div><div class="supplier">${contract.supplierName || "—"}</div></section><table><thead><tr><th rowspan="2" class="w-item">Item</th><th rowspan="2" class="w-desc">Descrição 描述</th><th rowspan="2" class="w-mode">Modalidade de cobrança</th><th colspan="2">Período 时期</th><th colspan="3">Mobilização 动员</th><th colspan="3">Desmobilização 复员</th><th rowspan="2">Total Geral<br>累计:</th><th colspan="5" class="group">CONTRATO</th><th colspan="4" class="group">ADITIVO I</th><th colspan="4" class="group">TOTAL GERAL 累计</th></tr><tr><th class="w-date">Data Início<br>开始日期</th><th class="w-date">Data de Término<br>结束日期</th><th>Quant.<br>数量</th><th>Valor Unitário<br>单位价值</th><th>Total<br>全部的</th><th>Quant.<br>数量</th><th>Valor Unitário<br>单位价值</th><th>Total<br>全部的</th><th>Tempo de Contrato<br>合同期 QUANT.</th><th>Valor Operador</th><th>Valor Unitário<br>单位价值</th><th>Sub-Total<br>全部的</th><th>Total Geral<br>全部的</th><th>Tempo Aditivo<br>添加时间 QUANT.</th><th>Valor Unitário<br>单位价值</th><th>Sub-Total<br>全部的</th><th>Total Geral<br>全部的</th><th>Quant. Total<br>数量</th><th>Valor Unitário<br>单位价值</th><th>Valor Un+mob/desmob</th><th>Total<br>全部的</th></tr></thead><tbody>${equipmentRows || '<tr><td colspan="25">Nenhum equipamento vinculado.</td></tr>'}</tbody><tfoot><tr><td colspan="5">TOTAL GERAL 累计:</td><td></td><td></td><td>${fmt(totalMob)}</td><td></td><td></td><td>${fmt(totalDemob)}</td><td></td><td colspan="5">R$ ${isAmendmentDocument ? "-" : fmt(totalContract)}</td><td colspan="4">R$ ${isAmendmentDocument ? fmt(totalContract) : "-"}</td><td colspan="4">R$ ${fmt(totalContract)}</td></tr></tfoot></table><div class="notes"><strong>Observações / 备注:</strong><br>${contract.object || ""}</div><div class="global"><div>VALOR TOTAL DO ANEXO : R$</div><div>R$ ${fmt(totalContract)}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
     popup.document.close();
   }
   async function exportAnexoExcel() {
@@ -3229,7 +3133,9 @@ function GenericModule({
     </div>
   );
 }
-const emptyEquipmentForm = () => ({ id: "", fleetNumber: "", plate: "", description: "", equipmentType: "", brand: "", model: "", manufactureYear: "", chassis: "", renavam: "", color: "", fuelType: "", serialNumber: "", ownerName: "", ownerTaxId: "", lessorId: "", lessorName: "", lessorTaxId: "", ownershipType: "leased", isCommodatum: "no", commodatumName: "", commodatumTaxId: "", status: "registering", monthlyRent: "", arrivalDate: "", departureDate: "", registrationDate: "", crlvExpiryDate: "", tachographNumber: "", tachographCalibrationDate: "", tachographExpiryDate: "", insuranceProvider: "", insurancePolicyNumber: "", insuranceStartDate: "", insuranceExpiryDate: "", projectName: "", frontName: "", costCenter: "", operatorName: "", measurementType: "kilometer", currentKilometer: "", currentHourmeter: "", observation: "" }); // Mantido apenas para compatibilidade com versões antigas do componente móvel, que não é mais exibido nem aceita gravações no sistema.
+const emptyEquipmentForm = () => ({ id: "", fleetNumber: "", plate: "", description: "", equipmentType: "", brand: "", model: "", manufactureYear: "", chassis: "", renavam: "", color: "", fuelType: "", serialNumber: "", ownerName: "", ownerTaxId: "", lessorId: "", lessorName: "", lessorTaxId: "", ownershipType: "leased", isCommodatum: "no", commodatumName: "", commodatumTaxId: "", status: "registering", monthlyRent: "", arrivalDate: "", departureDate: "", registrationDate: "", crlvExpiryDate: "", tachographNumber: "", tachographCalibrationDate: "", tachographExpiryDate: "", insuranceProvider: "", insurancePolicyNumber: "", insuranceStartDate: "", insuranceExpiryDate: "", projectName: "", frontName: "", costCenter: "", operatorName: "", measurementType: "kilometer", currentKilometer: "", currentHourmeter: "", observation: "" });
+// Mantido apenas para compatibilidade com versões antigas do componente móvel,
+// que não é mais exibido nem aceita gravações no sistema.
 const newEntryChecklist = () => [] as Array<{ label: string; result: string; observation: string; photoName?: string }>;
 
 function DeletionRequestButton({ companyId, module, entityType, entityId, label, snapshot, onSent }: { companyId: string; module: string; entityType: string; entityId: string; label: string; snapshot?: unknown; onSent?: (message: string) => void }) {
@@ -3355,7 +3261,7 @@ function EquipmentPage() {
   }
   function documentFields(text: string, documentType: string) {
     const clean = text.replace(/\r/g, "").replace(/[ \t]+/g, " ");
-    const dateToIso = (value: string) => { const match = value.match(/^(\d{2})[\/.-](\d{2})[\/.-](\d{4})$/); return match ? `${match[3]}-${match[2]}-${match[1]}` : ""; };
+    const dateToIso = (value: string) => { const match = value.match(/(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/); return match ? `${match[3]}-${match[2]}-${match[1]}` : ""; };
     if (documentType === "crlv") {
       const plate = (clean.match(/\b[A-Z]{3}[0-9][A-Z0-9][0-9]{2}\b/i)?.[0] || "").toUpperCase();
       const renavam = valueAfterLabel(clean, ["RENAVAM"], "[0-9.\\- ]{9,16}").replace(/\D/g, "");
@@ -3938,7 +3844,7 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
         const value = String(raw ?? "").trim();
         if (!value || /^[-—–]+$/.test(value)) return "";
         if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
-        const match = value.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+        const match = value.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})/);
         return match ? `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}` : "";
       };
       const parseNumber = (raw: any) => { if (typeof raw === "number") return raw; const value = String(raw ?? "").trim().replace(/\./g, "").replace(",", "."); const result = Number(value); return value && Number.isFinite(result) ? result : null; };
@@ -4117,7 +4023,7 @@ function QuickServicesPage() {
 <FuelField label="Fornecedor"><input list="quick-service-suppliers" className="input mt-1" value={form.supplierName} onChange={(e) => setForm({...form,supplierName:e.target.value})} placeholder="Selecione um fornecedor"/></FuelField>
 <FuelField label="Motorista"><input list="quick-service-professionals" className="input mt-1" value={form.driverName} onChange={(e) => setForm({...form,driverName:e.target.value})} placeholder="Selecione um condutor"/></FuelField>
 <FuelField label="Quantidade"><input type="number" min="0.001" step="0.001" className="input mt-1" value={form.quantity} onChange={(e) => setForm({...form,quantity:Number(e.target.value)})}/></FuelField>
-<FuelField label="Valor unitário"><input type="number" min="0" step="0.01" className="input mt-1" value={Number(form.unitPrice || 0) === 0 ? "" : form.unitPrice} onChange={(e) => setForm({...form,unitPrice:Number(e.target.value)})}/></FuelField>
+<FuelField label="Valor unitário"><input type="number" min="0" step="0.01" className="input mt-1" value={form.unitPrice} onChange={(e) => setForm({...form,unitPrice:Number(e.target.value)})}/></FuelField>
 <FuelField label="KM"><input type="number" className="input mt-1" value={form.kilometer} onChange={(e) => setForm({...form,kilometer:e.target.value})}/></FuelField>
 <FuelField label="Horímetro"><input type="number" className="input mt-1" value={form.hourmeter} onChange={(e) => setForm({...form,hourmeter:e.target.value})}/></FuelField>
 <FuelField label="Centro de custo"><input list="quick-service-costs" className="input mt-1" value={form.costCenter} onChange={(e) => setForm({...form,costCenter:e.target.value})} placeholder="Selecione um cadastro"/></FuelField>
@@ -4170,7 +4076,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
     setEquipmentRows(rows); setEquipmentId(rows[0]?.id || ""); setData(null);
   }
   async function loadMaintenanceRule(id: string) { const response = await fetch(`/api/maintenance-rule?companyId=${encodeURIComponent(id)}`), json = await response.json(); if (response.ok) setMaintenanceGraceDays(Number(json.graceDays ?? 2)); }
-  async function saveMaintenanceRule() { if (!companyId) return; setSavingMaintenanceRule(true); const response = await fetch("/api/maintenance-rule", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, graceDays: maintenanceGraceDays }) }), json = await response.json(); setSavingMaintenanceRule(false); setMessage(response.ok ? `${json.message} // A partir do ${json.discountStartsOnDay}º dia contínuo, todos os dias do período serão descontados.` : json.error || "Não foi possível atualizar a regra."); if (response.ok) setData(null); }
+  async function saveMaintenanceRule() { if (!companyId) return; setSavingMaintenanceRule(true); const response = await fetch("/api/maintenance-rule", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, graceDays: maintenanceGraceDays }) }), json = await response.json(); setSavingMaintenanceRule(false); setMessage(response.ok ? `${json.message} A partir do ${json.discountStartsOnDay}º dia contínuo, todos os dias do período serão descontados.` : json.error || "Não foi possível atualizar a regra."); if (response.ok) setData(null); }
   async function generate() { if (!companyId || !equipmentId) return setMessage("Selecione a empresa e o equipamento."); setMessage("Calculando..."); const response = await fetch(`/api/appropriation?companyId=${encodeURIComponent(companyId)}&equipmentId=${encodeURIComponent(equipmentId)}&referenceMonth=${referenceMonth}&periodStart=${periodStart}&periodEnd=${periodEnd}&movementType=${movementType}`), json = await response.json(); if (!response.ok) { setData(null); return setMessage(json.error || "Não foi possível calcular a apropriação."); } setData(json); setMessage(""); }
   const money = (cents = 0) => (Number(cents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const ap = data?.appropriation, financial = data?.maintenanceFinancial, fuelSummary = data?.fuel, quickSummary = data?.quickServices;
@@ -4215,7 +4121,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
     const totalDiscounts = Number(ap.discountCents || 0) + otherDiscounts;
     const totalGross = Number(ap.payableCents || 0) + Number(data.movement?.valueCents || 0) + reimbursement + Number(data.fuel?.totalCents || 0) + tireWash + companyParts;
     const company = companies.find((row) => row.id === companyId);
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Apropriação ${esc(data.equipment.fleetNumber)} - ${esc(referenceMonth)}</title><style>@page{size:A4 portrait;margin:4mm}*{box-sizing:border-box}html,body{width:202mm;height:289mm;overflow:hidden}body{margin:0;color:#000;font-family:Arial,"Microsoft YaHei",sans-serif;font-size:6.05pt}.sheet{width:202mm;height:287mm;margin:auto;border:1px solid #000;overflow:hidden;break-inside:avoid;page-break-inside:avoid}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #000;padding:1.1px 2px;vertical-align:middle;line-height:1.05}th{background:#fff;font-weight:700;text-align:center}.title{font-size:9pt;font-weight:800;text-align:center}.logo{width:auto;height:auto;max-width:48mm;max-height:12mm;object-fit:contain;display:block;margin:auto}.label{font-weight:700}.center{text-align:center}.right{text-align:right}.gray{background:#d9d9d9}.section{font-size:7.5pt;font-weight:800;text-align:center}.daily{font-size:5.4pt}.daily th{font-size:5.2pt}.daily td{height:4.1mm;text-align:center}.summary{font-size:5.8pt}.summary td{height:4.1mm}.total{font-size:10pt;font-weight:900}.sign td{height:17mm;text-align:center;vertical-align:bottom}.signline{display:block;margin:0 auto 2px;width:72%;border-top:1px solid #000}.nowrap{white-space:nowrap}.small{font-size:5.2pt}</style></head><body><div class="sheet"><table><tr><td style="width:28%" class="center"><img class="logo" alt="Logotipo SEPCO1" src="${esc(logoDataUrl)}"></td><td colspan="5" class="title">CONTROLE DE APROPRIAÇÃO DE VEÍCULO E/OU EQUIPAMENTO 车辆和</td></tr><tr><td class="label">OBRA 工作</td><td colspan="3">${esc(data.equipment.projectName || company?.tradeName || "—")}</td><td class="label">SUPERVISOR 导师</td><td>—</td></tr><tr><td class="label">FRENTE DE TRABALHO 施工区域</td><td colspan="3">${esc(data.equipment.frontName || "—")}</td><td class="label">ENCARREGADO 现任</td><td>—</td></tr><tr><td class="label">DESCRIÇÃO DO EQUIPAMENTO 设备描述</td><td colspan="2">${esc(data.equipment.description)}</td><td><span class="label">COMB. TIPO 燃料类型</span><br>${esc(data.equipment.fuelType || "—")}</td><td><span class="label">PERÍODO 月份</span><br>${dateLabel(periodStart)} a ${dateLabel(periodEnd)}</td><td><span class="label">DATA 打印日期</span><br>${new Date().toLocaleDateString("pt-BR")}</td></tr><tr><td class="label">VALOR DA LOCAÇÃO 月租</td><td>${money(ap.monthlyRentCents)}</td><td><span class="label">VALOR UNI. 单位价值</span><br>${money(ap.dailyValueCents)}</td><td><span class="label">PLACA 车牌号</span><br>${esc(data.equipment.plate || "—")}</td><td class="label">VALOR S. COMPRA 购买价值</td><td>${money(ap.monthlyRentCents)}</td></tr><tr><td class="label">LOCADOR 公司</td><td>${esc(data.contract?.supplierName || data.equipment.lessorName || "—")}</td><td class="label">Nº FROTA 舰队数量</td><td class="center total">${esc(data.equipment.fleetNumber)}</td><td class="label">CANTEIRO 工地</td><td>${esc(data.equipment.costCenter || "—")}</td></tr><tr><td class="label">MOTORISTA 司机</td><td>${esc(data.equipment.operatorName || "—")}</td><td class="label">INÍCIO CONTRATO 合同起始日</td><td>${dateLabel(data.contract?.itemStartsAt)}</td><td class="label">RESC. CONTRATO 合同终止</td><td>${dateLabel(data.contract?.itemEndsAt)}</td></tr></table><table class="daily"><colgroup><col style="width:5%"><col style="width:4%"><col style="width:3.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:4.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:6.5%"><col style="width:11%"><col style="width:19%"><col style="width:7%"><col style="width:5%"><col style="width:7.5%"></colgroup><thead><tr><th rowspan="2">DIA<br>天</th><th rowspan="2">SEM.<br>星期</th><th rowspan="2">TRAB.<br>工作</th><th colspan="3">QUILOMETRAGEM / HORÍMETRO 公里数</th><th colspan="4">ABASTECIMENTO 供应</th><th colspan="4">OUTROS SERVIÇOS 其他服务</th></tr><tr><th>INICIAL<br>开始</th><th>FINAL<br>结束</th><th>TOTAL<br>公里</th><th>LITROS<br>升</th><th>UNIT.<br>单位价值</th><th>VALOR<br>价格</th><th>LOCAL<br>地点</th><th>DISCRIMINAÇÃO<br>歧视</th><th>VALOR<br>价格</th><th>NF<br>帐户</th><th>PAGTO<br>支付</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="gray"><td colspan="3">CÓD: ${esc(data.equipment.fleetNumber)}</td><td colspan="2" class="label">TOTAL Km/Hr</td><td>${decimalLabel(totalKm)}</td><td>${liters.toLocaleString("pt-BR", { minimumFractionDigits: 3 })}</td><td></td><td>${money(data.fuel?.totalCents)}</td><td></td><td class="label">TOTAL</td><td>${money((data.maintenanceFinancial?.items || []).reduce((sum: number,row: any)=>sum+Number(row.totalCents||0),0))}</td><td colspan="2"></td></tr></tfoot></table><table class="summary"><tr><td colspan="6" class="section">RESUMO DA MEDIÇÃO 测量摘要</td></tr><tr><td class="label">DIAS TRABALHADOS 工作天数</td><td class="center">${ap.counts.T}</td><td class="right">${money(ap.counts.T * ap.dailyValueCents)}</td><td colspan="3" class="section gray">RESUMO DE CONSUMO 消费总结</td></tr><tr><td class="label">DIAS À DISPOSIÇÃO 可用天数</td><td class="center">${ap.counts.D}</td><td class="right">${money(ap.counts.D * ap.dailyValueCents)}</td><td class="label">QUILOMETRAGEM MÊS 每月里程数</td><td colspan="2" class="right">${decimalLabel(totalKm)}</td></tr><tr><td class="label">DIAS EM MANUTENÇÃO 维护天数</td><td class="center">${ap.counts.M}</td><td class="right">${money(ap.discountCents)}</td><td class="label">COMBUSTÍVEL / LITRO 燃料</td><td colspan="2" class="right">${liters.toLocaleString("pt-BR")}</td></tr><tr><td class="label">TOTAL DE DIAS</td><td class="center">${summaryTotalDays()}</td><td class="right">${money(ap.payableCents)}</td><td class="label">MÉDIA HO / KM</td><td colspan="2" class="right">${liters ? (totalKm / liters).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : "0"}</td></tr><tr><td class="label">REEMBOLSO DE AVARIAS 维修报销</td><td></td><td class="right">${money(reimbursement)}</td><td class="label">VL CONSUMO COMBUSTÍVEL 燃油费</td><td colspan="2" class="right">${money(data.fuel?.totalCents)}</td></tr><tr><td class="label">MÃO DE OBRA 外包劳务</td><td></td><td class="right">${money(0)}</td><td class="label">MÉDIA LITRO COMBUSTÍVEL 平均每升燃料</td><td colspan="2" class="right">${fuelAverage.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td></tr><tr><td class="label">BORRACHARIA / LAVAJATO / LUBRIFICAÇÃO</td><td></td><td class="right">${money(tireWash)}</td><td class="label">CUSTO MÉDIO DIÁRIO 平均每日费用</td><td colspan="2" class="right">${money(Math.round(totalGross / 30))}</td></tr><tr><td class="label">MOBILIZAÇÃO / DESMOBILIZAÇÃO 动员</td><td></td><td class="right">${money(data.movement?.valueCents)}</td><td colspan="3" rowspan="5"><strong>OBSERVAÇÕES GERAIS 一般观察</strong><br><span class="small"></span></td></tr><tr class="gray"><td colspan="3" class="section">DESCONTOS 折扣</td></tr><tr><td class="label">OUTROS DESCONTOS 其他折扣</td><td></td><td class="right">${money(otherDiscounts)}</td></tr><tr><td class="label">PEÇAS / SERVIÇOS 零件</td><td></td><td class="right">${money(companyParts)}</td></tr><tr><td class="label">TOTAL DE DESCONTOS 总折扣</td><td></td><td class="right">${money(totalDiscounts)}</td></tr><tr><td class="label">TOTAL BRUTO 累计</td><td></td><td class="right">${money(totalGross)}</td><td colspan="3"></td></tr><tr><td colspan="2" class="total">TOTAL LÍQUIDO A FATURAR 净值</td><td class="right total">${money(data.totals.lessorInvoiceCents)}</td><td colspan="3"></td></tr></table><table class="sign"><tr><td><span class="signline"></span>Apropriador - 运输助理</td><td><span class="signline"></span>Supervisor - 运输负责人</td><td><span class="signline"></span>Supervisor Manutenção - 维护主管</td></tr><tr><td><span class="signline"></span>Gerente BR - 商业关系经理</td><td><span class="signline"></span>Gerente Chinês - 中方经理</td><td><span class="signline"></span>Locador - 供应商</td></tr></table></div><script>window.onload=async()=>{await Promise.all(Array.from(document.images).map((img)=>img.decode().catch(()=>{})));window.print()}<\/script></body></html>`;
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Apropriação ${esc(data.equipment.fleetNumber)} - ${esc(referenceMonth)}</title><style>@page{size:A4 portrait;margin:4mm}*{box-sizing:border-box}html,body{width:202mm;height:289mm;overflow:hidden}body{margin:0;color:#000;font-family:Arial,"Microsoft YaHei",sans-serif;font-size:6.05pt}.sheet{width:202mm;height:287mm;margin:auto;border:1px solid #000;overflow:hidden;break-inside:avoid;page-break-inside:avoid}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #000;padding:1.1px 2px;vertical-align:middle;line-height:1.05}th{background:#fff;font-weight:700;text-align:center}.title{font-size:9pt;font-weight:800;text-align:center}.logo{width:auto;height:auto;max-width:48mm;max-height:12mm;object-fit:contain;display:block;margin:auto}.label{font-weight:700}.center{text-align:center}.right{text-align:right}.gray{background:#d9d9d9}.section{font-size:7.5pt;font-weight:800;text-align:center}.daily{font-size:5.4pt}.daily th{font-size:5.2pt}.daily td{height:4.1mm;text-align:center}.summary{font-size:5.8pt}.summary td{height:4.1mm}.total{font-size:10pt;font-weight:900}.sign td{height:17mm;text-align:center;vertical-align:bottom}.signline{display:block;margin:0 auto 2px;width:72%;border-top:1px solid #000}.nowrap{white-space:nowrap}.small{font-size:5.2pt}</style></head><body><div class="sheet"><table><tr><td style="width:28%" class="center"><img class="logo" alt="Logotipo SEPCO1" src="${esc(logoDataUrl)}"></td><td colspan="5" class="title">CONTROLE DE APROPRIAÇÃO DE VEÍCULO E/OU EQUIPAMENTO 车辆和/或设备占用控制</td></tr><tr><td class="label">OBRA 工作</td><td colspan="3">${esc(data.equipment.projectName || company?.tradeName || "—")}</td><td class="label">SUPERVISOR 导师</td><td>—</td></tr><tr><td class="label">FRENTE DE TRABALHO 施工区域</td><td colspan="3">${esc(data.equipment.frontName || "—")}</td><td class="label">ENCARREGADO 现任</td><td>—</td></tr><tr><td class="label">DESCRIÇÃO DO EQUIPAMENTO 设备描述</td><td colspan="2">${esc(data.equipment.description)}</td><td><span class="label">COMB. TIPO 燃料类型</span><br>${esc(data.equipment.fuelType || "—")}</td><td><span class="label">PERÍODO 月份</span><br>${dateLabel(periodStart)} a ${dateLabel(periodEnd)}</td><td><span class="label">DATA 打印日期</span><br>${new Date().toLocaleDateString("pt-BR")}</td></tr><tr><td class="label">VALOR DA LOCAÇÃO 月租</td><td>${money(ap.monthlyRentCents)}</td><td><span class="label">VALOR UNI. 单位价值</span><br>${money(ap.dailyValueCents)}</td><td><span class="label">PLACA 车牌号</span><br>${esc(data.equipment.plate || "—")}</td><td class="label">VALOR S. COMPRA 购买价值</td><td>${money(ap.monthlyRentCents)}</td></tr><tr><td class="label">LOCADOR 公司</td><td>${esc(data.contract?.supplierName || data.equipment.lessorName || "—")}</td><td class="label">Nº FROTA 舰队数量</td><td class="center total">${esc(data.equipment.fleetNumber)}</td><td class="label">CANTEIRO 工地</td><td>${esc(data.equipment.costCenter || "—")}</td></tr><tr><td class="label">MOTORISTA 司机/操作工</td><td>${esc(data.equipment.operatorName || "—")}</td><td class="label">INÍCIO CONTRATO 合同起始日</td><td>${dateLabel(data.contract?.itemStartsAt)}</td><td class="label">RESC. CONTRATO 合同终止</td><td>${dateLabel(data.contract?.itemEndsAt)}</td></tr></table><table class="daily"><colgroup><col style="width:5%"><col style="width:4%"><col style="width:3.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:4.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:6.5%"><col style="width:11%"><col style="width:19%"><col style="width:7%"><col style="width:5%"><col style="width:7.5%"></colgroup><thead><tr><th rowspan="2">DIA<br>天</th><th rowspan="2">SEM.<br>星期</th><th rowspan="2">TRAB.<br>工作</th><th colspan="3">QUILOMETRAGEM / HORÍMETRO 公里数</th><th colspan="4">ABASTECIMENTO 供应</th><th colspan="4">OUTROS SERVIÇOS 其他服务</th></tr><tr><th>INICIAL<br>开始</th><th>FINAL<br>结束</th><th>TOTAL<br>公里/小时</th><th>LITROS<br>升</th><th>UNIT.<br>单位价值</th><th>VALOR<br>价格</th><th>LOCAL<br>地点</th><th>DISCRIMINAÇÃO<br>歧视</th><th>VALOR<br>价格</th><th>NF<br>帐户</th><th>PAGTO<br>支付</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="gray"><td colspan="3">CÓD: ${esc(data.equipment.fleetNumber)}</td><td colspan="2" class="label">TOTAL Km/Hr</td><td>${decimalLabel(totalKm)}</td><td>${liters.toLocaleString("pt-BR", { minimumFractionDigits: 3 })}</td><td></td><td>${money(data.fuel?.totalCents)}</td><td></td><td class="label">TOTAL</td><td>${money((data.maintenanceFinancial?.items || []).reduce((sum: number,row: any)=>sum+Number(row.totalCents||0),0))}</td><td colspan="2"></td></tr></tfoot></table><table class="summary"><tr><td colspan="6" class="section">RESUMO DA MEDIÇÃO 测量摘要</td></tr><tr><td class="label">DIAS TRABALHADOS 工作天数</td><td class="center">${ap.counts.T}</td><td class="right">${money(ap.counts.T * ap.dailyValueCents)}</td><td colspan="3" class="section gray">RESUMO DE CONSUMO 消费总结</td></tr><tr><td class="label">DIAS À DISPOSIÇÃO 可用天数</td><td class="center">${ap.counts.D}</td><td class="right">${money(ap.counts.D * ap.dailyValueCents)}</td><td class="label">QUILOMETRAGEM MÊS 每月里程数</td><td colspan="2" class="right">${decimalLabel(totalKm)}</td></tr><tr><td class="label">DIAS EM MANUTENÇÃO 维护天数</td><td class="center">${ap.counts.M}</td><td class="right">${money(ap.discountCents)}</td><td class="label">COMBUSTÍVEL / LITRO 燃料/升</td><td colspan="2" class="right">${liters.toLocaleString("pt-BR")}</td></tr><tr><td class="label">TOTAL DE DIAS</td><td class="center">${summaryTotalDays()}</td><td class="right">${money(ap.payableCents)}</td><td class="label">MÉDIA HO / KM</td><td colspan="2" class="right">${liters ? (totalKm / liters).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : "0"}</td></tr><tr><td class="label">REEMBOLSO DE AVARIAS 维修报销</td><td></td><td class="right">${money(reimbursement)}</td><td class="label">VL CONSUMO COMBUSTÍVEL 燃油费</td><td colspan="2" class="right">${money(data.fuel?.totalCents)}</td></tr><tr><td class="label">MÃO DE OBRA 外包劳务</td><td></td><td class="right">${money(0)}</td><td class="label">MÉDIA LITRO COMBUSTÍVEL 平均每升燃料</td><td colspan="2" class="right">${fuelAverage.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td></tr><tr><td class="label">BORRACHARIA / LAVAJATO / LUBRIFICAÇÃO</td><td></td><td class="right">${money(tireWash)}</td><td class="label">CUSTO MÉDIO DIÁRIO 平均每日费用</td><td colspan="2" class="right">${money(Math.round(totalGross / 30))}</td></tr><tr><td class="label">MOBILIZAÇÃO / DESMOBILIZAÇÃO 动员/复员费</td><td></td><td class="right">${money(data.movement?.valueCents)}</td><td colspan="3" rowspan="5"><strong>OBSERVAÇÕES GERAIS 一般观察</strong><br><span class="small"></span></td></tr><tr class="gray"><td colspan="3" class="section">DESCONTOS 折扣</td></tr><tr><td class="label">OUTROS DESCONTOS 其他折扣</td><td></td><td class="right">${money(otherDiscounts)}</td></tr><tr><td class="label">PEÇAS / SERVIÇOS 零件/服务</td><td></td><td class="right">${money(companyParts)}</td></tr><tr><td class="label">TOTAL DE DESCONTOS 总折扣</td><td></td><td class="right">${money(totalDiscounts)}</td></tr><tr><td class="label">TOTAL BRUTO 累计</td><td></td><td class="right">${money(totalGross)}</td><td colspan="3"></td></tr><tr><td colspan="2" class="total">TOTAL LÍQUIDO A FATURAR 净值</td><td class="right total">${money(data.totals.lessorInvoiceCents)}</td><td colspan="3"></td></tr></table><table class="sign"><tr><td><span class="signline"></span>Apropriador - 运输助理</td><td><span class="signline"></span>Supervisor - 运输负责人</td><td><span class="signline"></span>Supervisor Manutenção - 维护主管</td></tr><tr><td><span class="signline"></span>Gerente BR - 商业关系经理</td><td><span class="signline"></span>Gerente Chinês - 中方经理</td><td><span class="signline"></span>Locador - 供应商</td></tr></table></div><script>window.onload=async()=>{await Promise.all(Array.from(document.images).map((img)=>img.decode().catch(()=>{})));window.print()}<\/script></body></html>`;
     const printableHtml = html
       .replace(`<td class="label">VALOR S. COMPRA 购买价值</td><td>${money(ap.monthlyRentCents)}</td>`, `<td class="label">VALOR S. COMPRA 购买价值</td><td class="right total">${money(data.totals.lessorInvoiceCents)}</td>`)
       .replace(`<strong>OBSERVAÇÕES GERAIS 一般观察</strong><br><span class="small"></span>`, `<strong>OBSERVAÇÕES GERAIS 一般观察</strong><br><span class="small">${esc(generalObservation).replace(/\n/g, "<br>")}</span>`);
@@ -4230,7 +4136,8 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await templateResponse.arrayBuffer());
       const sheet = workbook.getWorksheet("MEDIÇÃO") || workbook.worksheets[0];
-      if (!sheet) throw new Error("A planilha MEDIÇÃO não foi encontrada no modelo de apropriação."); // Clear the #VALUE! placeholder present in the official template.
+      if (!sheet) throw new Error("A planilha MEDIÇÃO não foi encontrada no modelo de apropriação.");
+      // Clear the #VALUE! placeholder present in the official template.
       for (const address of ["A1", "C3"]) sheet.getCell(address).value = null;      const logoResponse = await fetch("/assets/sepco1-logo-template.png");
       if (logoResponse.ok) {
         const logoFile = await logoResponse.blob();
@@ -4250,7 +4157,9 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         } finally {
           URL.revokeObjectURL(logoUrl);
         }
-      } // Guarda as linhas diárias já formatadas para restaurar integralmente o estilo do molde.
+      }
+
+      // Guarda as linhas diárias já formatadas para restaurar integralmente o estilo do molde.
       const dailyTemplateRows = [13, 14, 15].map((rowNumber) => {
         const row = sheet.getRow(rowNumber);
         return { rowNumber, height: row.height, styles: Array.from({ length: 17 }, (_, index) => JSON.parse(JSON.stringify(row.getCell(index + 1).style || {}))) };
@@ -4264,9 +4173,13 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const insertCount = totalRow - 16;
       const originalMerges: string[] = [...(sheet.model?.merges || Object.keys(sheet._merges || {}))];
       for (const merge of originalMerges) sheet.unMergeCells(merge);
-      if (insertCount > 0) { // Continua o padrão já formatado do molde: 13, 14 e 15; a primeira nova linha repete 15.
+      if (insertCount > 0) {
+        // Continua o padrão já formatado do molde: 13, 14 e 15; a primeira nova linha repete 15.
         sheet.insertRows(16, Array.from({ length: insertCount }, () => []), "n");
-        for (let rowIndex = 16; rowIndex < 16 + insertCount; rowIndex++) { // A linha 13 tem borda de início do quadro. Repeti-la a cada três linhas criava bordas sobrepostas no Excel; use a linha 15 como padrão de continuação para todas as linhas inseridas.
+        for (let rowIndex = 16; rowIndex < 16 + insertCount; rowIndex++) {
+          // A linha 13 tem borda de início do quadro. Repeti-la a cada três
+          // linhas criava bordas sobrepostas no Excel; use a linha 15 como
+          // padrão de continuação para todas as linhas inseridas.
           const sourceRowIndex = 15;
           const referenceRow = sheet.getRow(sourceRowIndex);
           const targetRow = sheet.getRow(rowIndex);
@@ -4287,7 +4200,8 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         const shiftedStart = startRow >= 16 ? startRow + insertCount : startRow;
         const shiftedEnd = startRow < 16 && endRow >= 16 ? endRow + insertCount : endRow >= 16 ? endRow + insertCount : endRow;
         sheet.mergeCells(`${startColumn}${shiftedStart}:${endColumn}${shiftedEnd}`);
-      } // Restaura bordas, formatos, alturas e alinhamentos exatos das linhas preformatadas 13–15.
+      }
+      // Restaura bordas, formatos, alturas e alinhamentos exatos das linhas preformatadas 13–15.
       for (const templateRow of dailyTemplateRows) {
         const row = sheet.getRow(templateRow.rowNumber);
         row.height = templateRow.height;
@@ -4333,7 +4247,10 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         const distance = start != null && end != null ? Math.round((Number(end) - Number(start) + Number.EPSILON) * 100) / 100 : 0;
         const liters = Number(fuel?.litersMilli || 0) / 1000, fuelCents = Number(fuel?.totalCents || 0);
         const serviceCents = services.reduce((sum: number, item: any) => sum + Number(item.totalCents || 0), 0);
-        totalDistance = Math.round((totalDistance + distance) * 100) / 100; totalLiters = Math.round((totalLiters + liters) * 1000) / 1000; totalFuelCents += fuelCents; totalServiceCents += serviceCents; // A e B são colunas auxiliares fora da área impressa. Não recriar as fórmulas do modelo: algumas versões do Excel/WPS avaliam essas referências como #VALOR! após inserir linhas no intervalo diário.
+        totalDistance = Math.round((totalDistance + distance) * 100) / 100; totalLiters = Math.round((totalLiters + liters) * 1000) / 1000; totalFuelCents += fuelCents; totalServiceCents += serviceCents;
+        // A e B são colunas auxiliares fora da área impressa. Não recriar as
+        // fórmulas do modelo: algumas versões do Excel/WPS avaliam essas
+        // referências como #VALOR! após inserir linhas no intervalo diário.
         set(`A${rowNumber}`, null);
         set(`B${rowNumber}`, null);
         set(`C${rowNumber}`, new Date(`${day}T12:00:00Z`), "dd/mm");
@@ -4432,7 +4349,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
 <FuelField label="Período inicial"><input type="date" className="input mt-1" value={periodStart} onChange={(e) => { setPeriodStart(e.target.value); setData(null); }}/></FuelField>
 <FuelField label="Período final"><input type="date" className="input mt-1" value={periodEnd} onChange={(e) => { setPeriodEnd(e.target.value); setData(null); }}/></FuelField>
 <FuelField label="Movimentação"><select className="input mt-1" value={movementType} onChange={(e) => { setMovementType(e.target.value as "normal" | "mobilization" | "demobilization"); setData(null); }}><option value="normal">Apropriação normal</option><option value="mobilization">Mobilização</option><option value="demobilization">Desmobilização</option></select></FuelField>
-<div className="flex items-end"><button onClick={generate} className="btn-primary w-full justify-center"><BarChart3 size={17}/>Gerar apropriação</button></div></div><div className="mt-4 grid gap-3 lg:grid-cols-[1fr_auto]"><FuelField label="Observações gerais da apropriação"><textarea className="input mt-1 min-h-20 resize-y" value={generalObservation} onChange={(e) => setGeneralObservation(e.target.value)} placeholder="Digite aqui as observações que devem aparecer no PDF e no Excel"/></FuelField><div className="flex items-end"><button onClick={() => setShowManualAdjustment((value) => !value)} className={showManualAdjustment ? "btn-primary" : "btn-secondary"}><Pencil size={17}/>{showManualAdjustment ? "Fechar ajuste manual" : "Ajuste manual da medição"}</button></div></div><div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><div className="flex flex-wrap items-end justify-between gap-3"><div><div className="font-bold text-amber-950">Regra de manutenção da empresa</div><p className="mt-1 text-sm text-amber-800">O prazo abaixo é abonado. Se a manutenção ultrapassar esse prazo, todos os dias contínuos da ocorrência serão descontados.</p></div><div className="flex flex-wrap items-end gap-2"><FuelField label="Prazo de abono"><select className="input mt-1 min-w-48 bg-white" value={maintenanceGraceDays} onChange={(e) => setMaintenanceGraceDays(Number(e.target.value))}><option value={0}>Sem abono</option><option value={1}>24 horas • 1 dia</option><option value={2}>48 horas • 2 dias</option><option value={3}>72 horas • 3 dias</option></select></FuelField><button type="button" disabled={savingMaintenanceRule} onClick={saveMaintenanceRule} className="btn-secondary">{savingMaintenanceRule ? "Salvando..." : "Salvar regra"}</button></div></div><div className="mt-2 text-sm font-semibold text-amber-900">Regra atual: {maintenanceGraceDays} dia(s) de abono. A partir do {maintenanceGraceDays + 1}º dia contínuo, o período completo entra em desconto.</div></div>{message && <div className="mt-3 text-sm font-semibold text-blue-800">{message}</div>}</section>
+<div className="flex items-end"><button onClick={generate} className="btn-primary w-full justify-center"><BarChart3 size={17}/>Gerar apropriação</button></div></div><div className="mt-4 grid gap-3 lg:grid-cols-[1fr_auto]"><FuelField label="Observações gerais da apropriação / 一般观察"><textarea className="input mt-1 min-h-20 resize-y" value={generalObservation} onChange={(e) => setGeneralObservation(e.target.value)} placeholder="Digite aqui as observações que devem aparecer no PDF e no Excel"/></FuelField><div className="flex items-end"><button onClick={() => setShowManualAdjustment((value) => !value)} className={showManualAdjustment ? "btn-primary" : "btn-secondary"}><Pencil size={17}/>{showManualAdjustment ? "Fechar ajuste manual" : "Ajuste manual da medição"}</button></div></div><div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><div className="flex flex-wrap items-end justify-between gap-3"><div><div className="font-bold text-amber-950">Regra de manutenção da empresa</div><p className="mt-1 text-sm text-amber-800">O prazo abaixo é abonado. Se a manutenção ultrapassar esse prazo, todos os dias contínuos da ocorrência serão descontados.</p></div><div className="flex flex-wrap items-end gap-2"><FuelField label="Prazo de abono"><select className="input mt-1 min-w-48 bg-white" value={maintenanceGraceDays} onChange={(e) => setMaintenanceGraceDays(Number(e.target.value))}><option value={0}>Sem abono</option><option value={1}>24 horas • 1 dia</option><option value={2}>48 horas • 2 dias</option><option value={3}>72 horas • 3 dias</option></select></FuelField><button type="button" disabled={savingMaintenanceRule} onClick={saveMaintenanceRule} className="btn-secondary">{savingMaintenanceRule ? "Salvando..." : "Salvar regra"}</button></div></div><div className="mt-2 text-sm font-semibold text-amber-900">Regra atual: {maintenanceGraceDays} dia(s) de abono. A partir do {maintenanceGraceDays + 1}º dia contínuo, o período completo entra em desconto.</div></div>{message && <div className="mt-3 text-sm font-semibold text-blue-800">{message}</div>}</section>
     {showManualAdjustment && <div id="ajuste-manual-medicao" className="space-y-3"><div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3"><h3 className="font-black text-red-800">Tela para Correção Manual de Medição</h3><p className="text-sm text-red-700">Ajuste valor medido, mobilização, reembolso, desconto e observações antes de imprimir.</p></div><MeasurementReport/></div>}
     {!data ? <section className="panel p-10 text-center"><ClipboardCheck className="mx-auto text-slate-300" size={42}/><h3 className="mt-3 font-bold">Selecione o equipamento e a competência</h3><p className="mt-1 text-sm text-slate-500">A apropriação será formada pelas partes diárias e pelas O.S. concluídas no período.</p></section> : <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <section className="panel p-5"><div className="flex flex-wrap justify-between gap-3 border-b border-slate-200 pb-4"><div><h3 className="text-lg font-black">APROPRIAÇÃO DE EQUIPAMENTO</h3><p className="text-sm text-slate-500">Frota {data.equipment.fleetNumber} • {data.equipment.plate || "Sem placa"} • Competência {referenceMonth} • {periodStart.split("-").reverse().join("/")} a {periodEnd.split("-").reverse().join("/")}</p></div><div className="flex flex-wrap gap-2"><button onClick={exportAppropriationExcel} className="btn-secondary"><FileSpreadsheet size={17}/>Excel</button><button onClick={printAppropriation} className="btn-secondary"><Printer size={17}/>Imprimir</button><button onClick={printAppropriation} className="btn-primary"><Printer size={17}/>PDF A4</button></div></div>
@@ -4844,7 +4761,7 @@ function ReportsPageLegacy() {
   const [companies, setCompanies] = useState<any[]>([]), [companyId, setCompanyId] = useState("");
   const [from, setFrom] = useState("2026-10-21"), [to, setTo] = useState("2026-11-20");
   const [selectedReport, setSelectedReport] = useState("Painel mensal de gestão"), [data, setData] = useState<any>(null), [loading, setLoading] = useState(false);
-  useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((d) => { const list=d.companies||[]; setCompanies(list); if(list[0]) setCompanyId(list[0].id); }).catch(() => {}); }, []);
+  useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((d) => { const list=d.companies||[]; setCompanies(list); if(list[0]) setCompanyId(list[0].id); }); }, []);
   async function loadReport(id=companyId) { if(!id) return; setLoading(true); const response=await fetch(`/api/reports?companyId=${encodeURIComponent(id)}&from=${from}&to=${to}`), result=await response.json(); setData(response.ok?result:null); setLoading(false); }
   useEffect(() => { if(companyId) loadReport(companyId); }, [companyId]);
   const reports = [["Painel mensal de gestão","Frota, custos e desempenho do mês","Gestão"],["Índice de eficiência","Produtividade, disposição e manutenção","Operacional"],["Custo de veículo - período","Combustível, serviços e manutenção direta","Financeiro"],["Controle de pneus","Identificação anterior/atual, DOT e destino","Pneus"],["Controle de baterias","Certificado, nota fiscal e aplicação","Baterias"],["Apropriação de equipamentos","Medição mensal e ajustes","Medição"]];
@@ -5419,7 +5336,7 @@ function PermissionsPage() {
         <div className="flex-1">
           <h3 className="font-bold">Permissões por usuário e módulo</h3>
           <p className="text-sm text-slate-500">
-            Administrador possui acesso total. Os demais perfis seguem esta matriz.
+            Administrador / 管理员 possui acesso total. Os demais perfis seguem esta matriz.
           </p>
         </div>
         <select
@@ -5439,7 +5356,7 @@ function PermissionsPage() {
           {users.find((item) => item.id === user)?.role === "super_admin" && <option value="super_admin">Administrador geral</option>}
         </select>
       </div>
-      {profile === "Administrador" && <div className="border-b border-blue-200 bg-blue-50 px-5 py-4"><div className="font-bold text-blue-900">Administrador — acesso total</div><p className="mt-1 text-sm text-blue-800">Pode cadastrar e alterar usuários, empresas, fornecedores, obras, centros de custo e equipamentos; consultar e alterar todos os registros; aprovar, cancelar, reabrir e gerar todos os relatórios.</p></div>}
+      {profile === "Administrador" && <div className="border-b border-blue-200 bg-blue-50 px-5 py-4"><div className="font-bold text-blue-900">Administrador / 管理员 — acesso total</div><p className="mt-1 text-sm text-blue-800">Pode cadastrar e alterar usuários, empresas, fornecedores, obras, centros de custo e equipamentos; consultar e alterar todos os registros; aprovar, cancelar, reabrir e gerar todos os relatórios.</p></div>}
       <div className="overflow-x-auto">
         <table>
           <thead>
@@ -5487,9 +5404,9 @@ function PermissionsPage() {
       {invitationLink && <div className="border-t border-emerald-200 bg-emerald-50 p-4"><label className="block text-sm font-bold text-emerald-900">Link de primeiro acesso (válido por 48 horas)<input readOnly className="input mt-2 bg-white" value={invitationLink} onFocus={(event) => event.currentTarget.select()} /></label><button className="mt-2 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-bold text-emerald-800" onClick={() => navigator.clipboard.writeText(invitationLink).then(() => setUserMessage("Link copiado. Envie-o somente ao funcionário autorizado."))}>Copiar link do convite</button></div>}
     </section>
     <section className="grid gap-3 md:grid-cols-3">
-      <div className="panel p-4"><div className="text-sm font-bold">Cadastros</div><p className="mt-1 text-sm text-slate-500">Usuários, empresas, fornecedores, obras, centros de custo, equipamentos, marcas e modelos.</p></div>
-      <div className="panel p-4"><div className="text-sm font-bold">Controle</div><p className="mt-1 text-sm text-slate-500">Consulta e alteração total, incluindo aprovação, cancelamento e reabertura com auditoria.</p></div>
-      <div className="panel p-4"><div className="text-sm font-bold">Relatórios</div><p className="mt-1 text-sm text-slate-500">Emissão de todos os relatórios operacionais, financeiros e gerenciais.</p></div>
+      <div className="panel p-4"><div className="text-sm font-bold">Cadastros / 登记</div><p className="mt-1 text-sm text-slate-500">Usuários, empresas, fornecedores, obras, centros de custo, equipamentos, marcas e modelos.</p></div>
+      <div className="panel p-4"><div className="text-sm font-bold">Controle / 管控</div><p className="mt-1 text-sm text-slate-500">Consulta e alteração total, incluindo aprovação, cancelamento e reabertura com auditoria.</p></div>
+      <div className="panel p-4"><div className="text-sm font-bold">Relatórios / 报告</div><p className="mt-1 text-sm text-slate-500">Emissão de todos os relatórios operacionais, financeiros e gerenciais.</p></div>
     </section>
     </div>
   );

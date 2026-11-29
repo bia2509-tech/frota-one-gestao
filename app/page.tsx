@@ -167,6 +167,9 @@ const zh: Record<string, string> = {
   "Local da manutenção": "维修地点",
   "Classificação para a Ficha": "申请表分类",
   "Reparo normal": "正常维修",
+  "Conserto de quebras ou desgaste natural de uso.": "正常使用磨损或自然故障维修。",
+  "Batidas, sinistros, avarias ou danos por mau uso.": "碰撞、事故、损坏或不当使用造成的故障。",
+  "Revisão programada, troca de óleo e filtros.": "定期保养、更换机油及滤芯。",
   "Reparação de acidentes": "事故维修",
   "Observação / descrição da necessidade ou defeito": "备注 / 故障或需求描述",
   "Abrir O.S.": "提交工单",
@@ -247,6 +250,9 @@ const zh: Record<string, string> = {
   "Local da manutenção": "维修地点",
   "Classificação para a Ficha": "申请表分类",
   "Reparo normal": "正常维修",
+  "Conserto de quebras ou desgaste natural de uso.": "正常使用磨损或自然故障维修。",
+  "Batidas, sinistros, avarias ou danos por mau uso.": "碰撞、事故、损坏或不当使用造成的故障。",
+  "Revisão programada, troca de óleo e filtros.": "定期保养、更换机油及滤芯。",
   "Reparação de acidentes": "事故维修",
   "Observação / descrição da necessidade ou defeito": "备注 / 故障或需求描述",
   "Abrir O.S.": "提交工单",
@@ -2656,7 +2662,7 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
 
             <FuelField label="Horímetro atual"><input type="number" min="0" className="input mt-1" value={orderForm?.hourmeter ?? ""} onChange={(e) => setOrderForm({ ...orderForm, hourmeter: e.target.value })}/></FuelField>
 
-            <div className="md:col-span-2 xl:col-span-4"><div className="text-sm font-semibold">Classificação para a Ficha / 申请表分类</div><div className="mt-2 grid gap-2 md:grid-cols-3">{[{ value: "normal_repair", pt: "Reparo normal", cn: "正常维修" }, { value: "accident_repair", pt: "Reparação de acidentes", cn: "事故维修" }, { value: "maintenance", pt: "Manutenção", cn: "保养" }].map((option) => <label key={option.value} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${orderForm.maintenanceFormType === option.value ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white"}`}><input type="radio" name="maintenance-form-type" className="h-4 w-4 accent-blue-700" checked={orderForm.maintenanceFormType === option.value} onChange={() => setOrderForm({ ...orderForm, maintenanceFormType: option.value })}/><span><span className="block font-bold">{option.pt}</span><span className="text-xs text-slate-500">{option.cn}</span></span></label>)}</div></div>
+            <div className="md:col-span-2 xl:col-span-4"><div className="text-sm font-semibold">Classificação para a Ficha / 申请表分类</div><div className="mt-2 grid gap-2 md:grid-cols-3">{[{ value: "normal_repair", pt: "Reparo normal", cn: "Conserto de quebras ou desgaste natural de uso." }, { value: "accident_repair", pt: "Reparação de acidentes", cn: "Batidas, sinistros, avarias ou danos por mau uso." }, { value: "maintenance", pt: "Manutenção", cn: "Revisão programada, troca de óleo e filtros." }].map((option) => <label key={option.value} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${orderForm.maintenanceFormType === option.value ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white"}`}><input type="radio" name="maintenance-form-type" className="h-4 w-4 accent-blue-700" checked={orderForm.maintenanceFormType === option.value} onChange={() => setOrderForm({ ...orderForm, maintenanceFormType: option.value })}/><span><span className="block font-bold">{option.pt}</span><span className="text-xs text-slate-500">{option.cn}</span></span></label>)}</div></div>
 
             <div className="md:col-span-2 xl:col-span-3"><FuelField label="Observação / descrição da necessidade ou defeito"><textarea required className="input mt-1 min-h-24" value={orderForm?.description || ""} onChange={(e) => setOrderForm({ ...orderForm, description: e.target.value })} placeholder="Informe a observação geral da ordem de serviço"/></FuelField>
 </div>

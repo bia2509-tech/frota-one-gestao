@@ -2807,26 +2807,7 @@ function Dashboard({
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Truck size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Situação da Frota</h3></div>
-          <div className="mt-3 grid grid-cols-[135px_1fr] items-center gap-3">
-            <div className="relative h-[135px] w-[135px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart><Pie data={totalEq > 0 ? donutData : [{ name: "Sem dados", value: 1, color: "#E2E8F0" }]} dataKey="value" innerRadius={42} outerRadius={62} paddingAngle={2}>{(totalEq > 0 ? donutData : [{ color: "#E2E8F0" }]).map((entry, i) => <Cell key={i} fill={entry.color} />)}</Pie></PieChart>
-              </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"><span className="text-xl font-extrabold text-slate-900">{fmtInt(totalEq)}</span><span className="text-[10px] font-semibold text-slate-500">Equipamentos</span></div>
-            </div>
-            <div className="space-y-2 text-xs">
-              {donutData.map((d) => (<div key={d.name} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 font-medium text-slate-700"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.color }} />{d.name}</span><span className="font-extrabold text-slate-900">{d.value} <span className="font-normal text-slate-400">({pct(d.value)}%)</span></span></div>))}
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Wrench size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Ordens de Serviço (O.S.)</h3></div>
-          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-center transition hover:bg-blue-100/70"><div className="text-2xl font-extrabold text-[#006EFD]">{openOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Em andamento</div></button>
-            <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-center transition hover:bg-amber-100/70"><div className="text-2xl font-extrabold text-amber-600">{awaitingOrders.length}</div><div className="mt-1 text-[11px] font-bold text-slate-700">Aguard. aprovação</div></button>
-$b3 = @'
+          
   return (
     <div id="exec-dashboard-print" className="space-y-4">
       <style>{`@media print { body * { visibility: hidden !important; } #exec-dashboard-print, #exec-dashboard-print * { visibility: visible !important; } #exec-dashboard-print { position: fixed !important; inset: 0 !important; width: 100% !important; background: #F5F7FA !important; padding: 12px !important; z-index: 99999 !important; } .no-print-exec { display: none !important; } }`}</style>

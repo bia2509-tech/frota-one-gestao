@@ -2944,6 +2944,7 @@ $b3 = @'
           <button type="button" onClick={() => setScreen("Apropriação")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><ClipboardCheck size={14} className="text-[#006EFD]" /> Gerar Apropriação</button>
         </div>
       </div>
+    </div>
   );
 }
 function ModulePage({

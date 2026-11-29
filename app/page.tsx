@@ -114,6 +114,49 @@ const zh: Record<string, string> = {
   Equipamentos: "设备",
   Manutenção: "维修",
   "Ordens de Serviço": "工单",
+  "Ordem de Serviços": "工单管理",
+  "Gestão de manutenção, peças e serviços": "维修、配件与服务管理",
+  "Detalhes da Ordem de Serviço": "工单详情",
+  "Alterar / editar": "修改 / 编辑",
+  "Número da O.S.": "工单编号",
+  "Abertura": "申请日期",
+  "Encerramento": "完工日期",
+  "Em aberto": "进行中",
+  "Status da O.S.": "工单状态",
+  "Situação do fluxo": "流程状态",
+  "Tipo de manutenção": "维修类型",
+  "Tipo de serviço": "服务类型",
+  "Classificação da Ficha": "维修性质",
+  "Centro de custo": "成本中心",
+  "Responsável": "申请人",
+  "Horímetro": "小时表",
+  "Descrição": "情况描述",
+  "Total da O.S.": "工单总额",
+  "Voltar à lista": "返回列表",
+  "Exportar PDF / Ficha": "导出 PDF / 申请表",
+  "Exportar Excel (.xlsx)": "导出 Excel (.xlsx)",
+  "Solicitar aprovação da Ficha": "提交审批",
+  "Fluxo da Ordem de Serviço": "工单流程",
+  "Regra financeira": "财务规则",
+  "Peças e Serviços — Adicionar Item": "配件与服务 — 添加项目",
+  "Tipo *": "类型 *",
+  "Produto / Serviço *": "项目名称 *",
+  "Quantidade *": "数量 *",
+  "Vlr. Unitário (R$) *": "单价 (R$) *",
+  "Desconto (R$)": "折扣 (R$)",
+  "Valor do Item (R$)": "项目总额 (R$)",
+  "Origem / Movimento *": "采购来源 *",
+  "Fornecedor *": "供应商 *",
+  "Pagamento / Responsabilidade *": "付款 / 责任 *",
+  "Observação do Item": "项目备注",
+  "Adicionar Item": "添加项目",
+  "Itens da Ordem de Serviços": "工单项目明细",
+  "Totais da OS": "工单合计",
+  "Total Bruto": "总金额",
+  "Total Desconto": "总折扣",
+  "Total da Ordem de Serviços": "工单最终总额",
+  "Abertura da Ordem de Serviço": "新建工单",
+  "Editar Ordem de Serviço": "编辑工单",
   "Serviços rápidos": "快捷服务",
   "Partes diárias": "每日记录",
   Abastecimento: "加油管理",
@@ -2478,7 +2521,7 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <section className="panel overflow-hidden">
         {mode === "new" ? <form onSubmit={createOrder}>
-          <div className="panel-head"><div><h3>{editingOrderId ? "Editar ordem de serviço" : "Abertura da ordem de serviço"}</h3></div><button type="button" onClick={() => { setEditingOrderId(""); setMode("list"); }} className="btn-secondary">Voltar</button></div>
+          <div className="relative overflow-hidden rounded-t-2xl bg-gradient-to-r from-[#041E54] via-[#0A2E7A] to-[#06225E] px-6 py-4 text-white"><div className="pointer-events-none absolute inset-y-0 left-1/2 w-28 -translate-x-1/2 -skew-x-12 bg-[#DC2626]/90" /><div className="pointer-events-none absolute inset-y-0 left-[54%] w-24 -skew-x-12 bg-[#1D4ED8]/80" /><div className="relative z-10 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25"><Wrench size={20} /></div><div><h3 className="text-lg font-extrabold">{editingOrderId ? "Editar Ordem de Serviço" : "Abertura da Ordem de Serviço"}</h3><p className="text-xs text-blue-100">Preencha os dados para formalização da O.S.</p></div></div><button type="button" onClick={() => { setEditingOrderId(""); setMode("list"); }} className="rounded-xl bg-white/15 px-3.5 py-2 text-xs font-bold text-white ring-1 ring-white/25 hover:bg-white/25">Voltar</button></div></div>
           <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
             <FuelField label="Número da O.S."><input readOnly className="input mt-1 bg-slate-100 font-bold" value={orderForm?.orderNumber || nextOrderNumber || ""}/></FuelField>
 
@@ -2577,11 +2620,11 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
 {selected.orderKind === "purchase_service" && <div className="space-y-4">
     {selected.status !== "closed" && <form onSubmit={addItem} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-4 flex items-center gap-2 text-base font-extrabold text-[#061E52]"><Plus size={18} />Peças e Serviços — Adicionar Item</div>
-      <div className="grid gap-3 md:grid-cols-6">
+      <div className="grid items-end gap-3 md:grid-cols-6">
         <FieldFuel label="Tipo *"><select className="input mt-1" value={itemForm.itemType} onChange={(e) => setItemForm({ ...itemForm, itemType: e.target.value })}><option value="part">Peça</option><option value="service">Serviço</option></select></FieldFuel>
         <FieldFuel label="Produto / Serviço *"><select required className="input mt-1" value={itemForm.productService} onChange={(e) => { const product = maintenanceProducts.find((row) => row.name === e.target.value); setItemForm({ ...itemForm, productService: e.target.value, serviceClass: product?.category || itemForm.serviceClass }); }}><option value="">Selecione um item...</option>{maintenanceProducts.filter((row) => itemForm.itemType === "service" ? row.itemType === "service" : row.itemType !== "service").map((row) => <option key={row.id} value={row.name}>{row.code} · {row.name}</option>)}</select></FieldFuel>
         <FieldFuel label="Quantidade *"><input required type="number" min="0.001" step="0.001" className="input mt-1" value={itemForm.quantity} onChange={(e) => setItemForm({ ...itemForm, quantity: Number(e.target.value) })} /></FieldFuel>
-        <FieldFuel label="Valor Unitário (R$) *"><input required type="number" min="0" step="0.01" placeholder="R$ 0,00" className="input mt-1" value={itemForm.unitPrice ? itemForm.unitPrice : ""} onChange={(e) => setItemForm({ ...itemForm, unitPrice: e.target.value === "" ? 0 : Number(e.target.value) })} /></FieldFuel>
+        <FieldFuel label="Vlr. Unitário (R$) *"><input required type="number" min="0" step="0.01" placeholder="R$ 0,00" className="input mt-1" value={itemForm.unitPrice ? itemForm.unitPrice : ""} onChange={(e) => setItemForm({ ...itemForm, unitPrice: e.target.value === "" ? 0 : Number(e.target.value) })} /></FieldFuel>
         <FieldFuel label="Desconto (R$)"><input type="number" min="0" step="0.01" placeholder="R$ 0,00" className="input mt-1" value={itemForm.discount ? itemForm.discount : ""} onChange={(e) => setItemForm({ ...itemForm, discount: e.target.value === "" ? 0 : Number(e.target.value) })} /></FieldFuel>
         <div><span className="text-xs font-semibold text-slate-600">Valor do Item (R$)</span><div className="mt-1 flex h-[42px] items-center rounded-xl border border-blue-200 bg-blue-50 px-3 text-sm font-black text-[#061E52]">{(Math.max(0, Number(itemForm.quantity) * Number(itemForm.unitPrice) - Number(itemForm.discount || 0))).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</div></div>
       </div>
@@ -2616,7 +2659,7 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
 </div> : <><div className="panel-head items-end"><div><h3>Fila de Ordens de Serviço</h3><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => setOrderFolderTab("purchase_service")} className={orderFolderTab === "purchase_service" ? "btn-primary" : "btn-secondary"}>O.S. Financeira / Compras ({visibleOrders.filter((r) => r.orderKind !== "daily_maintenance").length})</button><button type="button" onClick={() => setOrderFolderTab("daily_maintenance")} className={orderFolderTab === "daily_maintenance" ? "btn-primary" : "btn-secondary"}>O.S. Operacional — FrotaManu ({visibleOrders.filter((r) => r.orderKind === "daily_maintenance").length})</button></div><p>{visibleOrders.length} registro(s). A tela inicia mostrando somente as O.S. que ainda precisam de ação.</p></div><div className="flex flex-wrap gap-2"><label className="flex min-w-72 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2"><Search size={16}/><input className="w-full bg-transparent text-sm outline-none" value={orderSearch} onChange={(e) => setOrderSearch(e.target.value)} placeholder="Buscar O.S., ID/frota ou placa"/></label><select className="input min-w-64" value={orderStatusFilter} onChange={(e) => setOrderStatusFilter(e.target.value)}><option value="pending_actions">Somente pendências</option><option value="all">Todas as O.S.</option><option value="entry">Em lançamento</option><option value="awaiting_signature">Aguardando assinatura da Ficha</option><option value="pending_approval">Aguardando aprovação da Ficha</option><option value="approved">Ficha aprovada</option><option value="operational">Operacional em andamento</option><option value="closed">Concluídas</option></select></div></div><div className="overflow-x-auto"><table className="min-w-[1050px]"><thead><tr><th>Número</th><th>Tipo</th><th>Equipamento</th><th>Abertura</th><th>Encerramento / saída</th><th>Causa</th><th>Centro de custo</th><th>Status da O.S.</th><th>Ações</th></tr></thead><tbody>{visibleOrders.filter((row) => orderFolderTab === "daily_maintenance" ? row.orderKind === "daily_maintenance" : row.orderKind !== "daily_maintenance").length ? visibleOrders.filter((row) => orderFolderTab === "daily_maintenance" ? row.orderKind === "daily_maintenance" : row.orderKind !== "daily_maintenance").map((row) => { const workflow = orderWorkflowStatus(row); return <tr key={row.id}><td className="font-semibold">{row.orderNumber}</td><td><Badge tone={row.orderKind === "daily_maintenance" ? "blue" : "amber"}>{row.orderKind === "daily_maintenance" ? "Operacional" : "Compras e serviços"}</Badge></td><td><div className="font-semibold">ID {row.fleetNumber}</div><div className="text-xs text-slate-500">{row.plate || "Sem placa"}</div></td><td>{row.startedAt?.split("-").reverse().join("/")}</td><td>{row.closedAt ? String(row.closedAt).slice(0, 10).split("-").reverse().join("/") : "-"}</td><td>{(() => { const rawC = String((row as any).cause || "").trim(); if (rawC) return rawC; const desc = String(row.description || ""); if (desc.includes(" — ")) return desc.split(" — ").at(0); return row.maintenanceType; })()}</td><td>{row.costCenter || "—"}</td><td><Badge tone={maintenanceStatusTone(row.maintenanceStatus)}>{row.maintenanceStatus || workflow.label}</Badge><div className="mt-1 text-xs text-slate-500">Fluxo: {workflow.label}</div></td><td><div className="flex flex-wrap gap-2"><button onClick={() => openOrder(row)} className="row-action">{row.status === "closed" ? "Visualizar" : "Abrir"}</button>{row.status === "closed" && <ReopenRequestButton companyId={companyId} module="maintenance" entityType="maintenance_order" entityId={row.id} label={`O.S. ${row.orderNumber}`} snapshot={row} onSent={setMessage}/>}<DeletionRequestButton companyId={companyId} module="maintenance" entityType="maintenance_order" entityId={row.id} label={`O.S. ${row.orderNumber}`} snapshot={row} onSent={setMessage}/></div></td></tr>; }) : <tr><td colSpan={9} className="py-10 text-center text-slate-500">Nenhuma O.S. encontrada para este filtro.</td></tr>}</tbody></table></div></>}
         {message && <div className="border-t border-slate-200 bg-blue-50 px-5 py-3 text-sm font-semibold text-blue-900">{message}</div>}
       </section>
-      <aside className="space-y-4"><div className="panel p-5"><h3 className="font-bold">Fluxo obrigatório</h3><div className="mt-4 space-y-3"><Progress label="1. Solicitação e orçamento" value="Conferir"/><Progress label="2. Ficha aprovada" value="Obrigatória"/><Progress label="3. O.S. e execução" value="Registrar"/><Progress label="4. Pagamento" value="Empresa ou locador"/><Progress label="5. Apropriação" value="Após concluir"/></div></div><div className="rounded-2xl bg-[#0b1930] p-5 text-white"><h3 className="font-bold">Regra financeira</h3><p className="mt-2 text-sm leading-relaxed text-slate-300">Pagamento direto pela empresa exige Nota Fiscal vinculada à O.S. Pagamento pelo locador entra como reembolso somente depois da conferência e conclusão.</p></div></aside>
+      {mode === "list" && !selected && <aside className="space-y-4"><div className="panel p-5"><h3 className="font-bold">Fluxo obrigatório</h3><div className="mt-4 space-y-3"><Progress label="1. Solicitação e orçamento" value="Conferir"/><Progress label="2. Ficha aprovada" value="Obrigatória"/><Progress label="3. O.S. e execução" value="Registrar"/><Progress label="4. Pagamento" value="Empresa ou locador"/><Progress label="5. Apropriação" value="Após concluir"/></div></div><div className="rounded-2xl bg-[#0b1930] p-5 text-white"><h3 className="font-bold">Regra financeira</h3><p className="mt-2 text-sm leading-relaxed text-slate-300">Pagamento direto pela empresa exige Nota Fiscal vinculada à O.S. Pagamento pelo locador entra como reembolso somente depois da conferência e conclusão.</p></div></aside>}
     </div>
   </div>;
 }
@@ -3112,7 +3155,7 @@ function GenericModule({
   };
   const data = rows[screen] || [];
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+    <div className={mode === "list" && !selected ? "grid gap-6 xl:grid-cols-[1fr_320px]" : "space-y-5"}>
       <section className="panel overflow-hidden">
         <div className="flex gap-3 border-b border-slate-200 p-4">
           <div className="relative flex-1">

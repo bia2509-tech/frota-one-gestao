@@ -1981,21 +1981,7 @@ function ModulePage({
     I = m.icon;
   return (
     <>
-      {screen !== "Ordens de Serviço" && screen !== "Manutenção" && (<div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold">{screen}</h2>
-          <p className="mt-1 text-sm text-slate-500">{m.desc}</p>
-        </div>
-        {screen === "Contratos" && (
-          <button
-            onClick={() => setModal(m.action.toLowerCase())}
-            className="btn-primary"
-          >
-            <Plus size={17} />
-            {m.action}
-          </button>
-        )}
-      </div>)}
+      {screen !== "Ordens de Serviço" && screen !== "Manutenção" && (<div className="relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-[#041E54] via-[#0A2E7A] to-[#06225E] px-6 py-4 text-white shadow-lg"><div className="pointer-events-none absolute inset-y-0 left-1/2 w-28 -translate-x-1/2 -skew-x-12 bg-[#DC2626]/90" /><div className="pointer-events-none absolute inset-y-0 left-[54%] w-24 -skew-x-12 bg-[#1D4ED8]/80" /><div className="relative z-10 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25"><I size={20} /></div><div><h2 className="text-lg font-extrabold tracking-tight">{screen}</h2><p className="text-xs text-blue-100">{m.desc}</p></div></div>{screen === "Contratos" && (<button onClick={() => setModal(m.action.toLowerCase())} className="rounded-xl bg-[#DC2626] px-4 py-2 text-xs font-bold text-white shadow hover:bg-red-700 flex items-center gap-1.5"><Plus size={16} />{m.action}</button>)}</div></div>)}
       {screen === "Contratos" ? (
         <Contracts
           query={query}

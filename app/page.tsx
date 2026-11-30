@@ -2670,7 +2670,7 @@ function Dashboard({
         fetch(`/api/contracts?companyId=${q}`, fresh),
         fetch(`/api/maintenance?companyId=${q}`, fresh),
         fetch(`/api/fuel?companyId=${q}`, fresh),
-        fetch(`/api/equipment?companyId=${q}&dailyList=1`, fresh),
+        fetch(`/api/daily-parts?companyId=${q}`, fresh),
         fetch(`/api/quick-services?companyId=${q}`, fresh),
         fetch(`/api/invoices?companyId=${q}`, fresh),
         fetch(`/api/admin/deletion-requests?companyId=${q}`, fresh),
@@ -2687,7 +2687,7 @@ function Dashboard({
         contracts: ctD.contracts || [],
         orders: odD.orders || [],
         fuel: flD.records || flD.fuelRecords || flD.supplies || [],
-        dailyLogs: dlD.logs || dlD.dailyLogs || dlD.records || [],
+        dailyLogs: dlD.entries || dlD.logs || dlD.dailyLogs || dlD.records || [],
         rapidServices: rsD.services || rsD.rapidServices || rsD.records || [],
         invoices: invD.invoices || invD.records || [],
       });
@@ -2773,7 +2773,7 @@ function Dashboard({
 
   const rapidPeriod = dashboardData.rapidServices.filter((r: any) => inPeriod(r.serviceDate || r.date || r.createdAt));
   const rapidTotalCents = rapidPeriod.reduce((acc: number, r: any) => acc + Number(r.totalValueCents || Math.round(Number(r.value || r.totalValue || 0) * 100) || 0), 0);
-  const dailyPeriod = dashboardData.dailyLogs.filter((r: any) => inPeriod(r.workDate || r.date || r.createdAt));
+  const dailyPeriod = dashboardData.dailyLogs.filter((r: any) => inPeriod(r.entryDate || r.workDate || r.date || r.createdAt));
   const dailyPrev = dashboardData.dailyLogs.filter((r: any) => inPrevPeriod(r.workDate || r.date || r.createdAt));
   const dailyDeltaPct = dailyPrev.length > 0 ? Math.round(((dailyPeriod.length - dailyPrev.length) / dailyPrev.length) * 100) : null;
 

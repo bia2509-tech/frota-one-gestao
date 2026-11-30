@@ -22,7 +22,7 @@ export async function exportMaintenanceOrderXlsx(selected: any, items: any[]) {
   const isFallback = true;
   ws = wb.addWorksheet("Pedido_Manutencao");
   ws.columns = [{ width: 6 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 8 },{ width: 7 },{ width: 8 },{ width: 8 },{ width: 8 },{ width: 9 },{ width: 9 }];
-  try { const lr = await fetch("/assets/sepco1-logo-template.png"); if (lr.ok) { const lid = wb.addImage({ buffer: new Uint8Array(await lr.arrayBuffer()) as any, extension: "png" }); ws.addImage(lid, { tl: { col: 0.1, row: 0.1 }, ext: { width: 110, height: 34 } }); } } catch {}
+  try { const lr = await fetch("/assets/sepco1-logo-template.png"); if (lr.ok) { const lid = wb.addImage({ buffer: new Uint8Array(new Uint8Array(await lr.arrayBuffer()) as any) as any, extension: "png" }); ws.addImage(lid, { tl: { col: 0.1, row: 0.1 }, ext: { width: 110, height: 34 } }); } } catch {}
   ws.pageSetup = { ...ws.pageSetup, paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 1 };
 
   const thin: Partial<ExcelJS.Border> = { style: "thin", color: { argb: "FF000000" } };

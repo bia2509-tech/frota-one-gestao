@@ -3771,7 +3771,7 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
         <div className="flex items-center gap-3 rounded-xl bg-blue-50 px-4 py-2.5 ring-1 ring-blue-100"><div><div className="text-xs font-bold text-slate-600">Total da O.S.</div><div className="text-lg font-black text-[#061E52]">{items.reduce((s: number, r: any) => s + Number(r.totalCents || 0) / 100, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</div></div></div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setMode("list")} className="btn-secondary">Voltar à lista</button>
+          <button type="button" onClick={() => { setSelected(null); setItems([]); setMode("list"); }} className="btn-secondary">Voltar à lista</button>
           {selected.orderKind === "purchase_service" && <>
             <button type="button" disabled={!items.length} onClick={printRequestSheet} className="btn-secondary disabled:opacity-50"><Printer size={16} />Exportar PDF / Ficha</button>
             <button type="button" disabled={!items.length} onClick={async () => { try { await exportMaintenanceOrderXlsx({ ...selected, companyId }, items); if (selected.status !== "closed") { await offlineRequest("/api/maintenance", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, maintenanceOrderId: selected.id, action: "mark_printed" }) }); await loadOrders(selected.id); } } catch (e: any) { setMessage(e?.message || "Erro ao exportar ficha Excel."); } }} className="btn-secondary disabled:opacity-50"><Download size={16} />Exportar Excel (.xlsx)</button>

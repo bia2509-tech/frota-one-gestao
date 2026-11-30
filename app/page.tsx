@@ -2554,11 +2554,11 @@ export default function Home() {
         <main className="mx-auto max-w-[1520px] p-4 md:p-8">
           <button
             onClick={() => setScreen("Backup e sincronização")}
-            className={`mb-4 flex w-full items-center gap-3 rounded-xl border px-4 py-2.5 text-left text-sm font-semibold backdrop-blur-md ${screen === "Visão geral" ? (online ? "border-white/25 bg-slate-950/35 text-white" : "border-red-300/60 bg-red-950/60 text-red-100") : online ? (pendingSync ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-800") : "border-red-200 bg-red-50 text-red-800"}`}
+            className={`mb-3 flex items-center gap-2 text-left text-sm font-bold ${screen === "Visão geral" ? (online ? "w-fit border-0 bg-transparent px-1 py-0.5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]" : "w-fit rounded-lg bg-red-600/90 px-3 py-1 text-white") : `w-full rounded-xl border px-4 py-3 ${online ? (pendingSync ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-800") : "border-red-200 bg-red-50 text-red-800"}`}`}
           >
             {online ? <Wifi size={18} /> : <WifiOff size={18} />}
             {online ? (pendingSync ? `${pendingSync} lançamento(s) aguardando sincronização` : "Online • dados confirmados na base") : `Offline • ${pendingSync} lançamento(s) salvo(s) neste aparelho`}
-            <ChevronRight size={17} className="ml-auto" />
+            {screen !== "Visão geral" && <ChevronRight size={17} className="ml-auto" />}
           </button>
           {screen === "Visão geral" ? (
             <Dashboard companyId={selectedCompanyId} setScreen={setScreen} setModal={setModal} />

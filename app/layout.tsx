@@ -7,10 +7,7 @@ export const metadata: Metadata = {
   other: {
     "codex-preview": "development",
   },
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-  },
+  icons: { icon: "/icone-site.png", shortcut: "/icone-site.png", apple: "/icone-site.png" },
   manifest: "/manifest.webmanifest",
 };
 

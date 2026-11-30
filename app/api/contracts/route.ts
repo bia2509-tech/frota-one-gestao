@@ -107,17 +107,17 @@ export async function PATCH(request: Request) {
       return Response.json({ updated: true });
     }
     if (body.action === "update_equipment") {
-      if (!body.itemId || !body.item?.startsAt || !body.item.endsAt) return Response.json({ error: "Informe o item, a data de entrada e a data final." }, { status: 400 });
+      if (!body.itemId) return Response.json({ error: "Informe o item do contrato." }, { status: 400 });
       const current = await db.select().from(contractEquipmentItems).where(and(eq(contractEquipmentItems.id, body.itemId), eq(contractEquipmentItems.contractId, body.contractId), eq(contractEquipmentItems.companyId, companyId))).limit(1);
       if (!current[0]) return Response.json({ error: "Equipamento do contrato não encontrado." }, { status: 404 });
       const item = body.item;
-      const values = { startsAt: item.startsAt || "", endsAt: item.endsAt || "", billingMode: item.billingMode || "Mensal", monthlyEquipmentCents: Math.round(Number(item.monthlyEquipment || 0) * 100), monthlyOperatorCents: Math.round(Number(item.monthlyOperator || 0) * 100), mobilizationCents: Math.round(Number(item.mobilization || 0) * 100), demobilizationCents: Math.round(Number(item.demobilization || 0) * 100), quantityMilli: Math.round(Number(item.quantity || 1) * 1000), status: item.status || "mobilized" };
+      const values = { startsAt: item.startsAt || "", endsAt: item.endsAt || "", billingMode: item.billingMode || "Mensal", monthlyEquipmentCents: Math.round(Number(item.monthlyEquipment || 0) * 100), monthlyOperatorCents: Math.round(Number(item.monthlyOperator || 0) * 100), mobilizationCents: Math.round(Number(item.mobilization || 0) * 100), demobilizationCents: Math.round(Number(item.demobilization || 0) * 100), quantityMilli: Math.round(Number(item.quantity || 1) * 1000), status: item.startsAt ? (item.status === "pending_mobilization" ? "mobilized" : (item.status || "mobilized")) : "pending_mobilization" };
       await db.update(contractEquipmentItems).set(values).where(and(eq(contractEquipmentItems.id, body.itemId), eq(contractEquipmentItems.companyId, companyId)));
       await recalculateContract(companyId, body.contractId);
       await log(`Equipamento do contrato editado (${body.itemId}) | antes=${JSON.stringify(current[0])} | depois=${JSON.stringify(values)}`);
       return Response.json({ updated: true });
     }
-    if (body.action !== "add_equipment" || !body.item?.equipmentId || !body.item.startsAt || !body.item.endsAt) return Response.json({ error: "Informe contrato, equipamento, data de entrada e data final." }, { status: 400 });
+    if (body.action !== "add_equipment" || !body.item?.equipmentId) return Response.json({ error: "Informe o contrato e o equipamento." }, { status: 400 });
     const [[contract], [asset], [duplicate]] = await Promise.all([
       db.select({ id: contracts.id }).from(contracts).where(and(eq(contracts.id, body.contractId), eq(contracts.companyId, companyId))).limit(1),
       db.select({ id: equipment.id }).from(equipment).where(and(eq(equipment.id, body.item.equipmentId), eq(equipment.companyId, companyId))).limit(1),
@@ -126,7 +126,7 @@ export async function PATCH(request: Request) {
     if (!contract || !asset) return Response.json({ error: "Contrato ou equipamento não pertence à empresa." }, { status: 404 });
     if (duplicate) return Response.json({ error: "Este equipamento já está vinculado ao contrato." }, { status: 409 });
     const item = body.item;
-    await db.insert(contractEquipmentItems).values({ id: crypto.randomUUID(), companyId, contractId: contract.id, equipmentId: asset.id, startsAt: item.startsAt || "", endsAt: item.endsAt || "", billingMode: item.billingMode || "Mensal", monthlyEquipmentCents: Math.round(Number(item.monthlyEquipment || 0) * 100), monthlyOperatorCents: Math.round(Number(item.monthlyOperator || 0) * 100), mobilizationCents: Math.round(Number(item.mobilization || 0) * 100), demobilizationCents: Math.round(Number(item.demobilization || 0) * 100), quantityMilli: Math.round(Number(item.quantity || 1) * 1000), status: item.status || "mobilized" });
+    await db.insert(contractEquipmentItems).values({ id: crypto.randomUUID(), companyId, contractId: contract.id, equipmentId: asset.id, startsAt: item.startsAt || "", endsAt: item.endsAt || "", billingMode: item.billingMode || "Mensal", monthlyEquipmentCents: Math.round(Number(item.monthlyEquipment || 0) * 100), monthlyOperatorCents: Math.round(Number(item.monthlyOperator || 0) * 100), mobilizationCents: Math.round(Number(item.mobilization || 0) * 100), demobilizationCents: Math.round(Number(item.demobilization || 0) * 100), quantityMilli: Math.round(Number(item.quantity || 1) * 1000), status: item.startsAt ? (item.status === "pending_mobilization" ? "mobilized" : (item.status || "mobilized")) : "pending_mobilization" });
     await recalculateContract(companyId, contract.id);
     await log(`Equipamento adicionado ao contrato (${asset.id})`);
     return Response.json({ added: true });
@@ -209,10 +209,10 @@ export async function POST(request: Request) {
       monthlyAmountCents: Math.max(0, Math.round(body.monthlyAmountCents || 0)),
       status: "active",
     };
-    const itemRows = body.items.map((item) => ({ id: crypto.randomUUID(), companyId, contractId, equipmentId: item.equipmentId!, startsAt: item.startsAt || "", endsAt: item.endsAt || "", billingMode: item.billingMode || "Mensal", monthlyEquipmentCents: Math.round(Number(item.monthlyEquipment || 0) * 100), monthlyOperatorCents: Math.round(Number(item.monthlyOperator || 0) * 100), mobilizationCents: Math.round(Number(item.mobilization || 0) * 100), demobilizationCents: Math.round(Number(item.demobilization || 0) * 100), quantityMilli: Math.round(Number(item.quantity || 1) * 1000), status: item.status || "mobilized" }));
-    row.totalCents = itemRows.reduce((sum, item) => sum + calculateEquipmentCommitmentCents(item), 0);
-    row.monthlyRentCents = itemRows.reduce((sum, item) => sum + item.monthlyEquipmentCents, 0);
-    row.monthlyLaborCents = itemRows.reduce((sum, item) => sum + item.monthlyOperatorCents, 0);
+    const itemRows = body.items.map((item) => ({ id: crypto.randomUUID(), companyId, contractId, equipmentId: item.equipmentId!, startsAt: item.startsAt || "", endsAt: item.endsAt || "", billingMode: item.billingMode || "Mensal", monthlyEquipmentCents: Math.round(Number(item.monthlyEquipment || 0) * 100), monthlyOperatorCents: Math.round(Number(item.monthlyOperator || 0) * 100), mobilizationCents: Math.round(Number(item.mobilization || 0) * 100), demobilizationCents: Math.round(Number(item.demobilization || 0) * 100), quantityMilli: Math.round(Number(item.quantity || 1) * 1000), status: item.startsAt ? (item.status === "pending_mobilization" ? "mobilized" : (item.status || "mobilized")) : "pending_mobilization" }));
+    row.totalCents = itemRows.reduce((sum, item) => sum + (item.status === "pending_mobilization" || !item.startsAt ? 0 : calculateEquipmentCommitmentCents(item)), 0);
+    row.monthlyRentCents = itemRows.reduce((sum, item) => sum + (item.status === "pending_mobilization" || !item.startsAt ? 0 : item.monthlyEquipmentCents), 0);
+    row.monthlyLaborCents = itemRows.reduce((sum, item) => sum + (item.status === "pending_mobilization" || !item.startsAt ? 0 : item.monthlyOperatorCents), 0);
     row.monthlyAmountCents = row.monthlyRentCents + row.monthlyLaborCents;
     await getDb().batch([getDb().insert(contracts).values(row), ...itemRows.map((item) => getDb().insert(contractEquipmentItems).values(item))]);
     return Response.json({ contract: row }, { status: 201 });

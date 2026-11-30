@@ -2248,7 +2248,7 @@ function applyLanguage(root: HTMLElement, language: Language) {
     });
     originalAttributes.set(element, saved);
   });
-  document.documentElement.lang = language === "zh" ? "zh-CN" : "pt-BR";
+  document.documentElement.lang = language === "zh" ? "zh-CN" : "pt-BR"; document.documentElement.setAttribute("translate", language === "pt" ? "no" : "yes");
 }
 const nav = [
   {
@@ -2351,7 +2351,7 @@ export default function Home() {
     [pendingSync, setPendingSync] = useState(0),
     [notificationCount, setNotificationCount] = useState(0);
   useEffect(() => {
-    const saved = localStorage.getItem("frota-language") as Language | null;
+    localStorage.setItem("frota-language", "pt"); const saved = "pt" as Language;
     if (saved) setLanguage(saved);
     fetch("/api/auth/session").then(async (response) => { if (response.ok) return; window.location.replace("/login"); }).catch(() => undefined);
     fetch("/api/companies").then((r) => r.json()).then((data) => { const rows = data.companies || []; setCompanyOptions(rows); if (rows[0]) setCompany(rows[0].tradeName); if (data.currentUser) { const labels: Record<string, string> = { super_admin: "Administrador geral", company_admin: "Administrador", manager: "Gestor",

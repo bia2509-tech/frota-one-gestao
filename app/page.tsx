@@ -6683,7 +6683,7 @@ function PermissionsPage() {
       </div>
       <div className="flex items-center justify-between border-t border-slate-200 p-4">
         <span className="text-sm text-emerald-700">
-          {saved ? "Permissões carregadas/salvas no sistema." : "Alterações ainda não salvas."}
+          {userMessage || (saved ? "Permissões carregadas/salvas no sistema." : "Alterações ainda não salvas.")}
         </span>
         <div className="flex flex-wrap gap-2"><button onClick={savePermissions} disabled={!user || permissionsBusy || profile === "Administrador geral"} className="btn-primary">
           <ShieldCheck size={17} />{permissionsBusy ? "Salvando..." : "Aprovar módulos e salvar"}

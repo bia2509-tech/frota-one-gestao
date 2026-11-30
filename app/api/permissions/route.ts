@@ -77,25 +77,25 @@ export async function PUT(request: Request) {
           eq(userModulePermissions.companyUserId, target.id),
         ),
       );
-    if (permissions.length)
-      await db
-        .insert(userModulePermissions)
-        .values(
-          permissions.map((p) => ({
-            id: crypto.randomUUID(),
-            companyId,
-            companyUserId: target.id,
-            module: p.module,
-            canView: !!p.canView,
-            canCreate: !!p.canCreate,
-            canUpdate: !!p.canUpdate,
-            canDelete: !!p.canDelete,
-            canApprove: !!p.canApprove,
-            canCancel: !!p.canCancel,
-            canReopen: !!p.canReopen,
-            canReport: !!p.canReport,
-          })),
-        );
+    for (let i = 0; i < permissions.length; i += 4) {
+      const chunk = permissions.slice(i, i + 4);
+      await db.insert(userModulePermissions).values(
+        chunk.map((p: any) => ({
+          id: crypto.randomUUID(),
+          companyId,
+          companyUserId: target.id,
+          module: p.module,
+          canView: !!p.canView,
+          canCreate: !!p.canCreate,
+          canUpdate: !!p.canUpdate,
+          canDelete: !!p.canDelete,
+          canApprove: !!p.canApprove,
+          canCancel: !!p.canCancel,
+          canReopen: !!p.canReopen,
+          canReport: !!p.canReport,
+        }))
+      );
+    }
     return Response.json({ saved: true });
   } catch (error) {
     return apiError(error);

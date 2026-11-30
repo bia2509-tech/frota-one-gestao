@@ -19,17 +19,10 @@ async function resolveEquipmentType(selected: any): Promise<string> {
 export async function exportMaintenanceOrderXlsx(selected: any, items: any[]) {
   let wb = new ExcelJS.Workbook();
   let ws: ExcelJS.Worksheet | undefined;
-  try {
-    const resp = await fetch("/templates/pedido-manutencao.xlsx", { cache: "no-store" });
-    if (resp.ok) {
-      const loaded = new ExcelJS.Workbook();
-      await loaded.xlsx.load(await resp.arrayBuffer());
-      const first = loaded.worksheets || loaded.getWorksheet(1);
-      if (first) { wb = loaded; ws = first; }
-    }
-  } catch {}
-  const isFallback = !ws;
-  if (!ws) ws = wb.addWorksheet("Pedido_Manutencao");
+  const isFallback = true;
+  ws = wb.addWorksheet("Pedido_Manutencao");
+  ws.columns = [{ width: 6 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 10 },{ width: 8 },{ width: 7 },{ width: 8 },{ width: 8 },{ width: 8 },{ width: 9 },{ width: 9 }];
+  try { const lr = await fetch("/assets/sepco1-logo-template.png"); if (lr.ok) { const lid = wb.addImage({ buffer: await lr.arrayBuffer(), extension: "png" }); ws.addImage(lid, { tl: { col: 0.1, row: 0.1 }, ext: { width: 110, height: 34 } }); } } catch {}
   ws.pageSetup = { ...ws.pageSetup, paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 1 };
 
   const thin: Partial<ExcelJS.Border> = { style: "thin", color: { argb: "FF000000" } };

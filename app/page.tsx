@@ -6501,6 +6501,7 @@ function PermissionsPage() {
   const [userMessage, setUserMessage] = useState("");
   const [userBusy, setUserBusy] = useState(false);
   const [invitationLink, setInvitationLink] = useState("");
+  const [copiedInvite, setCopiedInvite] = useState(false);
   const [invitationBusy, setInvitationBusy] = useState(false);
   const roleLabel: Record<string, string> = { super_admin: "Administrador geral", company_admin: "Administrador", manager: "Gestor", operator: "Operador", viewer: "Consulta" };
   async function loadUsers(id = companyId) {
@@ -6689,7 +6690,7 @@ function PermissionsPage() {
           <ShieldCheck size={17} />{permissionsBusy ? "Salvando..." : "Aprovar módulos e salvar"}
         </button><button onClick={generateInvitation} disabled={!user || invitationBusy || permissionsBusy || profile === "Administrador geral"} className="btn-secondary">{invitationBusy ? "Gerando convite..." : "Gerar convite para criar senha"}</button></div>
       </div>
-      {invitationLink && <div className="border-t border-emerald-200 bg-emerald-50 p-4"><label className="block text-sm font-bold text-emerald-900">Link de primeiro acesso (válido por 48 horas)<input readOnly className="input mt-2 bg-white" value={invitationLink} onFocus={(event) => event.currentTarget.select()} /></label><button className="mt-2 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-bold text-emerald-800" onClick={() => navigator.clipboard.writeText(invitationLink).then(() => setUserMessage("Link copiado. Envie-o somente ao funcionário autorizado."))}>Copiar link do convite</button></div>}
+      {invitationLink && <div className="border-t border-emerald-200 bg-emerald-50 p-4"><label className="block text-sm font-bold text-emerald-900">Link de primeiro acesso (válido por 48 horas)<input readOnly className="input mt-2 bg-white" value={invitationLink} onFocus={(event) => event.currentTarget.select()} /></label><button className="mt-2 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-bold text-emerald-800" onClick={async () => { try { await navigator.clipboard.writeText(invitationLink); } catch { const el = document.createElement("textarea"); el.value = invitationLink; document.body.appendChild(el); el.select(); document.execCommand("copy"); el.remove(); } setCopiedInvite(true); setTimeout(() => setCopiedInvite(false), 3000); }}>{copiedInvite ? "✓ Link copiado!" : "Copiar link do convite"}</button><a href={"https://wa.me" + encodeURIComponent("Olá! Segue seu link de primeiro acesso ao Frota One Gestão (válido por 48h): " + invitationLink)} target="_blank" rel="noopener noreferrer" className="ml-2 mt-2 inline-flex items-center rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-700">Enviar no WhatsApp</a></div>}
     </section>
     <section className="grid gap-3 md:grid-cols-3">
       <div className="panel p-4"><div className="text-sm font-bold">Cadastros / 登记</div><p className="mt-1 text-sm text-slate-500">Usuários, empresas, fornecedores, obras, centros de custo, equipamentos, marcas e modelos.</p></div>

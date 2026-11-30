@@ -2496,8 +2496,8 @@ export default function Home() {
           <button onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined); window.location.assign("/login"); }} className="mt-2 w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-blue-100 hover:bg-white/10">Sair da conta</button>
         </div>
       </aside>
-      <div className="lg:pl-[260px]">
-        <header className="sticky top-0 z-30 flex h-[76px] items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur md:px-8">
+      <div className="lg:pl-[260px]" style={screen === "Visão geral" ? { backgroundImage: "url('/banner-frota-sepco1.png')", backgroundSize: "100% 540px", backgroundRepeat: "no-repeat", backgroundPosition: "top center" } : undefined}>
+        <header className={`sticky top-0 z-30 flex h-[76px] items-center px-4 backdrop-blur-md md:px-8 ${screen === "Visão geral" ? "border-b border-white/15 bg-slate-950/20" : "border-b border-slate-200 bg-white/95"}`}>
           <button
             onClick={() => setMobile(true)}
             className="mr-3 rounded-lg p-2 hover:bg-slate-100 lg:hidden"
@@ -2554,7 +2554,7 @@ export default function Home() {
         <main className="mx-auto max-w-[1520px] p-4 md:p-8">
           <button
             onClick={() => setScreen("Backup e sincronização")}
-            className={`mb-4 flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold ${online ? (pendingSync ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-800") : "border-red-200 bg-red-50 text-red-800"}`}
+            className={`mb-4 flex w-full items-center gap-3 rounded-xl border px-4 py-2.5 text-left text-sm font-semibold backdrop-blur-md ${screen === "Visão geral" ? (online ? "border-white/25 bg-slate-950/35 text-white" : "border-red-300/60 bg-red-950/60 text-red-100") : online ? (pendingSync ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-800") : "border-red-200 bg-red-50 text-red-800"}`}
           >
             {online ? <Wifi size={18} /> : <WifiOff size={18} />}
             {online ? (pendingSync ? `${pendingSync} lançamento(s) aguardando sincronização` : "Online • dados confirmados na base") : `Offline • ${pendingSync} lançamento(s) salvo(s) neste aparelho`}
@@ -2781,7 +2781,7 @@ function Dashboard({
   return (
     <div id="exec-dashboard-print" className="space-y-4">
       <style>{`@media print { body * { visibility: hidden !important; } #exec-dashboard-print, #exec-dashboard-print * { visibility: visible !important; } #exec-dashboard-print { position: fixed !important; inset: 0 !important; width: 100% !important; background: #F5F7FA !important; padding: 12px !important; z-index: 99999 !important; } .no-print-exec { display: none !important; } }`}</style>
-      <div className="-mx-4 -mt-4 overflow-hidden px-4 pb-6 pt-5 text-white md:-mx-8 md:-mt-8 md:px-8" style={{ backgroundImage: "linear-gradient(180deg, rgba(11,45,107,0.72) 0%, rgba(11,45,107,0.88) 55%, #F5F7FA 100%), url('/banner-frota-sepco1.png')", backgroundSize: "cover", backgroundPosition: "center" }}>
+      <div className="-mx-4 -mt-4 overflow-hidden px-4 pb-6 pt-5 text-white md:-mx-8 md:-mt-8 md:px-8" style={{ background: "transparent" }}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-100">SEPCO1 · Frota One Gestão</div>

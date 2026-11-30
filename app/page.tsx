@@ -2840,9 +2840,9 @@ function Dashboard({
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><FileText size={17} className="text-[#006EFD]" /><div><h4 className="text-sm font-extrabold text-[#0B2D6B]">Contratos</h4><p className="text-[10px] text-slate-400">Visão geral e vigências</p></div></div>
           <div className="mt-2.5 space-y-1.5 text-xs">
-            <div className="flex justify-between"><span className="text-slate-600">ç Ativos</span><span className="font-extrabold text-emerald-600">{activeContracts.length}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">ç Vencem em até 30 dias</span><span className="font-extrabold text-amber-600">{expiringContracts.length}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">ç Vencidos</span><span className="font-extrabold text-[#E30613]">{expiredContracts.length}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">Ativos</span><span className="font-extrabold text-emerald-600">{activeContracts.length}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">Vencem em até 30 dias</span><span className="font-extrabold text-amber-600">{expiringContracts.length}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">Vencidos</span><span className="font-extrabold text-[#E30613]">{expiredContracts.length}</span></div>
             <div className="flex justify-between border-t border-slate-100 pt-1.5"><span className="text-slate-600">Saldo contratual</span><span className="font-extrabold text-slate-900">{fmtBrl(contractBalanceCents)}</span></div>
           </div>
         </div>
@@ -2853,10 +2853,10 @@ function Dashboard({
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><Settings size={17} className="text-[#006EFD]" /><div><h4 className="text-sm font-extrabold text-[#0B2D6B]">Manutenção</h4><p className="text-[10px] text-slate-400">Preventiva e corretiva</p></div></div>
           <div className="mt-2.5 space-y-1.5 text-xs">
-            <div className="flex justify-between"><span className="text-slate-600">ç Preventiva</span><span className="font-extrabold text-emerald-600">{preventiveOrders.length}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">ç Corretiva</span><span className="font-extrabold text-[#006EFD]">{correctiveOrders.length}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">ç MTTR (tempo médio)</span><span className="font-extrabold text-slate-900">{mttrDays} dias</span></div>
-            <div className="flex justify-between border-t border-slate-100 pt-1.5"><span className="text-slate-600">ç Equip. em atraso</span><span className="font-extrabold text-[#E30613]">{overdueOrders.length}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">Preventiva</span><span className="font-extrabold text-emerald-600">{preventiveOrders.length}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">Corretiva</span><span className="font-extrabold text-[#006EFD]">{correctiveOrders.length}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">MTTR (tempo médio)</span><span className="font-extrabold text-slate-900">{mttrDays} dias</span></div>
+            <div className="flex justify-between border-t border-slate-100 pt-1.5"><span className="text-slate-600">Equip. em atraso</span><span className="font-extrabold text-[#E30613]">{overdueOrders.length}</span></div>
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -5291,6 +5291,7 @@ function QuickServicesPage() {
 <FuelField label="Motorista"><input list="quick-service-professionals" className="input mt-1" value={form.driverName} onChange={(e) => setForm({...form,driverName:e.target.value})} placeholder="Selecione um condutor"/></FuelField>
 <FuelField label="Quantidade"><input type="number" min="0.001" step="0.001" className="input mt-1" value={form.quantity} onChange={(e) => setForm({...form,quantity:Number(e.target.value)})}/></FuelField>
 <FuelField label="Valor unitário"><input type="number" min="0" step="0.01" className="input mt-1" value={form.unitPrice} onChange={(e) => setForm({...form,unitPrice:Number(e.target.value)})}/></FuelField>
+          <FuelField label="Valor total"><input type="text" readOnly className="input mt-1 bg-slate-100 font-bold text-slate-900" value={((Number(form.quantity || 0) * Number(form.unitPrice || 0))).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}/></FuelField>
 <FuelField label="KM"><input type="number" className="input mt-1" value={form.kilometer} onChange={(e) => setForm({...form,kilometer:e.target.value})}/></FuelField>
 <FuelField label="Horímetro"><input type="number" className="input mt-1" value={form.hourmeter} onChange={(e) => setForm({...form,hourmeter:e.target.value})}/></FuelField>
 <FuelField label="Centro de custo"><input list="quick-service-costs" className="input mt-1" value={form.costCenter} onChange={(e) => setForm({...form,costCenter:e.target.value})} placeholder="Selecione um cadastro"/></FuelField>

@@ -2354,7 +2354,10 @@ export default function Home() {
     const saved = localStorage.getItem("frota-language") as Language | null;
     if (saved) setLanguage(saved);
     fetch("/api/auth/session").then(async (response) => { if (response.ok) return; window.location.replace("/login"); }).catch(() => undefined);
-    fetch("/api/companies").then((r) => r.json()).then((data) => { const rows = data.companies || []; setCompanyOptions(rows); if (rows[0]) setCompany(rows[0].tradeName); if (data.currentUser) { const labels: Record<string, string> = { super_admin: "Administrador geral", company_admin: "Administrador", manager: "Gestor", operator: "Operador", viewer: "Consulta" }; setCurrentUser({ name: data.currentUser.name || "Usuário", email: data.currentUser.email || "", role: labels[data.currentUser.role] || "Consulta" }); } }).catch(() => undefined);
+    fetch("/api/companies").then((r) => r.json()).then((data) => { const rows = data.companies || []; setCompanyOptions(rows); if (rows[0]) setCompany(rows[0].tradeName); if (data.currentUser) { const labels: Record<string, string> = { super_admin: "Administrador geral", company_admin: "Administrador", manager: "Gestor",
+    supervisor: "Supervisor",
+    encarregado: "Encarregado",
+    assistente: "Assistente", operator: "Operador", viewer: "Consulta" }; setCurrentUser({ name: data.currentUser.name || "Usuário", email: data.currentUser.email || "", role: labels[data.currentUser.role] || "Consulta" }); } }).catch(() => undefined);
   }, []);
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -6602,7 +6605,10 @@ function PermissionsPage() {
       {showUserForm && <form onSubmit={createUser} className="mt-5 grid gap-3 border-t border-slate-100 pt-5 md:grid-cols-3">
         <label className="text-sm font-semibold">Nome completo<input required className="input mt-1" value={userForm.name} onChange={(e) => setUserForm({ ...userForm, name: e.target.value })} placeholder="Nome do usuário" /></label>
         <label className="text-sm font-semibold">E-mail<input required type="email" className="input mt-1" value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} placeholder="usuario@empresa.com" /></label>
-        <label className="text-sm font-semibold">Perfil do usuário<select className="input mt-1" value={userForm.role} onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}><option value="company_admin">Administrador</option><option value="manager">Gestor</option><option value="operator">Operador</option><option value="viewer">Consulta</option><option value="super_admin">Administrador geral</option></select></label>
+        <label className="text-sm font-semibold">Perfil do usuário<select className="input mt-1" value={userForm.role} onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}><option value="company_admin">Administrador</option><option value="manager">Gestor</option>
+            <option value="supervisor">Supervisor</option>
+            <option value="encarregado">Encarregado</option>
+            <option value="assistente">Assistente</option><option value="operator">Operador</option><option value="viewer">Consulta</option><option value="super_admin">Administrador geral</option></select></label>
         <div className="md:col-span-3 flex justify-end"><button disabled={userBusy || !companyId} className="btn-primary"><ShieldCheck size={17} />{userBusy ? "Salvando..." : "Cadastrar usuário"}</button></div>
       </form>}
       <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">Cadastre o funcionário, selecione os módulos que ele poderá acessar e salve a aprovação. Depois gere o convite e envie o link ao funcionário para que ele crie a própria senha.</div>
@@ -6630,6 +6636,9 @@ function PermissionsPage() {
           <option value="">Perfil do usuário</option>
           <option value="company_admin">Administrador</option>
           <option value="manager">Gestor</option>
+            <option value="supervisor">Supervisor</option>
+            <option value="encarregado">Encarregado</option>
+            <option value="assistente">Assistente</option>
           <option value="operator">Operador</option>
           <option value="viewer">Consulta</option>
           {users.find((item) => item.id === user)?.role === "super_admin" && <option value="super_admin">Administrador geral</option>}
@@ -6660,9 +6669,9 @@ function PermissionsPage() {
                     <input
                       aria-label={`${["Visualizar", "Incluir", "Alterar", "Excluir", "Aprovar", "Cancelar", "Reabrir", "Relatórios"][i]} ${m}`}
                       type="checkbox"
-                      checked={profile === "Administrador" || profile === "Administrador geral" ? true : checked}
+                      checked={profile === "Administrador geral" ? true : checked}
                       onChange={() => toggle(m, i)}
-                      disabled={!user || permissionsBusy || profile === "Administrador" || profile === "Administrador geral"}
+                      disabled={!user || permissionsBusy || profile === "Administrador geral"}
                       className="h-5 w-5 accent-blue-700"
                     />
                   </td>
@@ -6676,7 +6685,7 @@ function PermissionsPage() {
         <span className="text-sm text-emerald-700">
           {saved ? "Permissões carregadas/salvas no sistema." : "Alterações ainda não salvas."}
         </span>
-        <div className="flex flex-wrap gap-2"><button onClick={savePermissions} disabled={!user || permissionsBusy || profile === "Administrador" || profile === "Administrador geral"} className="btn-primary">
+        <div className="flex flex-wrap gap-2"><button onClick={savePermissions} disabled={!user || permissionsBusy || profile === "Administrador geral"} className="btn-primary">
           <ShieldCheck size={17} />{permissionsBusy ? "Salvando..." : "Aprovar módulos e salvar"}
         </button><button onClick={generateInvitation} disabled={!user || invitationBusy || permissionsBusy || profile === "Administrador geral"} className="btn-secondary">{invitationBusy ? "Gerando convite..." : "Gerar convite para criar senha"}</button></div>
       </div>

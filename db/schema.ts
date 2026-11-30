@@ -33,7 +33,7 @@ export const companyUsers = sqliteTable(
     inviteTokenHash: text("invite_token_hash"),
     inviteExpiresAt: text("invite_expires_at"),
     role: text("role", {
-      enum: ["super_admin", "company_admin", "manager", "operator", "viewer"],
+      enum: ["super_admin", "company_admin", "manager", "supervisor", "encarregado", "assistente", "operator", "viewer"],
     }).notNull(),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
   },

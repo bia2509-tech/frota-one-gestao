@@ -3,7 +3,7 @@ import { getDb } from "@/db";
 import { auditLog, companyUsers } from "@/db/schema";
 import { apiError, requireCompanyAccess } from "@/lib/tenant";
 
-const roles = ["super_admin", "company_admin", "manager", "operator", "viewer"] as const;
+const roles = ["super_admin", "company_admin", "manager", "supervisor", "encarregado", "assistente", "operator", "viewer"] as const;
 type Role = (typeof roles)[number];
 
 async function requireAdmin(companyId: string) {

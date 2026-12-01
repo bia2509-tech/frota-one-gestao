@@ -6591,7 +6591,7 @@ function PermissionsPage() {
   const [invitationLink, setInvitationLink] = useState("");
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [invitationBusy, setInvitationBusy] = useState(false);
-  const roleLabel: Record<string, string> = { super_admin: "Administrador geral", company_admin: "Administrador", manager: "Gestor", operator: "Operador", viewer: "Consulta" };
+  const roleLabel: Record<string, string> = { super_admin: "Administrador geral", company_admin: "Administrador", manager: "Gestor", supervisor: "Supervisor", encarregado: "Encarregado", assistente: "Assistente", operator: "Operador", viewer: "Consulta" };
   async function loadUsers(id = companyId) {
     if (!id) return;
     const response = await fetch(`/api/users?companyId=${encodeURIComponent(id)}`);
@@ -6656,7 +6656,7 @@ function PermissionsPage() {
     if (!companyId || !user) { setUserMessage("Selecione um usuário antes de salvar as permissões."); return; }
     setPermissionsBusy(true);
     const permissionsByModule = new Map<string, boolean[]>();
-    modules.forEach((module, index) => permissionsByModule.set(permissionModuleKeys[index], rules[module]));
+    modules.forEach((module, index) => permissionsByModule.set(permissionModuleKeys[index], rules[module] || [false, false, false, false, false, false, false, false]));
     const response = await fetch("/api/permissions", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, companyUserId: user, permissions: [...permissionsByModule].map(([module, values]) => ({ module, canView: !!values?.[0], canCreate: !!values?.[1], canUpdate: !!values?.[2], canDelete: !!values?.[3], canApprove: !!values?.[4], canCancel: !!values?.[5], canReopen: !!values?.[6], canReport: !!values?.[7] })) }) });
     const data = await response.json().catch(() => ({})); setPermissionsBusy(false); setSaved(response.ok);
     setUserMessage(response.ok ? "Módulos autorizados salvos no sistema." : data.error || "Não foi possível salvar as permissões.");
@@ -6753,7 +6753,7 @@ function PermissionsPage() {
             {modules.map((m) => (
               <tr key={m}>
                 <td className="font-semibold">{m}</td>
-                {rules[m].map((checked, i) => (
+                {(rules[m] || [false, false, false, false, false, false, false, false]).map((checked, i) => (
                   <td key={i} className="text-center">
                     <input
                       aria-label={`${["Visualizar", "Incluir", "Alterar", "Excluir", "Aprovar", "Cancelar", "Reabrir", "Relatórios"][i]} ${m}`}

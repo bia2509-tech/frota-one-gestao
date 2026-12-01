@@ -232,7 +232,7 @@ export default function FuelManagementPage() {
       if (headerIndex < 0) throw new Error("Cabeçalho padrão não encontrado. Baixe e use o modelo do sistema.");
       const headers = matrix[headerIndex].map((v) => String(v).trim().toLocaleLowerCase("pt-BR"));
       const pick = (row: any[], aliases: string[]) => { const i = headers.findIndex((h) => aliases.some((name) => h === name.toLocaleLowerCase("pt-BR"))); return i < 0 ? "" : row[i]; };
-      const toDate = (value: any) => value instanceof Date ? value.toISOString().slice(0, 10) : String(value).includes("/") ? String(value).split("/").reverse().join("-") : String(value).slice(0, 10);
+      const toDate = (value: any) => typeof value === "number" ? new Date(Math.round((value - 25569) * 86400 * 1000)).toISOString().slice(0, 10) : value instanceof Date ? value.toISOString().slice(0, 10) : String(value).includes("/") ? String(value).split("/").reverse().join("-") : String(value).slice(0, 10);
       const rows = matrix.slice(headerIndex + 1).filter((r) => r.some(Boolean)).map((row, i) => ({
         entryDate: toDate(pick(row, ["Data"])), entryTime: String(pick(row, ["Hora"])),
         requisitionCoupon: String(pick(row, ["Requisição", "Requisicao", "Cupom", "Requisição / Cupom"])),
@@ -252,10 +252,10 @@ export default function FuelManagementPage() {
         observation: String(pick(row, ["Observação", "Observacao"])),
         rowNumber: i + headerIndex + 2,
       }));
-      const res = await offlineRequest("/api/fuel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, source: "spreadsheet", strict: true, fileName: file.name, entries: rows }) });
+      const res = await offlineRequest("/api/fuel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, source: "spreadsheet", strict: false, fileName: file.name, entries: rows }) });
       const data = await res.json();
       if (!res.ok) { const errors = data.errors || [{ row: 0, error: data.error || "Importação rejeitada." }]; const duplicates = errors.filter((x: any) => /duplicad|repetid/i.test(x.error)).length; setImportReport({ imported: 0, rejected: rows.length, duplicates, errors }); setError(true); setMessage("A planilha não foi gravada. Revise as linhas rejeitadas."); }
-      else { setImportReport({ imported: data.imported, rejected: 0, duplicates: 0, errors: [] }); setMessage(`${data.imported} abastecimento(s) importado(s).`); load(); }
+      else { const errs = data.errors || []; const dups = Number(data.duplicates || 0); const rej = Number(data.rejected || errs.length); setImportReport({ imported: Number(data.imported || 0), rejected: rej, duplicates: dups, errors: errs }); setError(rej > 0); setMessage(`${data.imported} importado(s)${rej ? ` · ${rej} com erro/duplicado (veja abaixo)` : "."}`); load(); }
     } catch (e) { setError(true); setMessage(e instanceof Error ? e.message : "Planilha inválida."); }
     setBusy(false);
   }

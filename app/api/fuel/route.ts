@@ -248,7 +248,7 @@ export async function POST(request: Request) {
         prepared.push({ entry, creditNoteId, creditAmountCents, stockReceipt });
       } catch (error) { errors.push({ row: index + 2, error: error instanceof Error ? error.message : "Linha inválida." }); }
     }
-    if (errors.length) return Response.json({ error: inputs.length === 1 ? errors[0].error : "Importação não realizada. Corrija as linhas indicadas.", errors, imported: 0, rejected: errors.length, duplicates: errors.filter((row) => /duplicad|repetid/i.test(row.error)).length }, { status: 400 });
+    const dupCount = errors.filter((row) => /duplicad|repetid|já foi lançada/i.test(row.error)).length; if (errors.length && !prepared.length) return Response.json({ error: inputs.length === 1 ? errors[0].error : "Nenhuma linha pôde ser importada. Revise os erros abaixo.", errors, imported: 0, rejected: errors.length, duplicates: dupCount }, { status: 400 });
     const statements = prepared.flatMap(({ entry, creditNoteId, creditAmountCents, stockReceipt }) => [
       db.insert(fuelEntries).values(entry),
       ...(stockReceipt && entry.fuelConvoyId ? [db.insert(fuelStockMovements).values({ id: crypto.randomUUID(), companyId, convoyId: entry.fuelConvoyId, movementType: "receipt", movementDate: entry.entryDate, quantityMilli: entry.litersMilli, deltaMilli: entry.litersMilli, unitPriceMilli: entry.unitPriceMilli, totalCents: entry.totalCents, supplierId: entry.supplierId || null, invoiceId: entry.invoiceId || null, invoiceItemId: null, fuelEntryId: entry.id, destinationEquipmentId: null, maintenanceLocation: entry.maintenanceLocation || null, costCenter: entry.costCenter || null, referenceKey: `fuel-entry:${entry.id}`, observation: null, createdBy: access.user.userId, createdAt: entry.createdAt })] : []),
@@ -260,7 +260,7 @@ export async function POST(request: Request) {
     for (const col of ["requisition_photo_object_key", "coupon_photo_object_key"]) { try { await db.run(sql.raw(`ALTER TABLE fuel_entries ADD COLUMN ${col} TEXT`)); } catch {} }
     try { await db.batch(statements as [any, ...any[]]); }
     catch (error) { return Response.json({ error: error instanceof Error && /credito/i.test(error.message) ? "Saldo do crédito alterado. Atualize a tela e tente novamente." : (`Não foi possível gravar o abastecimento (${error instanceof Error ? error.message : String(error)}).`), imported: 0 }, { status: 409 }); }
-    return Response.json({ imported: prepared.length, rejected: 0, duplicates: 0, entries: prepared.map((row) => row.entry) }, { status: 201 });
+    return Response.json({ imported: prepared.length, rejected: errors.length, duplicates: dupCount, errors, entries: prepared.map((row) => row.entry) }, { status: 201 });
   } catch (error) { return apiError(error); }
 }
 

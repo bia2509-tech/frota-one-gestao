@@ -20,7 +20,7 @@ type FuelInput = {
 
 function normalizedPlate(value = "") { return value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase(); }
 function normalizedCostCenter(value?: string | null) { return value?.trim().replace(/\s*-\s*/g, " - ").replace(/\s+/g, " ") || null; }
-function isConvoy(row: { equipmentType?: string | null; description?: string | null }) { return /COMBOIO/i.test(`${row.equipmentType || ""} ${row.description || ""}`); }
+function isConvoy(row: { fleetNumber?: string | null; equipmentType?: string | null; description?: string | null }) { return /COMBOIO|\bCOMB[-\s]?\d/i.test(`${row.fleetNumber || ""} ${row.equipmentType || ""} ${row.description || ""}`); }
 
 async function resolveEquipment(companyId: string, row: FuelInput) {
   const equipmentId = row.equipmentId?.trim();
@@ -200,7 +200,7 @@ export async function POST(request: Request) {
 
         let convoyId: string | null = null;
         let stockReceipt = false;
-        if (matched && isConvoy(matched)) {
+        if (matched && (Boolean((input as any).isConvoyCredit) || isConvoy(matched))) {
           const convoy = await ensureConvoy(companyId, matched, access.user.userId, location, normalizedCostCenter(input.costCenter), supplier?.id || null);
           convoyId = convoy.id; stockReceipt = true;
           if (!(convoy.capacityMilli > 0)) throw new Error(`Configure a capacidade do comboio ${convoy.convoyNumber} antes de registrar entradas de estoque.`);

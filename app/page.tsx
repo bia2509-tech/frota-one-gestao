@@ -3128,6 +3128,7 @@ type FuelForm = {
   total: number;
   kilometer: number | null;
   hourmeter: number | null;
+  isConvoyCredit?: boolean;
 };
 
 const emptyFuel = (): FuelForm => ({
@@ -3196,7 +3197,7 @@ function FuelPage() {
     const normalized = value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
     const found = equipmentOptions.find((row) => field === "fleetNumber" ? row.fleetNumber === value : (row.plate || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase() === normalized);
     setForm((current) => ({ ...current, [field]: field === "plate" ? value.toUpperCase() : value, ...(found ? { fleetNumber: found.fleetNumber, plate: found.plate || "", driverName: found.operatorName || current.driverName } : {}) }));
-    if (found) setMessage(`Equipamento ${found.fleetNumber} localizado. Motorista preenchido automaticamente e liberado para alteração.`);
+    if (found) { const isC = /COMBOIO|\bCOMB[-\s]?\d/i.test(`${found.fleetNumber || ""} ${found.equipmentType || ""} ${found.description || ""}`); setForm((c) => ({ ...c, isConvoyCredit: isC })); setMessage(isC ? `Comboio ${found.fleetNumber} localizado. Marcado automaticamente como Crédito de Comboio (entrada para distribuir na frota).` : `Equipamento ${found.fleetNumber} localizado. Motorista preenchido automaticamente e liberado para alteração.`); }
   }
   async function saveManual(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setMessage(""); setMessageIsError(false); setErrors([]);
@@ -3286,6 +3287,7 @@ function FuelPage() {
         <FuelField label="KM atual"><input min="0" type="number" className="input mt-1" value={form.kilometer ?? ""} onChange={(e) => change("kilometer", e.target.value ? Number(e.target.value) : null)}/></FuelField>
 
         <FuelField label="Horímetro atual"><input min="0" type="number" className="input mt-1" value={form.hourmeter ?? ""} onChange={(e) => change("hourmeter", e.target.value ? Number(e.target.value) : null)}/></FuelField>
+        <div className="md:col-span-3"><button type="button" onClick={() => setForm((c) => ({ ...c, isConvoyCredit: !c.isConvoyCredit }))} className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ${form.isConvoyCredit ? "border-emerald-500 bg-emerald-50 text-emerald-900" : "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100"}`}><span>⛽ {form.isConvoyCredit ? "✓ Crédito de Comboio ATIVO — este volume entrará no saldo do comboio para distribuir na frota (sem duplicar custo)" : "Marcar como Crédito de Comboio (entrada no tanque do comboio para distribuição na frota)"}</span><span className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold shadow-sm">{form.isConvoyCredit ? "Crédito Sim" : "Marcar Crédito"}</span></button></div>
 
       </div><div className="mt-5 flex gap-2"><button disabled={busy || !companyId} className="btn-primary">{busy ? "Salvando..." : "Salvar abastecimento"}</button><button type="button" className="btn-secondary" onClick={() => setMode(null)}>Cancelar</button></div></form>}
       <section className="panel overflow-hidden"><div className="panel-head"><div><h3>Histórico de abastecimentos</h3><p>Consulta rápida dos lançamentos que alimentam a apropriação.</p></div></div><div className="overflow-x-auto"><table className="min-w-[1050px]"><thead><tr><th>Nº registro</th><th>Requisição</th><th>Data</th><th>Nº ID</th><th>Placa</th><th>Litros</th><th>Total</th><th>Status</th><th>Ações</th></tr></thead><tbody>{entries.length ? entries.map((e) => <tr key={e.id}><td className="font-bold text-blue-800">{String(e.systemNumber || "—").padStart(6, "0")}</td><td>{e.rn || "—"}</td><td>{e.entryDate?.split("-").reverse().join("/")}</td><td className="font-semibold">{e.fleetNumber}</td><td>{e.plate || "Sem placa"}</td><td>{(e.litersMilli / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} L</td><td className="font-semibold">{money(e.totalCents)}</td><td><Badge tone={e.status === "draft" ? "amber" : "green"}>{e.status === "draft" ? "Reaberto" : "Concluído"}</Badge></td><td><div className="flex flex-wrap gap-2">{e.status === "draft" ? <button onClick={() => editFuel(e)} className="row-action"><Pencil size={14}/>Alterar</button> : <ReopenRequestButton companyId={companyId} module="fuel" entityType="fuel_entry" entityId={e.id} label={`Abastecimento ${e.fleetNumber} • ${e.entryDate}`} snapshot={e} onSent={setMessage}/>}<DeletionRequestButton companyId={companyId} module="fuel" entityType="fuel_entry" entityId={e.id} label={`Abastecimento ${e.fleetNumber} • ${e.entryDate}`} snapshot={e} onSent={(text) => { setMessage(text); load(); }}/></div></td></tr>) : <tr><td colSpan={9} className="py-10 text-center text-slate-500">Nenhum abastecimento registrado nesta empresa.</td></tr>}</tbody></table></div></section>

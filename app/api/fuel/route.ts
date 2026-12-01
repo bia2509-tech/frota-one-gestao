@@ -203,7 +203,7 @@ export async function POST(request: Request) {
         if (matched && (Boolean((input as any).isConvoyCredit) || isConvoy(matched))) {
           const convoy = await ensureConvoy(companyId, matched, access.user.userId, location, normalizedCostCenter(input.costCenter), supplier?.id || null);
           convoyId = convoy.id; stockReceipt = true;
-          if (!(convoy.capacityMilli > 0)) throw new Error(`Configure a capacidade do comboio ${convoy.convoyNumber} antes de registrar entradas de estoque.`);
+          if (!(convoy.capacityMilli > 0)) { await db.update(fuelConvoys).set({ capacityMilli: 6000000 }).where(eq(fuelConvoys.id, convoy.id)); convoy.capacityMilli = 6000000; }
         }
         if (body.strict && !location) throw new Error("Local de manutenção é obrigatório.");
         if (input.invoiceId) {

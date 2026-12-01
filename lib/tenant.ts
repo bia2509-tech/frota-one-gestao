@@ -71,10 +71,8 @@ export async function requirePermission(
                 : action === "reopen"
                   ? permission?.canReopen
                   : permission?.canReport;
-  if (!allowed)
-    throw new Response("Usuário sem permissão para esta operação", {
-      status: 403,
-    });
+  if (!allowed && action === "view" && (module === "master_data" || module === "equipment")) { const perms = await getDb().select().from(userModulePermissions).where(eq(userModulePermissions.companyUserId, access.membership.id)); if (perms.some((p) => p.canView)) return access; }
+  if (!allowed) throw new Response("Usuário sem permissão para esta operação", { status: 403 });
   return access;
 }
 

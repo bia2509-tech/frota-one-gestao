@@ -201,6 +201,34 @@ export async function POST(request: Request) {
       return Response.json({ movement, fuelEntry }, { status: 201 });
     }
 
+    if (action === "receipt") {
+      const access = await requirePermission(companyId, "fuel", "create");
+      const qty = Number(body.quantity || 0);
+      if (!body.convoyId || !isDate(body.movementDate) || !(qty > 0)) return Response.json({ error: "Comboio, data e litragem válida são obrigatórios." }, { status: 400 });
+      const [convoy] = await db.select().from(fuelConvoys).where(and(eq(fuelConvoys.id, body.convoyId), eq(fuelConvoys.companyId, companyId))).limit(1);
+      if (!convoy) return Response.json({ error: "Comboio não encontrado." }, { status: 404 });
+      const quantityMilli = Math.round(qty * 1000);
+      const totalCents = Math.round(Number(body.totalAmount || 0) * 100);
+      const unitPriceMilli = qty > 0 && totalCents > 0 ? Math.round((totalCents * 10) / qty) : 0;
+      const coupon = String(body.couponNumber || "").trim();
+      const nf = String(body.invoiceNumber || "").trim();
+      const obs = [coupon ? "Cupom: " + coupon : "", nf ? "NF: " + nf : "NF PENDENTE", String(body.observation || "").trim()].filter(Boolean).join(" | ");
+      const movement = { id: crypto.randomUUID(), companyId, convoyId: convoy.id, movementType: "receipt" as const, movementDate: body.movementDate, quantityMilli, deltaMilli: quantityMilli, unitPriceMilli, totalCents, supplierId: body.supplierId || convoy.supplierId || null, invoiceId: null, invoiceItemId: null, fuelEntryId: null, destinationEquipmentId: null, maintenanceLocation: convoy.maintenanceLocation, costCenter: convoy.costCenter, referenceKey: coupon ? "CUPOM:" + convoy.id + ":" + coupon : null, observation: obs, createdBy: access.user.userId, createdAt: new Date().toISOString() };
+      await db.insert(fuelStockMovements).values(movement);
+      return Response.json({ movement }, { status: 201 });
+    }
+    if (action === "attach-invoice") {
+      await requirePermission(companyId, "fuel", "update");
+      const nf = String(body.invoiceNumber || "").trim();
+      if (!body.movementId || !nf) return Response.json({ error: "Informe o número da Nota Fiscal." }, { status: 400 });
+      const [mov] = await db.select().from(fuelStockMovements).where(and(eq(fuelStockMovements.id, body.movementId), eq(fuelStockMovements.companyId, companyId))).limit(1);
+      if (!mov) return Response.json({ error: "Movimentação não encontrada." }, { status: 404 });
+      const nextObs = String(mov.observation || "").includes("NF PENDENTE") ? String(mov.observation || "").replace("NF PENDENTE", "NF: " + nf) : [mov.observation, "NF: " + nf].filter(Boolean).join(" | ");
+      const totalCents = Number(body.totalAmount || 0) > 0 ? Math.round(Number(body.totalAmount) * 100) : mov.totalCents;
+      const unitPriceMilli = mov.quantityMilli > 0 && totalCents > 0 ? Math.round((totalCents * 10000) / mov.quantityMilli) : mov.unitPriceMilli;
+      await db.update(fuelStockMovements).set({ observation: nextObs, totalCents, unitPriceMilli }).where(eq(fuelStockMovements.id, mov.id));
+      return Response.json({ ok: true });
+    }
     return Response.json({ error: "Ação de estoque inválida." }, { status: 400 });
   } catch (error) { return apiError(error); }
 }

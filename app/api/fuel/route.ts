@@ -257,6 +257,7 @@ export async function POST(request: Request) {
     ]);
     for (const item of prepared) { if (item.stockReceipt && item.entry.fuelConvoyId) { await db.update(fuelConvoys).set({ capacityMilli: sql`CASE WHEN coalesce(${fuelConvoys.capacityMilli}, 0) < ${item.entry.litersMilli} THEN ${Math.max(6000000, item.entry.litersMilli)} ELSE ${fuelConvoys.capacityMilli} END` }).where(eq(fuelConvoys.id, item.entry.fuelConvoyId)); } }
     for (const item of prepared) { if (item.stockReceipt && item.entry.fuelConvoyId) { await db.update(fuelConvoys).set({ capacityMilli: sql`CASE WHEN coalesce(${fuelConvoys.capacityMilli}, 0) < ${item.entry.litersMilli} THEN ${Math.max(6000000, item.entry.litersMilli)} ELSE ${fuelConvoys.capacityMilli} END` }).where(eq(fuelConvoys.id, item.entry.fuelConvoyId)); } }
+    for (const col of ["requisition_photo_object_key", "coupon_photo_object_key"]) { try { await db.run(sql.raw(`ALTER TABLE fuel_entries ADD COLUMN ${col} TEXT`)); } catch {} }
     try { await db.batch(statements as [any, ...any[]]); }
     catch (error) { return Response.json({ error: error instanceof Error && /credito/i.test(error.message) ? "Saldo do crédito alterado. Atualize a tela e tente novamente." : (`Não foi possível gravar o abastecimento (${error instanceof Error ? error.message : String(error)}).`), imported: 0 }, { status: 409 }); }
     return Response.json({ imported: prepared.length, rejected: 0, duplicates: 0, entries: prepared.map((row) => row.entry) }, { status: 201 });

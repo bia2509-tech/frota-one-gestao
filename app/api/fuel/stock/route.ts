@@ -64,6 +64,7 @@ export async function GET(request: Request) {
     const companyId = url.searchParams.get("companyId") || "";
     await requirePermission(companyId, url.searchParams.get("mode") === "credits" ? "invoices" : "fuel", "view");
     const db = getDb();
+    const eqAll = await db.select().from(equipment).where(eq(equipment.companyId, companyId)); const existingConvoys = await db.select().from(fuelConvoys).where(eq(fuelConvoys.companyId, companyId)); const existingEqIds = new Set(existingConvoys.map((c) => c.equipmentId)); let nextSeq = existingConvoys.length + 1; for (const eqItem of eqAll) { if (!existingEqIds.has(eqItem.id) && /COMBOIO|\bCOMB[-\s]?\d/i.test(`${eqItem.fleetNumber || ""} ${eqItem.equipmentType || ""} ${eqItem.description || ""}`)) { try { await db.insert(fuelConvoys).values({ id: crypto.randomUUID(), companyId, equipmentId: eqItem.id, convoyNumber: String(nextSeq++).padStart(4, "0"), maintenanceLocationId: null, maintenanceLocation: null, costCenter: eqItem.costCenter || eqItem.projectName || null, supplierId: null, capacityMilli: 6000000, openingBalanceMilli: 0, status: "active" }); } catch {} } }
     const [convoyRows, movementTotals, credits, history] = await Promise.all([
       db.select({
         id: fuelConvoys.id, equipmentId: fuelConvoys.equipmentId, convoyNumber: fuelConvoys.convoyNumber,

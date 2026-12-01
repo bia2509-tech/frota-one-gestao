@@ -4506,7 +4506,7 @@ function ReopenRequestButton({ companyId, module, entityType, entityId, label, s
 function DeletionApprovalPanel({ companyId }: { companyId: string }) {
   const [rows, setRows] = useState<any[]>([]), [canApprove, setCanApprove] = useState(false), [message, setMessage] = useState("");
   async function load() { if (!companyId) return; const response = await fetch(`/api/deletion-requests?companyId=${encodeURIComponent(companyId)}`), data = await response.json(); if (response.ok) { setRows(data.requests || []); setCanApprove(Boolean(data.canApprove)); } else setMessage(data.error || "Não foi possível carregar as solicitações."); }
-  useEffect(() => { load(); }, [companyId]); const nextProductCode = String(rows.reduce((max, ri) => { const n1 = parseInt(String(ri.code || "").replace(/\D/g, ""), 10); return Number.isFinite(n1) && n1 > max ? n1 : max; }, 0) + 1).padStart(4, "0"); useEffect(() => { if (!editingId) setForm((c: any) => c.code === nextProductCode ? c : { ...c, code: nextProductCode }); }, [editingId, nextProductCode]);
+  useEffect(() => { load(); }, [companyId]);
   async function decide(id: string, decision: "approved" | "rejected") {
     const note = decision === "approved" ? "" : window.prompt("Informe o motivo da rejeição:") ?? "";
     if (decision === "rejected" && note.trim().length < 5) return setMessage("Informe o motivo da rejeição.");

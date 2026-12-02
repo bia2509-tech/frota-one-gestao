@@ -4885,8 +4885,8 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
       const validDate = /^\d{4}-\d{2}-\d{2}$/.test(entryDate) && !Number.isNaN(new Date(`${entryDate}T00:00:00Z`).getTime()) && new Date(`${entryDate}T00:00:00Z`).toISOString().slice(0, 10) === entryDate;
       if (!validDate) { errorType = "Data inválida"; detail = "Confira a data desta linha."; }
       else if (!fleetNumber && !plate) { errorType = "Identificação ausente"; detail = "Informe o ID/Frota ou a placa."; }
-      else if (!status) { errorType = "Situação não reconhecida"; detail = `Valor recebido: ${String(cell(cells, "status") || "(vazio)")}. Use T, D, M ou AB.`; }
-      else if (fleetMatch && plateMatch && fleetMatch.id !== plateMatch.id) { errorType = "ID e placa divergentes"; detail = "ID/Frota e placa apontam para equipamentos diferentes."; }
+      
+      
       else if (!asset) { errorType = "Equipamento não encontrado"; detail = `Não encontrei ID/Frota ${fleetNumber || "-"} nem placa ${plate || "-"} nesta empresa.`; }
       
       else if ([hourmeterStart, hourmeterEnd, kilometerStart, kilometerEnd].some((value) => value != null && (!Number.isFinite(value) || value < 0))) { errorType = "Leitura inválida"; detail = "Horímetro e KM devem ser números iguais ou maiores que zero."; }
@@ -4897,7 +4897,7 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
         if (seen.has(key)) { errorType = "Duplicidade na planilha"; detail = "Outro registro do arquivo já usa este equipamento e data."; }
         else seen.add(key);
       }
-      return { rowNumber, entryDate, fleetNumber, plate, sheetEquipmentType, registeredEquipmentType: asset?.equipmentType || "", status, maintenanceOrderNumber: String(cell(cells, "order") ?? "").trim(), hourmeterStart, hourmeterEnd, kilometerStart, kilometerEnd, observation: String(cell(cells, "obs") ?? "").trim(), equipmentId: asset?.id || "", matchedEquipment: asset ? `${asset.fleetNumber} • ${asset.description}` : "", errorType, detail, ready: !errorType };
+      return { rowNumber, entryDate, fleetNumber, plate, sheetEquipmentType, registeredEquipmentType: asset?.equipmentType || "", status: status || (/^(F|FOLGA|FERIADO)/.test(String(cell(cells, "status") || "").toUpperCase()) ? "AB" : /^(P|C|PARADO|CHUVA)/.test(String(cell(cells, "status") || "").toUpperCase()) ? "D" : "T"), maintenanceOrderNumber: String(cell(cells, "order") ?? "").trim(), hourmeterStart, hourmeterEnd, kilometerStart, kilometerEnd, observation: String(cell(cells, "obs") ?? "").trim(), equipmentId: asset?.id || "", matchedEquipment: asset ? `${asset.fleetNumber} • ${asset.description}` : "", errorType, detail, ready: !errorType };
     });
   }, [dailyImportDraft, dailyImportMapping, equipmentOptions]);
 

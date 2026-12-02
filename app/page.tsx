@@ -5691,7 +5691,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set(`N${r(22)}`, allFuelLiters ? totalDistance / allFuelLiters : 0, "General"); set(`N${r(23)}`, Number(data.fuel?.totalCents || 0) / 100, '"R$" #,##0.00');
       set(`N${r(24)}`, allFuelLiters ? Number(data.fuel?.totalCents || 0) / 100 / allFuelLiters : 0, '"R$" #,##0.00'); set(`N${r(25)}`, totalGrossCents / 100 / 30, '"R$" #,##0.00');
       set(`K${r(29)}`, generalObservation || "");
-      for (let extraRow = r(33) + 1; extraRow <= Math.max(sheet.rowCount, r(33) + 40); extraRow++) { const rowObj = sheet.getRow(extraRow); rowObj.hidden = false; for (let col = 1; col <= 20; col++) { const cell = rowObj.getCell(col); cell.value = null; cell.border = {}; cell.fill = { type: "pattern", pattern: "none" }; } } const { scale: _templateScale, ...templatePageSetup } = sheet.pageSetup;
+      for (let extraRow = r(33) + 1; extraRow <= Math.max(sheet.rowCount, r(33) + 40); extraRow++) { const rowObj = sheet.getRow(extraRow); rowObj.hidden = false; for (let col = 1; col <= 20; col++) { const cell = rowObj.getCell(col); cell.value = null; cell.border = {}; cell.fill = { type: "pattern", pattern: "none" }; } } for (let extraRow = r(33) + 1; extraRow <= Math.max(sheet.rowCount, r(33) + 40); extraRow++) { const rowObj = sheet.getRow(extraRow); rowObj.hidden = false; for (let col = 1; col <= 20; col++) { const cell = rowObj.getCell(col); cell.value = null; cell.border = {}; cell.fill = { type: "pattern", pattern: "none" }; } } const { scale: _templateScale, ...templatePageSetup } = sheet.pageSetup;
       sheet.pageSetup = {
         ...templatePageSetup,
         paperSize: 9,

@@ -5636,7 +5636,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const otherDiscountCents = Number(financial?.lessorChargeCents || 0);
       const totalDiscountCents = Number(ap.discountCents || 0) + otherDiscountCents;
       const company = companies.find((row) => row.id === companyId);
-      set("E5", data.equipment.projectName || company?.tradeName || "-"); set("G6", data.equipment.frontName || "-");
+      set("E5", company?.tradeName || company?.name || data.equipment.projectName || "-"); set("G6", data.equipment.frontName || "-");
       set("G7", data.equipment.description || "-"); set("J7", data.equipment.fuelType || "-");
       set("M7", `${periodStart.split("-").reverse().join("/")} a ${periodEnd.split("-").reverse().join("/")}`); set("O7", new Date().toLocaleDateString("pt-BR"));
       set("G8", data.contract ? Number(ap.monthlyRentCents || 0) / 100 : 0, '"R$" #,##0.00'); set("J8", data.contract ? Number(ap.dailyValueCents || 0) / 100 : 0, '"R$" #,##0.00');
@@ -5691,7 +5691,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set(`N${r(22)}`, allFuelLiters ? totalDistance / allFuelLiters : 0, "General"); set(`N${r(23)}`, Number(data.fuel?.totalCents || 0) / 100, '"R$" #,##0.00');
       set(`N${r(24)}`, allFuelLiters ? Number(data.fuel?.totalCents || 0) / 100 / allFuelLiters : 0, '"R$" #,##0.00'); set(`N${r(25)}`, totalGrossCents / 100 / 30, '"R$" #,##0.00');
       set(`K${r(29)}`, generalObservation || "");
-      const { scale: _templateScale, ...templatePageSetup } = sheet.pageSetup;
+      for (let extraRow = r(33) + 1; extraRow <= Math.max(sheet.rowCount, r(33) + 40); extraRow++) { const rowObj = sheet.getRow(extraRow); rowObj.hidden = false; for (let col = 1; col <= 20; col++) { const cell = rowObj.getCell(col); cell.value = null; cell.border = {}; cell.fill = { type: "pattern", pattern: "none" }; } } const { scale: _templateScale, ...templatePageSetup } = sheet.pageSetup;
       sheet.pageSetup = {
         ...templatePageSetup,
         paperSize: 9,

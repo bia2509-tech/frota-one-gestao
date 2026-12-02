@@ -68,7 +68,7 @@ export async function ensureSepcoVmeEquipment(companyId: string, userId: string)
   });
 }
 
-export async function ensureSepcoVmeProfessionals(companyId: string, userId: string) {
+export async function ensureSepcoVmeProfessionals(companyId: string, userId: string) { return;
   if (!companyId || !await isSepco1(companyId) || await hasMarker(companyId, PROFESSIONAL_MARKER)) return;
   const db = getDb();
   const now = new Date().toISOString();

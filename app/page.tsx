@@ -4587,7 +4587,7 @@ function EquipmentPage() {
     if (projectResponse.ok) setProjects((projectData.records || []).filter((row: any) => row.active));
     if (frontResponse.ok) setFronts((frontData.records || []).filter((row: any) => row.active));
     if (costResponse.ok) setCostCenters((costData.records || []).filter((row: any) => row.active));
-    if (professionalResponse.ok) setProfessionals((professionalData.records || []).filter((row: any) => row.active));
+    if (professionalResponse.ok) setProfessionals(professionalData.records || []);
   }
   useEffect(() => {
     fetch("/api/companies").then((r) => r.json()).then((data) => {

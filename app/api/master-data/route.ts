@@ -1,4 +1,4 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+﻿import { and, asc, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { masterData } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
@@ -11,11 +11,11 @@ export async function GET(request: Request) {
     const type = url.searchParams.get("type") || "";
     const access = await requirePermission(companyId, "master_data", "view");
     if (type === "checklist_item") return Response.json({ error: "O cadastro de itens de checklist foi removido do sistema." }, { status: 410 });
-    if (type === "profissional") await ensureSepcoVmeProfessionals(companyId, access.user.userId);
+    
     const rows = await getDb().select().from(masterData)
       .where(and(eq(masterData.companyId, companyId), eq(masterData.type, type)))
       .orderBy(asc(masterData.name));
-    return Response.json({ records: rows });
+    return Response.json({ records: rows }, { headers: { "cache-control": "no-store" } });
   } catch (error) { return apiError(error); }
 }
 

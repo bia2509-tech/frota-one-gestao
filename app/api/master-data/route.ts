@@ -24,27 +24,7 @@ export async function POST(request: Request) {
     const body = await request.json() as { companyId?: string; type?: string; code?: string; name?: string; description?: string; records?: Array<{ code?: string; name?: string; description?: string; active?: boolean }> };
     const companyId = body.companyId || "";
     const access = await requirePermission(companyId, "master_data", "create");
-    if (body.type === "profissional" && Array.isArray(body.records)) {
-      const incoming = body.records
-        .filter((row) => row.name?.trim())
-        .slice(0, 50000);
-      const now = new Date().toISOString();
-      for (let index = 0; index < incoming.length; index += 80) {
-        const statements = incoming.slice(index, index + 80).map((row) =>
-          getDb().insert(masterData).values({
-            id: crypto.randomUUID(), companyId, type: "profissional",
-            code: row.code?.trim() || null, name: row.name!.trim(),
-            description: row.description?.trim() || null, active: row.active ?? true,
-            createdBy: access.user.userId, createdAt: now, updatedAt: now,
-          }).onConflictDoUpdate({
-            target: [masterData.companyId, masterData.type, masterData.code, masterData.name],
-            set: { code: row.code?.trim() || null, description: row.description?.trim() || null, active: row.active ?? true, updatedAt: now },
-          })
-        );
-        await getDb().batch(statements as [typeof statements[number], ...typeof statements[number][]]);
-      }
-      return Response.json({ imported: incoming.length, ignored: body.records.length - incoming.length });
-    }
+    if (body.type === "profissional" && Array.isArray(body.records)) { const incoming = body.records.filter((row) => row.name?.trim()).slice(0, 50000); const db = getDb(); const existing = await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, "profissional"))); const now = new Date().toISOString(); const stmts: any[] = []; for (const row of incoming) { const cVal = row.code?.trim() || null; const nVal = row.name!.trim(); const dVal = row.description?.trim() || null; const aVal = row.active ?? true; const found = existing.find((ex) => (cVal && String(ex.code || "").trim().toUpperCase() === cVal.toUpperCase()) || String(ex.name || "").trim().toUpperCase() === nVal.toUpperCase()); if (found) { stmts.push(db.update(masterData).set({ code: cVal || found.code, name: nVal, description: dVal, active: aVal, updatedAt: now }).where(eq(masterData.id, found.id))); } else { stmts.push(db.insert(masterData).values({ id: crypto.randomUUID(), companyId, type: "profissional", code: cVal, name: nVal, description: dVal, active: aVal, createdBy: access.user.userId, createdAt: now, updatedAt: now })); } } for (let i = 0; i < stmts.length; i += 80) { const chunk = stmts.slice(i, i + 80); await db.batch(chunk as [typeof chunk[number], ...typeof chunk[number][]]); } return Response.json({ imported: incoming.length, ignored: body.records.length - incoming.length }); }
     if (!body.type?.trim() || !body.name?.trim()) return Response.json({ error: "Tipo e nome são obrigatórios." }, { status: 400 });
     if (body.type === "checklist_item") return Response.json({ error: "O cadastro de itens de checklist foi removido do sistema." }, { status: 410 });
     const code = body.code?.trim() || "";

@@ -2779,12 +2779,12 @@ function Dashboard({
     : "0,0";
 
   const fuelFiltered = dashboardData.fuel.filter((r: any) => {
-    if (!inPeriod(r.suppliedAt || r.date || r.createdAt)) return false;
-    if (excludeComboioOwn && /comboio|transfer/i.test(`${r.supplyType || ""} ${r.operationType || ""} ${r.notes || ""}`)) return false;
+    if (!inPeriod(r.entryDate || r.suppliedAt || r.date || r.createdAt)) return false;
+    if (excludeComboioOwn && (r.isInternalDistribution || /distribu|transfer/i.test(`${r.supplyType || ""} ${r.operationType || ""} ${r.recordType || ""}`))) return false;
     return true;
   });
   const totalLiters = fuelFiltered.reduce((acc: number, r: any) => acc + Number(r.liters || r.quantity || 0), 0);
-  const totalFuelCents = fuelFiltered.reduce((acc: number, r: any) => acc + Number(r.totalValueCents || Math.round(Number(r.totalValue || 0) * 100) || 0), 0);
+  const totalFuelCents = fuelFiltered.reduce((acc: number, r: any) => acc + Number(r.totalCents || r.totalValueCents || Math.round(Number(r.total ?? r.totalValue ?? 0) * 100) || 0), 0);
   const comboioAssets = eqAll.filter((r: any) => /comboio|abastecedor/i.test(`${r.description || ""} ${r.category || ""} ${r.equipmentType || ""}`));
   const lowComboios = comboioAssets.filter((r: any) => {
     const cap = Number(r.tankCapacityLiters || r.capacityLiters || 0);
@@ -2819,7 +2819,7 @@ function Dashboard({
     d.setMonth(d.getMonth() - (5 - idx));
     const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const liters = dashboardData.fuel
-      .filter((r: any) => String(r.suppliedAt || r.date || r.createdAt || "").startsWith(ym))
+      .filter((r: any) => String(r.entryDate || r.suppliedAt || r.date || r.createdAt || "").startsWith(ym))
       .reduce((acc: number, r: any) => acc + Number(r.liters || r.quantity || 0), 0);
     return { ym, label: monthNames[d.getMonth()], liters: Math.round(liters) };
   });

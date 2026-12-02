@@ -2708,7 +2708,7 @@ function Dashboard({
         equipment: (eqD.equipment || []).filter((row: any) => row.status !== "demo"),
         contracts: ctD.contracts || [],
         orders: odD.orders || [],
-        fuel: flD.records || flD.fuelRecords || flD.supplies || [],
+        fuel: flD.entries || flD.movements || flD.records || flD.fuelRecords || flD.supplies || flD.rows || [],
         dailyLogs: dlD.entries || dlD.logs || dlD.dailyLogs || dlD.records || [],
         rapidServices: rsD.services || rsD.rapidServices || rsD.records || [],
         invoices: invD.invoices || invD.records || [],

@@ -5445,7 +5445,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
   const money = (cents = 0) => (Number(cents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const ap = data?.appropriation, financial = data?.maintenanceFinancial, fuelSummary = data?.fuel, quickSummary = data?.quickServices;
   const summaryTotalDays = () => Math.min(30, Math.max(0, Number(ap?.paidDays || 0)));
-  async function printAppropriation() { let workTitle = ""; try { const wr = await fetch(`/api/works?companyId=${encodeURIComponent(companyId)}`, { cache: "no-store" }); if (wr.ok) { const wd = await wr.json(); const wl = wd.works || wd.records || wd.items || []; const m = wl.find((w: any) => String(w.name || "").trim()) || wl[0]; if (m?.name) workTitle = String(m.name).trim(); } } catch {} const finalObra = workTitle || data.equipment.workName || finalObra || "-";
+  async function printAppropriation() { let workTitle = ""; try { const wr = await fetch(`/api/master-data?companyId=${encodeURIComponent(companyId)}&type=obra`, { cache: "no-store" }); if (wr.ok) { const wd = await wr.json(); const wl = wd.records || wd.works || wd.items || []; const m = wl.find((w: any) => String(w.name || "").trim()) || wl[0]; if (m?.name) workTitle = String(m.name).trim(); } } catch {} const finalObra = workTitle || data.equipment.workName || finalObra || "-";
     if (!data) return;
     let logoDataUrl = "";
     try {
@@ -5637,7 +5637,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const otherDiscountCents = Number(financial?.lessorChargeCents || 0);
       const totalDiscountCents = Number(ap.discountCents || 0) + otherDiscountCents;
       const company = companies.find((row) => row.id === companyId);
-      let workTitle = ""; try { const wr = await fetch(`/api/works?companyId=${encodeURIComponent(companyId)}`, { cache: "no-store" }); if (wr.ok) { const wd = await wr.json(); const wl = wd.works || wd.records || wd.items || []; const m = wl.find((w: any) => String(w.name || "").trim()) || wl[0]; if (m?.name) workTitle = String(m.name).trim(); } } catch {} const finalObra = workTitle || data.equipment.workName || company?.tradeName || company?.name || data.equipment.projectName || "-";
+      let workTitle = ""; try { const wr = await fetch(`/api/master-data?companyId=${encodeURIComponent(companyId)}&type=obra`, { cache: "no-store" }); if (wr.ok) { const wd = await wr.json(); const wl = wd.records || wd.works || wd.items || []; const m = wl.find((w: any) => String(w.name || "").trim()) || wl[0]; if (m?.name) workTitle = String(m.name).trim(); } } catch {} const finalObra = workTitle || data.equipment.workName || company?.tradeName || company?.name || data.equipment.projectName || "-";
     set("E5", finalObra); set("G6", data.equipment.frontName || "-");
       set("G7", data.equipment.description || "-"); set("J7", data.equipment.fuelType || "-");
       set("M7", `${periodStart.split("-").reverse().join("/")} a ${periodEnd.split("-").reverse().join("/")}`); set("O7", new Date().toLocaleDateString("pt-BR"));

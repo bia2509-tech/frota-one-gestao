@@ -1,4 +1,4 @@
-import ExcelJS from "exceljs";
+﻿import ExcelJS from "exceljs";
 ﻿import { exportMaintenanceOrderXlsx } from "@/lib/exportMaintenanceOrderXlsx";
 "use client";
 function FieldFuel({ label, children }: { label: string; children: React.ReactNode }) {
@@ -2780,11 +2780,11 @@ function Dashboard({
     : "0,0";
 
   const fuelFiltered = dashboardData.fuel.filter((r: any) => {
-    if (!inPeriod(r.entryDate || r.suppliedAt || r.date || r.createdAt)) return false;
+    
     if (excludeComboioOwn && (r.isInternalDistribution || /distribu|transfer/i.test(`${r.supplyType || ""} ${r.operationType || ""} ${r.recordType || ""}`))) return false;
     return true;
   });
-  const totalLiters = fuelFiltered.reduce((acc: number, r: any) => acc + Number(r.liters || r.quantity || 0), 0);
+  const totalLiters = fuelFiltered.reduce((acc: number, r: any) => acc + (r.litersMilli != null ? Number(r.litersMilli) / 1000 : Number(r.liters || r.quantity || 0)), 0);
   const totalFuelCents = fuelFiltered.reduce((acc: number, r: any) => acc + Number(r.totalCents || r.totalValueCents || Math.round(Number(r.total ?? r.totalValue ?? 0) * 100) || 0), 0);
   const comboioAssets = eqAll.filter((r: any) => /comboio|abastecedor/i.test(`${r.description || ""} ${r.category || ""} ${r.equipmentType || ""}`));
   const lowComboios = comboioAssets.filter((r: any) => {
@@ -2821,7 +2821,7 @@ function Dashboard({
     const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const liters = dashboardData.fuel
       .filter((r: any) => String(r.entryDate || r.suppliedAt || r.date || r.createdAt || "").startsWith(ym))
-      .reduce((acc: number, r: any) => acc + Number(r.liters || r.quantity || 0), 0);
+      .reduce((acc: number, r: any) => acc + (r.litersMilli != null ? Number(r.litersMilli) / 1000 : Number(r.liters || r.quantity || 0)), 0);
     return { ym, label: monthNames[d.getMonth()], liters: Math.round(liters) };
   });
 

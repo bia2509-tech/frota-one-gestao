@@ -80,7 +80,7 @@ export function apiError(error: unknown) {
   if (error instanceof Response) return error;
   console.error(error);
   return Response.json(
-    { error: error instanceof Error && error.message ? error.message : String(error || "Falha no servidor.") },
+    { error: [error instanceof Error ? error.message : String(error), (error as any)?.cause?.message].filter(Boolean).join(" | ") },
     { status: 500 /* err */ },
   );
 }

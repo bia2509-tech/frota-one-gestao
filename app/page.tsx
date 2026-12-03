@@ -3105,7 +3105,7 @@ function ModulePage({
       ) : screen === "Central administrativa" ? (
         <CentralAdminPage setScreen={setScreen} />
       ) : screen === "Cadastros" ? (
-        <MasterDataPage globalCompanyId={companyId} />
+        <MasterDataPage />
       ) : screen === "Empresas" ? (
         <CompaniesPage setModal={setModal} />
       ) : (
@@ -6271,7 +6271,7 @@ const masterTypes = [
   ["obra", "Obras/Projetos"], ["frente", "Frentes de trabalho"],
 ] as const;
 
-function MasterDataPage({ globalCompanyId = "" }: { globalCompanyId?: string }) {
+function MasterDataPage() {
   const [openProfModal, setOpenProfModal] = useState(false);
   const [companies, setCompanies] = useState<{ id: string; tradeName: string }[]>([]);
   const [companyId, setCompanyId] = useState("");
@@ -6296,7 +6296,7 @@ function MasterDataPage({ globalCompanyId = "" }: { globalCompanyId?: string }) 
   useEffect(() => {
     fetch("/api/companies").then((r) => r.json()).then((data) => {
       const rows = data.companies || []; setCompanies(rows);
-      const savedCo = typeof window !== "undefined" ? localStorage.getItem("frota_master_co") : null; const initCo = rows.find((r: any) => r.id === globalCompanyId)?.id || rows.find((r: any) => r.id === savedCo)?.id || rows[0]?.id; if (initCo) { setCompanyId(initCo); load(initCo, type); }
+      const savedCo = typeof window !== "undefined" ? localStorage.getItem("frota_master_co") : null; const initCo = rows.find((r: any) => r.id === savedCo)?.id || rows[0]?.id; if (initCo) { setCompanyId(initCo); load(initCo, type); }
     }).catch(() => setMessage("Conecte-se para carregar as empresas."));
   }, []);
   useEffect(() => { if (companyId) load(companyId, type); }, [type, companyId]); const nextMasterCode = String(records.reduce((max, ri) => { const n1 = parseInt(String(ri.code || "").replace(/\D/g, ""), 10); return Number.isFinite(n1) && n1 > max ? n1 : max; }, 0) + 1).padStart(4, "0"); useEffect(() => { if (type !== "profissional" && !editingId) setForm((c: any) => c.code === nextMasterCode ? c : { ...c, code: nextMasterCode }); }, [type, editingId, nextMasterCode]);

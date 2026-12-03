@@ -3373,7 +3373,7 @@ function InvoicePage() {
       
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await templateResponse.arrayBuffer());
-      const sheet = workbook.worksheets[0], totalCents = Number(detail.invoice.totalCents || 0);
+      const sheet = workbook.worksheets[0]; const itemsTotalCents = (detail.items || []).reduce((sum: number, it: any) => sum + Number(it.totalCents || Math.round(Number(it.quantity || 0) * Number(it.unitPriceCents || 0))), 0); const totalCents = Number(detail.invoice.totalCents || 0) > 0 ? Number(detail.invoice.totalCents) : itemsTotalCents;
       const issue = String(detail.invoice.issueDate || "").split("-");
       sheet.getCell("B3").value = `单位/部门：\nEntidade/Departamento\n${detail.invoice.costCenter || "SEPCO1"}`;
       sheet.getCell("N3").value = `${issue[0] || ""} 年 ${issue[1] || ""} 月 ${issue[2] || ""} 日\n${issue[2] || ""}/${issue[1] || ""}/${issue[0] || ""}`;

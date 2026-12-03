@@ -6325,10 +6325,10 @@ function MasterDataPage() {
     try {
       const XLSX = await import("xlsx");
       const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
-      const sheet = workbook.Sheets[workbook.SheetNames.includes("ATIVO") ? "ATIVO" : workbook.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json<any[]>(sheet, { header: 1, defval: "", raw: false });
+      const targetSheets = workbook.SheetNames.includes("ATIVO") ? ["ATIVO"] : workbook.SheetNames; const sheet = workbook.Sheets[targetSheets[0]];
+      const rows = targetSheets.flatMap((sName) => XLSX.utils.sheet_to_json<any[]>(workbook.Sheets[sName], { header: 1, defval: "", raw: false }));
       const normalize = (value: any) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
-      const headerIndex = rows.findIndex((row) => row.some((cell) => normalize(cell).startsWith("NOME")) && row.some((cell) => normalize(cell).includes("FUNCAO")));
+      const headerIndex = rows.findIndex((row) => row.some((cell) => normalize(cell).startsWith("NOME")) );
       if (headerIndex < 0) throw new Error("Não encontrei as colunas NOME e FUNÇÃO.");
       const headers = rows[headerIndex].map(normalize);
       const col = (...names: string[]) => headers.findIndex((header) => names.some((name) => header === name || header.startsWith(name) || header.includes(name)));
@@ -6339,7 +6339,7 @@ function MasterDataPage() {
         return { code: get(indexes.code), name, active: !/DEMITID/i.test(get(indexes.status)), description: JSON.stringify({ job, admission: get(indexes.admission), integration1: get(indexes.integration1), integration2: get(indexes.integration2), integration3: get(indexes.integration3), observation: get(indexes.observation), site: get(indexes.site), cpf: get(indexes.cpf), sourceStatus: get(indexes.status), supervisor: get(indexes.supervisor), laborType: get(indexes.laborType), sex: get(indexes.sex), nationality: get(indexes.nationality), city: get(indexes.city), state: get(indexes.state), sector: get(indexes.sector), team: get(indexes.team), professionalStatus: "Apto" }) };
        }).filter((row) => row.name);
       if (!records.length) throw new Error("Nenhum profissional válido foi encontrado.");
-      const response = await fetch("/api/master-data", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, type: "profissional", records }) });
+      let totalImported = 0; for (let offset = 0; offset < records.length; offset += 25) { const chunk = records.slice(offset, offset + 25); setMessage(`Importando profissionais: ${Math.min(offset + chunk.length, records.length)} de ${records.length}...`); const response = await fetch("/api/master-data", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, type: "profissional", records: chunk }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || `Falha no lote ${Math.floor(offset / 25) + 1} (${response.status}).`); totalImported += Number(data.imported || chunk.length); }
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Não foi possível importar.");
        setMessage(`${data.imported} profissionais do efetivo incluídos ou atualizados.`);

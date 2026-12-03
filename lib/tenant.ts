@@ -81,6 +81,6 @@ export function apiError(error: unknown) {
   console.error(error);
   return Response.json(
     { error: "NÃ£o foi possÃ­vel concluir a operaÃ§Ã£o." },
-    { status: 500 },
+    { status: 500 /* err */ },
   );
 }

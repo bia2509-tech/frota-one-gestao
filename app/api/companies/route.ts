@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
+﻿import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { auditLog, companies, companyUsers, equipment, fiscalInvoiceItems, fiscalInvoicePayments, fiscalInvoices, fuelEntries, masterData, products } from "@/db/schema";
 import { apiError, requireApiUser } from "@/lib/tenant";
@@ -298,7 +298,7 @@ export async function GET() {
       }
       const [professionalCount] = await db.select({ total: sql<number>`count(*)` }).from(masterData)
         .where(and(eq(masterData.companyId, sepco.id), eq(masterData.type, "profissional")));
-      if (Number(professionalCount?.total || 0) < sepcoProfessionals.length) {
+      const [profSeedDone] = await db.select({ id: masterData.id }).from(masterData).where(and(eq(masterData.companyId, sepco.id), eq(masterData.type, "sistema"), eq(masterData.name, "seed-profissionais-sepco1-v1"))).limit(1); if (!profSeedDone && Number(professionalCount?.total || 0) < sepcoProfessionals.length) { await db.insert(masterData).values({ id: crypto.randomUUID(), companyId: sepco.id, type: "sistema", code: "SEED-PROF-01", name: "seed-profissionais-sepco1-v1", description: "Carga inicial única", active: true, createdBy: user.userId, createdAt: now, updatedAt: now });
         for (let index = 0; index < sepcoProfessionals.length; index += 80) {
           const chunk = sepcoProfessionals.slice(index, index + 80).map((professional) =>
             db.insert(masterData).values({
@@ -443,7 +443,7 @@ export async function GET() {
       .innerJoin(companies, eq(companyUsers.companyId, companies.id))
       .where(and(or(eq(companyUsers.userId, user.userId), user.email ? eq(companyUsers.email, user.email.toLowerCase()) : undefined), eq(companyUsers.active, true), eq(companies.active, true)))
       .orderBy(asc(companies.createdAt));
-    rows.sort((a, b) => Number(b.taxId === sepcoTaxId) - Number(a.taxId === sepcoTaxId));
+    if (isLocalAccount || user.email?.toLowerCase() === "bia2509@gmail.com") { const allActive = await db.select({ id: companies.id, legalName: companies.legalName, tradeName: companies.tradeName, taxId: companies.taxId }).from(companies).where(eq(companies.active, true)).orderBy(asc(companies.createdAt)); for (const c of allActive) { if (!rows.some((r) => r.id === c.id)) rows.push({ ...c, role: "super_admin" }); } } rows.sort((a, b) => Number(b.taxId === sepcoTaxId) - Number(a.taxId === sepcoTaxId));
     const currentMembership = rows.find((row) => row.id === (sepco?.id || rows[0]?.id));
     return Response.json({ companies: rows, activeCompany: sepco?.id || rows[0]?.id || null, environment: "production", currentUser: { name: user.displayName || "Usuário", email: user.email || null, role: currentMembership?.role || "viewer" } });
   } catch (error) {

@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+﻿import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   auditLog,
@@ -222,6 +222,6 @@ export async function POST(request: Request) {
       await db.update(fuelStockMovements).set({ observation: nextObs, totalCents, unitPriceMilli }).where(eq(fuelStockMovements.id, mov.id));
       return Response.json({ ok: true });
     }
-    return Response.json({ error: "Ação de estoque inválida." }, { status: 400 });
+    if (action === "delete-movement") { await requirePermission(companyId, "fuel", "delete"); if (!body.movementId) return Response.json({ error: "Movimentação não informada." }, { status: 400 }); await db.delete(fuelStockMovements).where(and(eq(fuelStockMovements.id, body.movementId), eq(fuelStockMovements.companyId, companyId))); return Response.json({ ok: true }); } return Response.json({ error: "Ação de estoque inválida." }, { status: 400 });
   } catch (error) { return apiError(error); }
 }

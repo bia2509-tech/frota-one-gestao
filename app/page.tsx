@@ -3313,7 +3313,7 @@ function InvoicePage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [quotations, setQuotations] = useState<any[]>([]);
   const [showQuotation, setShowQuotation] = useState(false);
-  const [equipmentOptions, setEquipmentOptions] = useState<any[]>([]);
+  const [equipmentOptions, setEquipmentOptions] = useState<any[]>([]); const [costCenterOptions, setCostCenterOptions] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [productSummary, setProductSummary] = useState<any>(null);
   const [header, setHeader] = useState(emptyHeader);
@@ -3330,14 +3330,14 @@ function InvoicePage() {
     const [listResponse, optionsResponse] = await Promise.all([fetch(`/api/invoices?companyId=${encodeURIComponent(id)}`), fetch(`/api/invoices?companyId=${encodeURIComponent(id)}&options=1`)]);
     const list = await listResponse.json(), options = await optionsResponse.json();
     if (listResponse.ok) setInvoices(list.invoices || []); else setNotice(list.error || "Não foi possível carregar as notas.");
-    if (optionsResponse.ok) { setSuppliers(options.suppliers || []); setOrders(options.orders || []); setEquipmentOptions(options.equipment || []); setProducts(options.products || []); }
+    if (optionsResponse.ok) { setSuppliers(options.suppliers || []); setOrders(options.orders || []); setEquipmentOptions(options.equipment || []); setProducts(options.products || []); } try { const ccRes = await fetch(`/api/master-data?companyId=${encodeURIComponent(id)}&type=centro_custo`); const ccData = await ccRes.json(); if (ccRes.ok) setCostCenterOptions((ccData.records || []).filter((r: any) => r.active !== false)); } catch {}
   }
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const rows = data.companies || []; setCompanies(rows); if (rows[0]) { setCompanyId(rows[0].id); load(rows[0].id); } }).catch(() => setNotice("Não foi possível carregar as empresas.")); }, []);
   async function selectOrder(orderId: string) {
     setSelectedOrderId(orderId); if (!orderId) return;
     const response = await fetch(`/api/invoices?companyId=${encodeURIComponent(companyId)}&orderId=${encodeURIComponent(orderId)}`), data = await response.json();
     if (!response.ok) return setNotice(data.error || "Não foi possível carregar os itens da O.S.");
-    setItems(data.items || []); setNotice(`${data.items?.length || 0} item(ns) carregado(s) da O.S. ${data.order.orderNumber}. Confira os preços e impostos.`);
+    const matchedAsset = equipmentOptions.find((e) => e.id === data.order?.equipmentId); const pulledCc = data.order?.costCenter || matchedAsset?.costCenter || ""; if (pulledCc) setHeader((current) => ({ ...current, costCenter: pulledCc })); setItems(data.items || []); setNotice(`${data.items?.length || 0} item(ns) carregado(s) da O.S. ${data.order.orderNumber}.${pulledCc ? ` Centro de custo ${pulledCc} preenchido.` : ""} Confira os preços e impostos.`);
   }
   async function selectProduct(productId: string) {
     const product = products.find((row) => row.id === productId);
@@ -3424,7 +3424,7 @@ function InvoicePage() {
 <FuelField label="Data de entrada"><input type="date" className="input mt-1" value={header.entryDate} onChange={(e) => setHeader({ ...header, entryDate: e.target.value })}/></FuelField>
 <FuelField label="Nº pedido / requisição"><input className="input mt-1" value={header.purchaseOrder} onChange={(e) => setHeader({ ...header, purchaseOrder: e.target.value })}/></FuelField>
 <FuelField label="Fornecedor (Razão Social)"><input list="invoice-suppliers" required className="input mt-1" value={header.supplierName} onChange={(e) => { const supplier = suppliers.find((row) => row.name === e.target.value); setHeader({ ...header, supplierName: e.target.value, supplierId: supplier?.id || "" }); }}/><datalist id="invoice-suppliers">{suppliers.map((row) => <option key={row.id} value={row.name}/>)}</datalist></FuelField>
-<FuelField label="Centro de custo"><input required className="input mt-1" value={header.costCenter} onChange={(e) => setHeader({ ...header, costCenter: e.target.value })} placeholder="Obra / canteiro"/></FuelField>
+<FuelField label="Centro de custo"><input required list="invoice-cost-centers" className="input mt-1" value={header.costCenter} onChange={(e) => setHeader({ ...header, costCenter: e.target.value })} placeholder="Selecione ou digite o centro de custo"/><datalist id="invoice-cost-centers">{costCenterOptions.map((cc: any) => <option key={cc.id} value={cc.code ? `${cc.code} - ${cc.name}` : cc.name}/>)}</datalist></FuelField>
 <FuelField label="Vencimento"><input type="date" className="input mt-1" value={header.dueDate} onChange={(e) => setHeader({ ...header, dueDate: e.target.value })}/></FuelField>
 <FuelField label="Nº da O.S."><select className="input mt-1" value={selectedOrderId} onChange={(e) => selectOrder(e.target.value)}><option value="">Sem O.S. / lançamento direto</option>{orders.map((row) => <option key={row.id} value={row.id}>{row.orderNumber} • {row.fleetNumber} • {row.plate || "Sem placa"}</option>)}</select></FuelField>
 <FuelField label="Chave de acesso NF-e"><input className="input mt-1" maxLength={44} value={header.accessKey} onChange={(e) => setHeader({ ...header, accessKey: e.target.value.replace(/\D/g, "") })} placeholder="44 dígitos"/></FuelField>
@@ -3436,7 +3436,7 @@ function InvoicePage() {
 <FuelField label="Categoria"><input required list="invoice-categories" className="input mt-1" value={item.category} onChange={(e) => setItem({ ...item, category: e.target.value })}/><datalist id="invoice-categories">{[...new Set(products.map((row) => row.category))].map((value) => <option key={value} value={value}/>)}</datalist></FuelField>
 <FuelField label="Quantidade"><input type="number" min="0.001" step="0.001" className="input mt-1" value={item.quantity} onChange={(e) => { const q = Number(e.target.value); setItem({ ...item, quantity: q, endsAt: item.startsAt ? calcContractEndDate(item.startsAt, q) : "" }); }}/></FuelField>
 <FuelField label="Preço unitário"><input type="number" min="0" step="0.01" className="input mt-1" value={item.unitPrice} onChange={(e) => setItem({ ...item, unitPrice: Number(e.target.value) })}/></FuelField>
-<FuelField label="Equipamento"><select className="input mt-1" value={item.equipmentId} onChange={(e) => setItem({ ...item, equipmentId: e.target.value })}><option value="">Despesa geral da obra</option>{equipmentOptions.map((row) => <option key={row.id} value={row.id}>{row.fleetNumber} • {row.plate || "Sem placa"}</option>)}</select></FuelField>
+<FuelField label="Equipamento"><select className="input mt-1" value={item.equipmentId} onChange={(e) => { const eqId = e.target.value; const eqObj = equipmentOptions.find((r) => r.id === eqId); if (!header.costCenter && eqObj?.costCenter) setHeader((c) => ({ ...c, costCenter: eqObj.costCenter })); setItem({ ...item, equipmentId: eqId }); }}><option value="">Despesa geral da obra</option>{equipmentOptions.map((row) => <option key={row.id} value={row.id}>{row.fleetNumber} • {row.plate || "Sem placa"}</option>)}</select></FuelField>
 {productSummary && <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm xl:col-span-6"><strong>Histórico desta compra:</strong> menor preço {productSummary.minimumPriceCents == null ? "ainda não registrado" : money(productSummary.minimumPriceCents)}{productSummary.minimumSupplier ? ` • ${productSummary.minimumSupplier}` : ""}; última compra {productSummary.lastPurchaseDate ? productSummary.lastPurchaseDate.split("-").reverse().join("/") : "não registrada"}{productSummary.lastSupplier ? ` • ${productSummary.lastSupplier}` : ""}.</div>}<FuelField label="NCM"><input className="input mt-1" value={item.ncm} onChange={(e) => setItem({ ...item, ncm: e.target.value })}/></FuelField>
 <FuelField label="CFOP"><input className="input mt-1" value={item.cfop} onChange={(e) => setItem({ ...item, cfop: e.target.value })}/></FuelField>
 <FuelField label="CST"><input className="input mt-1" value={item.cst} onChange={(e) => setItem({ ...item, cst: e.target.value })}/></FuelField>
@@ -4510,7 +4510,7 @@ function ReopenRequestButton({ companyId, module, entityType, entityId, label, s
 function DeletionApprovalPanel({ companyId }: { companyId: string }) {
   const [rows, setRows] = useState<any[]>([]), [canApprove, setCanApprove] = useState(false), [message, setMessage] = useState("");
   async function load() { if (!companyId) return; const response = await fetch(`/api/deletion-requests?companyId=${encodeURIComponent(companyId)}`), data = await response.json(); if (response.ok) { setRows(data.requests || []); setCanApprove(Boolean(data.canApprove)); } else setMessage(data.error || "Não foi possível carregar as solicitações."); }
-  useEffect(() => { load(); }, [companyId]);
+  useEffect(() => { load(); }, [companyId]); const nextProductCode = String((Array.isArray(rows) ? rows : []).reduce((max, ri) => { const n1 = parseInt(String(ri.code || "").replace(/\D/g, ""), 10); return Number.isFinite(n1) && n1 > max ? n1 : max; }, 0) + 1).padStart(4, "0"); useEffect(() => { if (!editingId) setForm((c: any) => c.code === nextProductCode ? c : { ...c, code: nextProductCode }); }, [editingId, nextProductCode]);
   async function decide(id: string, decision: "approved" | "rejected") {
     const note = decision === "approved" ? "" : window.prompt("Informe o motivo da rejeição:") ?? "";
     if (decision === "rejected" && note.trim().length < 5) return setMessage("Informe o motivo da rejeição.");
@@ -6407,7 +6407,7 @@ function ProductCatalog({ companyId, companies, onCompany, onBack }: { companyId
   const categories = [...new Set([...rows.map((row) => row.category).filter(Boolean), "Combustíveis", "Lubrificantes e fluidos", "Motor e alimentação", "Arrefecimento", "Emissões e escapamento", "Transmissão e embreagem", "Freios", "Suspensão e direção", "Pneus e rodas", "Elétrica e eletrônica", "Iluminação e sinalização", "Climatização", "Cabine e carroceria", "Hidráulica de implementos", "Implementos e material rodante", "Materiais gerais de oficina", "Ferramentas e segurança", "Lavagem e conservação", "Transporte e locação", "Seguros e regularização", "Despesas de viagem", "Documentação e regularização", "Despesas administrativas"])]
     .sort((a, b) => String(a).localeCompare(String(b), "pt-BR", { sensitivity: "base" }));
   async function load() { if (!companyId) return; const response = await fetch(`/api/products?companyId=${encodeURIComponent(companyId)}`), data = await response.json(); if (response.ok) setRows(data.products || []); else setMessage(data.error || "Não foi possível carregar os produtos."); }
-  useEffect(() => { load(); }, [companyId]);
+  useEffect(() => { load(); }, [companyId]); const nextProductCode = String((Array.isArray(rows) ? rows : []).reduce((max, ri) => { const n1 = parseInt(String(ri.code || "").replace(/\D/g, ""), 10); return Number.isFinite(n1) && n1 > max ? n1 : max; }, 0) + 1).padStart(4, "0"); useEffect(() => { if (!editingId) setForm((c: any) => c.code === nextProductCode ? c : { ...c, code: nextProductCode }); }, [editingId, nextProductCode]);
   async function save(event: React.FormEvent) { event.preventDefault(); const response = await offlineRequest("/api/products", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingId, ...form }) }); const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível salvar o produto."); setMessage(editingId ? "Produto atualizado." : "Produto cadastrado."); setForm(empty); setEditingId(null); await load(); }
   async function remove(row: any) {
     if (!window.confirm(`Excluir “${row.name}”? Se houver movimentação em Nota Fiscal, o cadastro será apenas inativado para preservar o histórico.`)) return;
@@ -6451,7 +6451,7 @@ function SupplierCatalog({ companyId, companies, onCompany, onBack }: { companyI
   const [rows, setRows] = useState<any[]>([]), [form, setForm] = useState<any>(empty), [editingId, setEditingId] = useState<string | null>(null), [tab, setTab] = useState<"registration"|"financial">("registration"), [message, setMessage] = useState(""), [canDelete, setCanDelete] = useState(false);
   const [supplierSearch, setSupplierSearch] = useState(""), [supplierSortBy, setSupplierSortBy] = useState("name"), [supplierSortDirection, setSupplierSortDirection] = useState<"asc" | "desc">("asc"), [supplierStatus, setSupplierStatus] = useState("all");
   async function load() { if (!companyId) return; const response = await fetch(`/api/suppliers?companyId=${encodeURIComponent(companyId)}`), data = await response.json(); if (response.ok) { setRows(data.suppliers || []); setCanDelete(Boolean(data.canDelete)); } else setMessage(data.error || "Não foi possível carregar os fornecedores."); }
-  useEffect(() => { load(); }, [companyId]);
+  useEffect(() => { load(); }, [companyId]); const nextProductCode = String((Array.isArray(rows) ? rows : []).reduce((max, ri) => { const n1 = parseInt(String(ri.code || "").replace(/\D/g, ""), 10); return Number.isFinite(n1) && n1 > max ? n1 : max; }, 0) + 1).padStart(4, "0"); useEffect(() => { if (!editingId) setForm((c: any) => c.code === nextProductCode ? c : { ...c, code: nextProductCode }); }, [editingId, nextProductCode]);
   async function save(event: React.FormEvent) { event.preventDefault(); const response = await offlineRequest("/api/suppliers", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingId, ...form }) }); const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível salvar."); setMessage(editingId ? "Fornecedor atualizado." : "Fornecedor cadastrado."); setEditingId(null); setForm(empty); await load(); }
   async function remove(row: any) { if (!window.confirm(`Excluir o fornecedor “${row.name}”? Esta ação não poderá ser desfeita.`)) return; const response = await fetch(`/api/suppliers?companyId=${encodeURIComponent(companyId)}&id=${encodeURIComponent(row.id)}`, { method: "DELETE" }); const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível excluir o fornecedor."); setMessage("Fornecedor excluído pelo administrador master."); if (editingId === row.id) { setEditingId(null); setForm(empty); } await load(); }
   const field = (label: string, key: string, type = "text") => <FuelField label={label}><input type={type} className="input mt-1" value={form[key] || ""} onChange={(e) => setForm({ ...form, [key]: e.target.value })}/></FuelField>; const normTax = String(form.taxId || "").replace(/\D/g, ""); const normName = String(form.name || "").trim().toLowerCase(); const duplicateSupplier = (normTax || normName) ? rows.find((ri) => ri.id !== editingId && (((normTax && String(ri.taxId || "").replace(/\D/g, "") === normTax) || (normName && String(ri.name || "").trim().toLowerCase() === normName)))) : null
@@ -7086,7 +7086,7 @@ function CompanyDetail({ label, value, tone }: { label: string; value: string; t
 function ContractForm({ close }: { close: () => void }) {
   const [companies, setCompanies] = useState<{ id: string; tradeName: string }[]>([]);
   const [suppliers, setSuppliers] = useState<any[]>([]);
-  const [equipmentOptions, setEquipmentOptions] = useState<any[]>([]);
+  const [equipmentOptions, setEquipmentOptions] = useState<any[]>([]); const [costCenterOptions, setCostCenterOptions] = useState<any[]>([]);
   const [initialContracts, setInitialContracts] = useState<any[]>([]);
   const [contractProjects, setContractProjects] = useState<any[]>([]);
   const [form, setForm] = useState({ companyId: "", number: "", object: "", contractType: "Locação de equipamento sem operador", documentKind: "initial", parentContractId: "", amendmentNumber: "1", supplierName: "", projectName: "", startsAt: "", endsAt: "" });
@@ -7626,7 +7626,7 @@ function FuelCreditNotesManager({ companyId, suppliers }: { companyId: string; s
     const data = await response.json();
     if (response.ok) setRows(data.credits || []); else setNotice(data.error || "Não foi possível consultar os créditos.");
   }
-  useEffect(() => { load(); }, [companyId]);
+  useEffect(() => { load(); }, [companyId]); const nextProductCode = String((Array.isArray(rows) ? rows : []).reduce((max, ri) => { const n1 = parseInt(String(ri.code || "").replace(/\D/g, ""), 10); return Number.isFinite(n1) && n1 > max ? n1 : max; }, 0) + 1).padStart(4, "0"); useEffect(() => { if (!editingId) setForm((c: any) => c.code === nextProductCode ? c : { ...c, code: nextProductCode }); }, [editingId, nextProductCode]);
   async function save(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setNotice("");
     const response = await fetch("/api/fuel/stock", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, action: "register-credit", supplierId, creditNumber: number, issueDate: date, originalAmount: Number(amount) }) });

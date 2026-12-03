@@ -5634,8 +5634,8 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const totalGrossCents = Number(ap.payableCents || 0) + Number(data.movement?.valueCents || 0) + Number(financial?.reimbursementCents || 0) + Number(quickSummary?.reimbursementCents || 0) + Number(data.fuel?.totalCents || 0) + Number(financial?.tireWashLubricationCents || 0) + Number(quickSummary?.tireCents || 0) + Number(quickSummary?.washCents || 0) + Number(financial?.partsServicesCents || 0) + Number(quickSummary?.otherCents || 0);
       const reimbursementCents = Number(financial?.reimbursementCents || 0) + Number(quickSummary?.reimbursementCents || 0);
       const tireWashCents = Number(financial?.tireWashLubricationCents || 0) + Number(quickSummary?.tireCents || 0) + Number(quickSummary?.washCents || 0);
-      const otherDiscountCents = Number(financial?.lessorChargeCents || 0);
-      const totalDiscountCents = Number(ap.discountCents || 0) + otherDiscountCents;
+      const autoLessorChargeCents = (data.daily || []).reduce((acc: number, row: any) => acc + (row.services || []).filter((it: any) => it.paymentResponsibility === "company_charge_lessor").reduce((s: number, it: any) => s + Number(it.totalCents || 0), 0), 0); const autoLessorPartsCents = (data.daily || []).reduce((acc: number, row: any) => acc + (row.services || []).filter((it: any) => it.paymentResponsibility === "lessor").reduce((s: number, it: any) => s + Number(it.totalCents || 0), 0), 0); const otherDiscountCents = Number(financial?.lessorChargeCents || 0) > 0 ? Number(financial.lessorChargeCents) : (Number(quickSummary?.lessorChargeCents || 0) || autoLessorChargeCents); const partsDiscountCents = Number(financial?.partsServicesCents || 0) > 0 ? Number(financial.partsServicesCents) : (Number(quickSummary?.partsServicesCents || 0) || autoLessorPartsCents);
+      const totalDiscountCents = Number(ap.discountCents || 0) + otherDiscountCents + partsDiscountCents;
       const company = companies.find((row) => row.id === companyId);
       let workTitle = ""; try { const wr = await fetch(`/api/master-data?companyId=${encodeURIComponent(companyId)}&type=obra`, { cache: "no-store" }); if (wr.ok) { const wd = await wr.json(); const wl = wd.records || wd.works || wd.items || []; const m = wl.find((w: any) => String(w.name || "").trim()) || wl[0]; if (m?.name) workTitle = String(m.name).trim(); } } catch {} const finalObra = workTitle || data.equipment.workName || company?.tradeName || company?.name || data.equipment.projectName || "-";
     set("E5", finalObra); set("G6", data.equipment.frontName || "-");
@@ -5685,7 +5685,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       ] as [string, number, number][];
       for (const [column, offset, value] of extraSummary) set(`${column}${r(19 + offset)}`, value, '"R$" #,##0.00');
       set(`H${r(29)}`, otherDiscountCents / 100, '"R$" #,##0.00');
-      set(`H${r(30)}`, Number(financial?.partsServicesCents || 0) / 100, '"R$" #,##0.00');
+      set(`H${r(30)}`, partsDiscountCents / 100, '"R$" #,##0.00');
       set(`H${r(31)}`, totalDiscountCents / 100, '"R$" #,##0.00');
       set(`H${r(32)}`, totalGrossCents / 100, '"R$" #,##0.00');
       set(`H${r(33)}`, Number(data.totals.lessorInvoiceCents || 0) / 100, '"R$" #,##0.00');

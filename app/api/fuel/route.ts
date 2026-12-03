@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, or, sql } from "drizzle-orm";
+﻿import { and, asc, eq, gte, lte, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   auditLog, equipment, fiscalCreditNotes, fiscalInvoices, fuelConvoySequences, fuelConvoys,
@@ -181,7 +181,7 @@ export async function POST(request: Request) {
         const litersMilli = Math.round(Number(input.liters) * 1000);
         const unitPriceMilli = Math.round(Number(input.unitPrice) * 1000);
         const calculated = Number(input.liters) * Number(input.unitPrice), total = Number(input.total) || calculated;
-        if (Math.abs(total - calculated) > 0.05) throw new Error("Valor total diverge de litros vezes preço por litro.");
+        if (Math.abs(total - calculated) > 1.00) throw new Error("Valor total diverge de litros vezes preço por litro.");
         const totalCents = Math.round(total * 100);
         const requisition = input.requisitionCoupon?.trim() || input.rn?.trim() || "";
         if (requisition) {

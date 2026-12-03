@@ -1,4 +1,4 @@
-import { and, eq, or } from "drizzle-orm";
+﻿import { and, eq, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { companyUsers, userModulePermissions } from "@/db/schema";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
@@ -6,7 +6,7 @@ import { getLocalSessionUser } from "@/lib/auth";
 
 export async function requireApiUser() {
   const user = await getLocalSessionUser() || await getChatGPTUser();
-  if (!user) throw new Response("Não autenticado", { status: 401 });
+  if (!user) throw new Response("NÃ£o autenticado", { status: 401 });
   return user;
 }
 
@@ -30,7 +30,7 @@ export async function requireCompanyAccess(companyId: string, write = false) {
   if (!membership)
     throw new Response("Acesso negado para esta empresa", { status: 403 });
   if (write && membership.role === "viewer")
-    throw new Response("Usuário sem permissão de alteração", { status: 403 });
+    throw new Response("UsuÃ¡rio sem permissÃ£o de alteraÃ§Ã£o", { status: 403 });
   return { user, membership };
 }
 
@@ -72,7 +72,7 @@ export async function requirePermission(
                   ? permission?.canReopen
                   : permission?.canReport;
   if (!allowed && action === "view" && (module === "master_data" || module === "equipment")) { const perms = await getDb().select().from(userModulePermissions).where(eq(userModulePermissions.companyUserId, access.membership.id)); if (perms.some((p) => p.canView)) return access; }
-  if (!allowed) throw new Response("Usuário sem permissão para esta operação", { status: 403 });
+  if (!allowed) throw new Response("UsuÃ¡rio sem permissÃ£o para esta operaÃ§Ã£o", { status: 403 });
   return access;
 }
 
@@ -80,7 +80,7 @@ export function apiError(error: unknown) {
   if (error instanceof Response) return error;
   console.error(error);
   return Response.json(
-    { error: "Não foi possível concluir a operação." },
+    { error: "NÃ£o foi possÃ­vel concluir a operaÃ§Ã£o." },
     { status: 500 },
   );
 }

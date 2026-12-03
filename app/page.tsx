@@ -6342,7 +6342,7 @@ function MasterDataPage() {
       let totalImported = 0; for (let offset = 0; offset < records.length; offset += 25) { const chunk = records.slice(offset, offset + 25); setMessage(`Importando profissionais: ${Math.min(offset + chunk.length, records.length)} de ${records.length}...`); const response = await fetch("/api/master-data", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, type: "profissional", records: chunk }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || `Falha no lote ${Math.floor(offset / 25) + 1} (${response.status}).`); totalImported += Number(data.imported || chunk.length); }
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Não foi possível importar.");
-       setMessage(`${data.imported} profissionais do efetivo incluídos ou atualizados.`);
+       setMessage(`${totalImported} profissionais do efetivo incluídos ou atualizados.`);
       await load(companyId, "profissional");
     } catch (error: any) {
       setMessage(error?.message || "Não foi possível ler a planilha.");

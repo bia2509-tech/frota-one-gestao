@@ -6331,8 +6331,8 @@ function MasterDataPage() {
       const headerIndex = rows.findIndex((row) => row.some((cell) => normalize(cell).startsWith("NOME")) && row.some((cell) => normalize(cell).includes("FUNCAO")));
       if (headerIndex < 0) throw new Error("Não encontrei as colunas NOME e FUNÇÃO.");
       const headers = rows[headerIndex].map(normalize);
-      const col = (...names: string[]) => headers.findIndex((header) => names.some((name) => header === name || header.startsWith(name)));
-      const indexes = { code: col("MATR", "RE"), name: col("NOME"), job: col("FUNCAO"), admission: col("ADMISSAO"), integration1: col("INTEGRACAO 1"), integration2: col("INTEGRACAO 2"), integration3: col("INTEGRACAO 3"), observation: col("OBSERVACAO", "OBSERVACOES"), site: col("CANTEIRO"), cpf: col("CPF"), status: col("SITUACAO", "STATUS"), supervisor: col("SUPERVISOR"), laborType: col("MO DIR/IND"), sex: col("SEXO"), nationality: col("NACIONALIDADE"), city: col("CIDADE"), state: col("UF"), sector: col("SETOR"), team: col("EQUIPE") };
+      const col = (...names: string[]) => headers.findIndex((header) => names.some((name) => header === name || header.startsWith(name) || header.includes(name)));
+      const indexes = { code: col("MATR", "RE"), name: col("NOME", "COLABORADOR", "FUNCIONARIO", "PROFISSIONAL"), job: col("FUNCAO"), admission: col("ADMISSAO"), integration1: col("INTEGRACAO 1"), integration2: col("INTEGRACAO 2"), integration3: col("INTEGRACAO 3"), observation: col("OBSERVACAO", "OBSERVACOES"), site: col("CANTEIRO"), cpf: col("CPF"), status: col("SITUACAO", "STATUS"), supervisor: col("SUPERVISOR"), laborType: col("MO DIR/IND"), sex: col("SEXO"), nationality: col("NACIONALIDADE"), city: col("CIDADE"), state: col("UF"), sector: col("SETOR"), team: col("EQUIPE") };
       const records = rows.slice(headerIndex + 1).map((row) => {
         const get = (index: number) => index >= 0 ? String(row[index] || "").trim() : "";
         const job = get(indexes.job), name = get(indexes.name);

@@ -4510,7 +4510,7 @@ function ReopenRequestButton({ companyId, module, entityType, entityId, label, s
 function DeletionApprovalPanel({ companyId }: { companyId: string }) {
   const [rows, setRows] = useState<any[]>([]), [canApprove, setCanApprove] = useState(false), [message, setMessage] = useState("");
   async function load() { if (!companyId) return; const response = await fetch(`/api/deletion-requests?companyId=${encodeURIComponent(companyId)}`), data = await response.json(); if (response.ok) { setRows(data.requests || []); setCanApprove(Boolean(data.canApprove)); } else setMessage(data.error || "Não foi possível carregar as solicitações."); }
-  useEffect(() => { load(); }, [companyId]); const nextProductCode = String((Array.isArray(rows) ? rows : []).reduce((max, ri) => { const n1 = parseInt(String(ri.code || "").replace(/\D/g, ""), 10); return Number.isFinite(n1) && n1 > max ? n1 : max; }, 0) + 1).padStart(4, "0"); useEffect(() => { if (!editingId) setForm((c: any) => c.code === nextProductCode ? c : { ...c, code: nextProductCode }); }, [editingId, nextProductCode]);
+  useEffect(() => { load(); }, [companyId]);
   async function decide(id: string, decision: "approved" | "rejected") {
     const note = decision === "approved" ? "" : window.prompt("Informe o motivo da rejeição:") ?? "";
     if (decision === "rejected" && note.trim().length < 5) return setMessage("Informe o motivo da rejeição.");
@@ -6407,7 +6407,7 @@ function ProductCatalog({ companyId, companies, onCompany, onBack }: { companyId
   const categories = [...new Set([...rows.map((row) => row.category).filter(Boolean), "Combustíveis", "Lubrificantes e fluidos", "Motor e alimentação", "Arrefecimento", "Emissões e escapamento", "Transmissão e embreagem", "Freios", "Suspensão e direção", "Pneus e rodas", "Elétrica e eletrônica", "Iluminação e sinalização", "Climatização", "Cabine e carroceria", "Hidráulica de implementos", "Implementos e material rodante", "Materiais gerais de oficina", "Ferramentas e segurança", "Lavagem e conservação", "Transporte e locação", "Seguros e regularização", "Despesas de viagem", "Documentação e regularização", "Despesas administrativas"])]
     .sort((a, b) => String(a).localeCompare(String(b), "pt-BR", { sensitivity: "base" }));
   async function load() { if (!companyId) return; const response = await fetch(`/api/products?companyId=${encodeURIComponent(companyId)}`), data = await response.json(); if (response.ok) setRows(data.products || []); else setMessage(data.error || "Não foi possível carregar os produtos."); }
-  useEffect(() => { load(); }, [companyId]); const nextProductCode = String((Array.isArray(rows) ? rows : []).reduce((max, ri) => { const n1 = parseInt(String(ri.code || "").replace(/\D/g, ""), 10); return Number.isFinite(n1) && n1 > max ? n1 : max; }, 0) + 1).padStart(4, "0"); useEffect(() => { if (!editingId) setForm((c: any) => c.code === nextProductCode ? c : { ...c, code: nextProductCode }); }, [editingId, nextProductCode]);
+  useEffect(() => { load(); }, [companyId]);
   async function save(event: React.FormEvent) { event.preventDefault(); const response = await offlineRequest("/api/products", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingId, ...form }) }); const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível salvar o produto."); setMessage(editingId ? "Produto atualizado." : "Produto cadastrado."); setForm(empty); setEditingId(null); await load(); }
   async function remove(row: any) {
     if (!window.confirm(`Excluir “${row.name}”? Se houver movimentação em Nota Fiscal, o cadastro será apenas inativado para preservar o histórico.`)) return;
@@ -7626,7 +7626,7 @@ function FuelCreditNotesManager({ companyId, suppliers }: { companyId: string; s
     const data = await response.json();
     if (response.ok) setRows(data.credits || []); else setNotice(data.error || "Não foi possível consultar os créditos.");
   }
-  useEffect(() => { load(); }, [companyId]); const nextProductCode = String((Array.isArray(rows) ? rows : []).reduce((max, ri) => { const n1 = parseInt(String(ri.code || "").replace(/\D/g, ""), 10); return Number.isFinite(n1) && n1 > max ? n1 : max; }, 0) + 1).padStart(4, "0"); useEffect(() => { if (!editingId) setForm((c: any) => c.code === nextProductCode ? c : { ...c, code: nextProductCode }); }, [editingId, nextProductCode]);
+  useEffect(() => { load(); }, [companyId]);
   async function save(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setNotice("");
     const response = await fetch("/api/fuel/stock", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, action: "register-credit", supplierId, creditNumber: number, issueDate: date, originalAmount: Number(amount) }) });
@@ -7640,7 +7640,6 @@ function FuelCreditNotesManager({ companyId, suppliers }: { companyId: string; s
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th></tr></thead><tbody>{rows.map((r) => <tr key={r.id}><td>{r.supplierName}</td><td>{r.creditNumber}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td></tr>)}{!rows.length && <tr><td colSpan={6} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>;</div>
 }
-
 
 
 

@@ -3375,14 +3375,14 @@ function InvoicePage() {
       await workbook.xlsx.load(await templateResponse.arrayBuffer());
       const sheet = workbook.worksheets[0]; const itemsTotalCents = (detail.items || []).reduce((sum: number, it: any) => sum + Number(it.totalCents || Math.round(Number(it.quantity || 0) * Number(it.unitPriceCents || 0))), 0); const totalCents = Number(detail.invoice.totalCents || 0) > 0 ? Number(detail.invoice.totalCents) : itemsTotalCents;
       const issue = String(detail.invoice.issueDate || "").split("-");
-      sheet.getCell("B3").value = `单位/部门：\nEntidade/Departamento\n${detail.invoice.costCenter || "SEPCO1"}`;
-      sheet.getCell("N3").value = `${issue[0] || ""} 年 ${issue[1] || ""} 月 ${issue[2] || ""} 日\n${issue[2] || ""}/${issue[1] || ""}/${issue[0] || ""}`;
-      sheet.getCell("B4").value = `事由 / Assunto: NF ${detail.invoice.invoiceNumber} • ${detail.invoice.supplierName}`;
-      (detail.items || []).slice(0, 6).forEach((row: any, index: number) => {
-        const line = 7 + index, lineCents = Number(row.totalCents || (Number(row.quantity || 0) * Number(row.unitPriceCents || 0)));
-        sheet.getCell(`B${line}`).value = row.description || ""; sheet.getCell(`E${line}`).value = Number(row.quantity || 0);
-        sheet.getCell(`F${line}`).value = lineCents / 100; sheet.getCell(`N${line}`).value = lineCents / 100;
-      });
+      const supObj = (Array.isArray(suppliers) ? suppliers : []).find((s: any) => s.id === detail.invoice.supplierId || String(s.name || "").trim().toUpperCase() === String(detail.invoice.supplierName || "").trim().toUpperCase()); const cnpjVal = detail.invoice.supplierCnpj || supObj?.cnpj || ""; const serviceDesc = String(detail.invoice.observation || [...new Set((detail.items || []).map((it: any) => String(it.description || "").trim()).filter(Boolean))].join(" / ") || "").trim(); sheet.getCell("B4").value = `事由 / Assunto: ${detail.invoice.supplierName || ""}${cnpjVal ? ` • CNPJ: ${cnpjVal}` : ""}${serviceDesc ? ` — ${serviceDesc}` : ""}`; sheet.getCell("B4").alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+      const eqIds = [...new Set([detail.invoice.equipmentId, ...(detail.items || []).map((it: any) => it.equipmentId)].filter(Boolean))];
+      const eqLabels = eqIds.map((eid: any) => { const eq = (Array.isArray(equipmentOptions) ? equipmentOptions : []).find((e: any) => e.id === eid); return eq ? `${eq.plate || eq.fleetNumber || ""}${eq.plate && eq.fleetNumber ? ` (${eq.fleetNumber})` : ""}`.trim() : ""; }).filter(Boolean);
+      const lineNote = eqLabels.length ? `Placa: ${eqLabels.join(", ")}` : (serviceDesc || "");
+      sheet.getCell("B7").value = `NF ${detail.invoice.invoiceNumber}${lineNote ? ` • ${lineNote}` : ""}`; sheet.getCell("B7").alignment = { horizontal: "left", vertical: "middle", wrapText: true }; sheet.getCell("E7").value = 1; sheet.getCell("F7").value = totalCents / 100; sheet.getCell("N7").value = totalCents / 100;
+
+
+
       sheet.getCell("F13").value = totalCents / 100; sheet.getCell("N13").value = totalCents / 100;
       sheet.getCell("D14").value = chineseUppercaseMoney(totalCents);
       sheet.getCell("D14").alignment = { horizontal: "left", vertical: "middle", wrapText: true };
@@ -7640,9 +7640,6 @@ function FuelCreditNotesManager({ companyId, suppliers }: { companyId: string; s
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th></tr></thead><tbody>{rows.map((r) => <tr key={r.id}><td>{r.supplierName}</td><td>{r.creditNumber}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td></tr>)}{!rows.length && <tr><td colSpan={6} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>;</div>
 }
-
-
-
 
 
 

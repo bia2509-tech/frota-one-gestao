@@ -6729,9 +6729,9 @@ function PermissionsPage() {
           onChange={(e) => { const selected = users.find((item) => item.id === e.target.value); setUser(e.target.value); if (selected) setProfile(roleLabel[selected.role] || "Consulta"); setSaved(false); }}
         >
           <option value="">Selecione o usuário</option>
-          {users.map((item) => <option key={item.id} value={item.id}>{item.displayName || item.email || "Usuário"} • {roleLabel[item.role] || item.role}</option>)}
+          {(Array.isArray(users) ? users : []).map((item) => <option key={item.id} value={item.id}>{item.displayName || item.email || "Usuário"} • {roleLabel[item.role] || item.role}</option>)}
         </select>
-        <select className="input w-auto" value={users.find((item) => item.id === user)?.role || ""} onChange={async (e) => { const role = e.target.value; const selected = users.find((item) => item.id === user); if (!selected) return; const response = await fetch("/api/users", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, companyUserId: user, role }) }); const data = await response.json().catch(() => ({})); if (!response.ok) { setUserMessage(data.error || "Não foi possível alterar o perfil."); return; } setProfile(roleLabel[role] || role); setUserMessage("Perfil do usuário atualizado."); await loadUsers(); }} disabled={!user}>
+        <select className="input w-auto" value={(Array.isArray(users) ? users : []).find((item) => item.id === user)?.role || ""} onChange={async (e) => { const role = e.target.value; const selected = users.find((item) => item.id === user); if (!selected) return; const response = await fetch("/api/users", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, companyUserId: user, role }) }); const data = await response.json().catch(() => ({})); if (!response.ok) { setUserMessage(data.error || "Não foi possível alterar o perfil."); return; } setProfile(roleLabel[role] || role); setUserMessage("Perfil do usuário atualizado."); await loadUsers(); }} disabled={!user}>
           <option value="">Perfil do usuário</option>
           <option value="company_admin">Administrador</option>
           <option value="manager">Gestor</option>
@@ -6740,7 +6740,7 @@ function PermissionsPage() {
             <option value="assistente">Assistente</option>
           <option value="operator">Operador</option>
           <option value="viewer">Consulta</option>
-          {users.find((item) => item.id === user)?.role === "super_admin" && <option value="super_admin">Administrador geral</option>}
+          {(Array.isArray(users) ? users : []).find((item) => item.id === user)?.role === "super_admin" && <option value="super_admin">Administrador geral</option>}
         </select>
       </div>
       {profile === "Administrador" && <div className="border-b border-blue-200 bg-blue-50 px-5 py-4"><div className="font-bold text-blue-900">Administrador / 管理员 — acesso total</div><p className="mt-1 text-sm text-blue-800">Pode cadastrar e alterar usuários, empresas, fornecedores, obras, centros de custo e equipamentos; consultar e alterar todos os registros; aprovar, cancelar, reabrir e gerar todos os relatórios.</p></div>}
@@ -6763,7 +6763,7 @@ function PermissionsPage() {
             {modules.map((m) => (
               <tr key={m}>
                 <td className="font-semibold">{m}</td>
-                {(rules[m] || [false, false, false, false, false, false, false, false]).map((checked, i) => (
+                {(rules?.[m] || [false, false, false, false, false, false, false, false]).map((checked, i) => (
                   <td key={i} className="text-center">
                     <input
                       aria-label={`${["Visualizar", "Incluir", "Alterar", "Excluir", "Aprovar", "Cancelar", "Reabrir", "Relatórios"][i]} ${m}`}

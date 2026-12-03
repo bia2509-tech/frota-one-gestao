@@ -3317,7 +3317,7 @@ function InvoicePage() {
   const [products, setProducts] = useState<any[]>([]);
   const [productSummary, setProductSummary] = useState<any>(null);
   const [header, setHeader] = useState(emptyHeader);
-  const [selectedOrderId, setSelectedOrderId] = useState("");
+  const [selectedOrderId, setSelectedOrderId] = useState(""); 
   const [items, setItems] = useState<any[]>([]);
   const [item, setItem] = useState({ productId: "", description: "", category: "Peças de manutenção", quantity: 1, unitPrice: 0, equipmentId: "", ncm: "", cfop: "", cst: "", freight: 0, discount: 0, ipi: 0, icms: 0, cbs: 0, ibs: 0, stockEntry: false });
   const [payments, setPayments] = useState([{ amount: 0, dueDate: "", paymentMethod: "Boleto" }]);
@@ -3431,7 +3431,7 @@ function InvoicePage() {
 <FuelField label="Observação"><input className="input mt-1" value={header.observation} onChange={(e) => setHeader({ ...header, observation: e.target.value })}/></FuelField>
 <div className="flex items-end gap-4 pb-2"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={header.pickedUp} onChange={(e) => setHeader({ ...header, pickedUp: e.target.checked })}/>Retirada</label><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={header.stockUpdated} onChange={(e) => setHeader({ ...header, stockUpdated: e.target.checked })}/>Atualizar estoque</label></div></div>
       <div className="border-b border-blue-200 bg-blue-50 px-5 py-3 text-sm text-blue-900"><strong>Itens da O.S.:</strong> ao escolher uma ordem de compra e serviços, os itens cadastrados nela são carregados automaticamente.</div>
-      <form onSubmit={addItem} className="grid gap-3 border-b border-slate-200 bg-slate-50 p-4 md:grid-cols-4 xl:grid-cols-6"><FuelField label="Produto / serviço cadastrado"><select className="input mt-1" value={item.productId} onChange={(e) => selectProduct(e.target.value)}><option value="">Lançamento manual</option>{products.map((row) => <option key={row.id} value={row.id}>{row.code} • {row.name}</option>)}</select></FuelField>
+      <form onSubmit={addItem} className="grid gap-3 border-b border-slate-200 bg-slate-50 p-4 md:grid-cols-4 xl:grid-cols-6"><FuelField label="Produto / serviço (digite código ou nome)"><input list="invoice-products" className="input mt-1" value={item.productSearch ?? (item.productId ? (() => { const pr = products.find((p) => p.id === item.productId); return pr ? `${pr.code} • ${pr.name}` : item.description; })() : item.description)} onChange={(e) => { const v = e.target.value; const matched = products.find((p) => `${p.code} • ${p.name}` === v || p.code === v.trim() || String(p.name || "").toLowerCase() === v.trim().toLowerCase()); if (matched) { selectProduct(matched.id); setItem((cur) => ({ ...cur, productSearch: `${matched.code} • ${matched.name}` })); } else { setItem((cur) => ({ ...cur, productId: "", productSearch: v, description: v })); } }} placeholder="Digite código ou nome do produto"/><datalist id="invoice-products">{products.map((row) => <option key={row.id} value={`${row.code} • ${row.name}`}/>)}</datalist></FuelField>
 <FuelField label="Descrição"><input required className="input mt-1" value={item.description} onChange={(e) => setItem({ ...item, description: e.target.value })}/></FuelField>
 <FuelField label="Categoria"><input required list="invoice-categories" className="input mt-1" value={item.category} onChange={(e) => setItem({ ...item, category: e.target.value })}/><datalist id="invoice-categories">{[...new Set(products.map((row) => row.category))].map((value) => <option key={value} value={value}/>)}</datalist></FuelField>
 <FuelField label="Quantidade"><input type="number" min="0.001" step="0.001" className="input mt-1" value={item.quantity} onChange={(e) => { const q = Number(e.target.value); setItem({ ...item, quantity: q, endsAt: item.startsAt ? calcContractEndDate(item.startsAt, q) : "" }); }}/></FuelField>
@@ -7086,7 +7086,7 @@ function CompanyDetail({ label, value, tone }: { label: string; value: string; t
 function ContractForm({ close }: { close: () => void }) {
   const [companies, setCompanies] = useState<{ id: string; tradeName: string }[]>([]);
   const [suppliers, setSuppliers] = useState<any[]>([]);
-  const [equipmentOptions, setEquipmentOptions] = useState<any[]>([]); const [costCenterOptions, setCostCenterOptions] = useState<any[]>([]);
+  const [equipmentOptions, setEquipmentOptions] = useState<any[]>([]); 
   const [initialContracts, setInitialContracts] = useState<any[]>([]);
   const [contractProjects, setContractProjects] = useState<any[]>([]);
   const [form, setForm] = useState({ companyId: "", number: "", object: "", contractType: "Locação de equipamento sem operador", documentKind: "initial", parentContractId: "", amendmentNumber: "1", supplierName: "", projectName: "", startsAt: "", endsAt: "" });

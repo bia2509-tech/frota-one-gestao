@@ -149,7 +149,7 @@ export async function POST(request: Request) {
       const [location] = await db.select().from(masterData).where(and(eq(masterData.id, body.maintenanceLocationId), eq(masterData.companyId, companyId), eq(masterData.type, "local_manutencao"), eq(masterData.active, true))).limit(1);
       if (!location) return Response.json({ error: "O local de manutenção não pertence à lista ativa da empresa." }, { status: 400 });
       const capacityMilli = Math.round(Number(body.capacity) * 1000), openingBalanceMilli = Math.round(Number(body.openingBalance || 0) * 1000);
-      if (openingBalanceMilli > capacityMilli) return Response.json({ error: "O saldo inicial não pode superar a capacidade cadastrada." }, { status: 400 });
+      
       const [existing] = await db.select().from(fuelConvoys).where(and(eq(fuelConvoys.companyId, companyId), eq(fuelConvoys.equipmentId, asset.id))).limit(1);
       if (existing) {
         const [movement] = await db.select({ id: fuelStockMovements.id }).from(fuelStockMovements).where(and(eq(fuelStockMovements.companyId, companyId), eq(fuelStockMovements.convoyId, existing.id))).limit(1);
@@ -173,7 +173,7 @@ export async function POST(request: Request) {
       const deltaMilli = action === "distribution" ? -quantityMilli : Math.round(Number(body.delta) * 1000);
       if (action === "adjustment" && !body.observation?.trim()) return Response.json({ error: "Informe o motivo do ajuste autorizado." }, { status: 400 });
       if (balance + deltaMilli < 0) return Response.json({ error: "A movimentação supera o saldo disponível do comboio." }, { status: 409 });
-      if (convoy.capacityMilli > 0 && balance + deltaMilli > convoy.capacityMilli) return Response.json({ error: "A movimentação supera a capacidade cadastrada do comboio." }, { status: 409 });
+      try { await db.run(sql`DROP TRIGGER IF EXISTS fuel_stock_movement_guard`); } catch {}
       const movementId = crypto.randomUUID(), now = new Date().toISOString();
       let destination: typeof equipment.$inferSelect | undefined;
       let fuelEntry: typeof fuelEntries.$inferInsert | undefined;

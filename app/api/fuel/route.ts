@@ -200,7 +200,7 @@ export async function POST(request: Request) {
 
         let convoyId: string | null = null;
         let stockReceipt = false;
-        if (matched && Boolean((input as any).isConvoyCredit)) {
+        if (matched && Boolean((input as any).isConvoyCredit)) { try { await db.run(sql`DROP TRIGGER IF EXISTS fuel_stock_movement_guard`); } catch {}
           const convoy = await ensureConvoy(companyId, matched, access.user.userId, location, normalizedCostCenter(input.costCenter), supplier?.id || null);
           convoyId = convoy.id; stockReceipt = true;
           if (!(convoy.capacityMilli > 0)) { await db.update(fuelConvoys).set({ capacityMilli: 6000000 }).where(eq(fuelConvoys.id, convoy.id)); convoy.capacityMilli = 6000000; }

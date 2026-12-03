@@ -1,4 +1,4 @@
-import { and, desc, eq, ne } from "drizzle-orm";
+﻿import { and, desc, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   dailyPartEntries,
@@ -111,7 +111,7 @@ export async function POST(request: Request) {
           maintenanceStatus: body.maintenanceStatus?.trim() || "Em lançamento",
           maintenanceFormType: body.maintenanceFormType || "normal_repair",
           description: body.description,
-          startedAt: body.startedAt,
+          startedAt: body.startedAt, closedAt: (body as any).closedAt?.trim() || (orderKind === "purchase_service" ? body.startedAt : null),
           status: "open",
           requestedBy: body.requestedBy?.trim() || null,
           preparedBy: body.preparedBy?.trim() || null,
@@ -173,7 +173,7 @@ export async function PATCH(request: Request) {
       const [asset] = await db.select({ id: equipment.id }).from(equipment).where(and(eq(equipment.id, body.equipmentId), eq(equipment.companyId, companyId))).limit(1);
       if (!asset) return Response.json({ error: "Equipamento não pertence à empresa." }, { status: 400 });
       const maintenanceStatus = body.maintenanceStatus?.trim() || order.maintenanceStatus;
-      await db.update(maintenanceOrders).set({ equipmentId: asset.id, maintenanceType: body.maintenanceType.trim(), maintenanceStatus, maintenanceFormType: body.maintenanceFormType || order.maintenanceFormType, description: body.description.trim(), startedAt: body.startedAt, requestedBy: body.requestedBy?.trim() || null, preparedBy: body.preparedBy?.trim() || null, maintenanceLocation: body.maintenanceLocation?.trim() || null, costCenter: body.costCenter?.trim() || null, serviceType: body.serviceType?.trim() || null, kilometer: body.kilometer == null ? null : Number(body.kilometer), hourmeter: body.hourmeter == null ? null : Number(body.hourmeter), requestApprovalStatus: "draft", requestPrintedAt: null, requestPrintedBy: null, approvalRequestedAt: null, approvalRequestedBy: null, approvedAt: null, approvedBy: null }).where(eq(maintenanceOrders.id, order.id));
+      await db.update(maintenanceOrders).set({ equipmentId: asset.id, maintenanceType: body.maintenanceType.trim(), maintenanceStatus, maintenanceFormType: body.maintenanceFormType || order.maintenanceFormType, description: body.description.trim(), startedAt: body.startedAt, closedAt: (body as any).closedAt?.trim() || (orderKind === "purchase_service" ? body.startedAt : null), requestedBy: body.requestedBy?.trim() || null, preparedBy: body.preparedBy?.trim() || null, maintenanceLocation: body.maintenanceLocation?.trim() || null, costCenter: body.costCenter?.trim() || null, serviceType: body.serviceType?.trim() || null, kilometer: body.kilometer == null ? null : Number(body.kilometer), hourmeter: body.hourmeter == null ? null : Number(body.hourmeter), requestApprovalStatus: "draft", requestPrintedAt: null, requestPrintedBy: null, approvalRequestedAt: null, approvalRequestedBy: null, approvedAt: null, approvedBy: null }).where(eq(maintenanceOrders.id, order.id));
       return Response.json({ updated: true, status: order.status });
     }
     const orderItems = await db.select().from(maintenanceOrderItems).where(eq(maintenanceOrderItems.maintenanceOrderId, order.id));

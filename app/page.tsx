@@ -3158,7 +3158,7 @@ function FuelPage() {
     const selected = id || companyId;
     if (!selected) return;
     const response = await fetch(`/api/fuel?companyId=${encodeURIComponent(selected)}`);
-    const data = await res.json();
+    const data = await response.json();
     if (response.ok) setEntries(data.entries || []);
   }
   useEffect(() => {
@@ -3204,8 +3204,8 @@ function FuelPage() {
   async function saveManual(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setMessage(""); setMessageIsError(false); setErrors([]);
     const response = await offlineRequest("/api/fuel", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...form, id: editingId || undefined, companyId, source: "manual" }) });
-    const data = await res.json(); setBusy(false);
-    if (!res.ok) { setMessageIsError(true); setMessage(data.error || "Não foi possível salvar."); setErrors(data.errors || []); return; }
+    const data = await response.json(); setBusy(false);
+    if (!response.ok) { setMessageIsError(true); setMessage(data.error || "Não foi possível salvar."); setErrors(data.errors || []); return; }
     setMode(null); setForm(emptyFuel()); setEditingId("");
     if (data.queued) setMessage(data.message);
     else { setMessage(editingId ? "Abastecimento corrigido e concluído novamente." : "Abastecimento registrado com sucesso."); load(); }
@@ -3244,8 +3244,8 @@ function FuelPage() {
         productCode: String(pick(row, "Código") || ""),
       }));
       const response = await offlineRequest("/api/fuel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, source: "spreadsheet", fileName: file.name, entries: rows }) });
-      const data = await res.json();
-      if (!res.ok) { setMessageIsError(true); setMessage(data.error || "Importação não realizada."); setErrors(data.errors || []); }
+      const data = await response.json();
+      if (!response.ok) { setMessageIsError(true); setMessage(data.error || "Importação não realizada."); setErrors(data.errors || []); }
       else { setMessage(`${data.imported} abastecimento(s) importado(s) com sucesso.`); setMode(null); load(); }
     } catch (error) { setMessageIsError(true); setMessage(error instanceof Error ? error.message : "Arquivo inválido."); }
     setBusy(false);
@@ -3336,8 +3336,8 @@ function InvoicePage() {
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const rows = data.companies || []; setCompanies(rows); if (rows[0]) { setCompanyId(rows[0].id); load(rows[0].id); } }).catch(() => setNotice("Não foi possível carregar as empresas.")); }, []);
   async function selectOrder(orderId: string) {
     setSelectedOrderId(orderId); if (!orderId) return;
-    const response = await fetch(`/api/invoices?companyId=${encodeURIComponent(companyId)}&orderId=${encodeURIComponent(orderId)}`), data = await res.json();
-    if (!res.ok) return setNotice(data.error || "Não foi possível carregar os itens da O.S.");
+    const response = await fetch(`/api/invoices?companyId=${encodeURIComponent(companyId)}&orderId=${encodeURIComponent(orderId)}`), data = await response.json();
+    if (!response.ok) return setNotice(data.error || "Não foi possível carregar os itens da O.S.");
     const matchedAsset = equipmentOptions.find((e) => e.id === data.order?.equipmentId); const pulledCc = data.order?.costCenter || matchedAsset?.costCenter || ""; if (pulledCc) setHeader((current) => ({ ...current, costCenter: pulledCc })); setItems(data.items || []); setNotice(`${data.items?.length || 0} item(ns) carregado(s) da O.S. ${data.order.orderNumber}.${pulledCc ? ` Centro de custo ${pulledCc} preenchido.` : ""} Confira os preços e impostos.`);
   }
   async function selectProduct(productId: string) {
@@ -3345,7 +3345,7 @@ function InvoicePage() {
     setItem((current) => ({ ...current, productId, description: product?.name || "", category: product?.category || current.category }));
     if (!productId) return setProductSummary(null);
     const response = await fetch(`/api/products?companyId=${encodeURIComponent(companyId)}&productId=${encodeURIComponent(productId)}`);
-    const data = await res.json();
+    const data = await response.json();
     setProductSummary(response.ok ? data.summary : null);
   }
   function addItem(event: React.FormEvent) {
@@ -3358,8 +3358,8 @@ function InvoicePage() {
   function updatePayment(index: number, key: string, value: string | number) { setPayments((rows) => rows.map((row, i) => i === index ? { ...row, [key]: value } : row)); }
   async function editInvoice(invoiceId: string) {
     setBusy(true); setNotice("Carregando nota fiscal...");
-    const response = await fetch(`/api/invoices?companyId=${encodeURIComponent(companyId)}&invoiceId=${encodeURIComponent(invoiceId)}`), data = await res.json();
-    setBusy(false); if (!res.ok) return setNotice(data.error || "Não foi possível carregar a nota fiscal.");
+    const response = await fetch(`/api/invoices?companyId=${encodeURIComponent(companyId)}&invoiceId=${encodeURIComponent(invoiceId)}`), data = await response.json();
+    setBusy(false); if (!response.ok) return setNotice(data.error || "Não foi possível carregar a nota fiscal.");
     setEditingInvoiceId(invoiceId);
     setHeader({ ...emptyHeader, ...data.invoice, supplierId: data.invoice.supplierId || "", supplierName: data.invoice.supplierName || "" });
     setItems(data.items || []); setPayments(data.payments?.length ? data.payments : [{ amount: 0, dueDate: "", paymentMethod: "Boleto" }]); setSelectedOrderId(data.invoice.maintenanceOrderId || ""); setMode("form"); setNotice("Nota fiscal aberta para alteração. Confira os dados e salve.");
@@ -3386,8 +3386,8 @@ function InvoicePage() {
   async function saveInvoice() {
     setBusy(true); setNotice("");
     const response = await offlineRequest("/api/invoices", { method: editingInvoiceId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, invoiceId: editingInvoiceId || undefined, action: editingInvoiceId ? "update" : undefined, ...header, maintenanceOrderId: selectedOrderId || null, payments, items }) });
-    const data = await res.json(); setBusy(false);
-    if (!res.ok) return setNotice(data.error || "Não foi possível salvar a nota fiscal.");
+    const data = await response.json(); setBusy(false);
+    if (!response.ok) return setNotice(data.error || "Não foi possível salvar a nota fiscal.");
     setNotice(data.queued ? data.message : `Nota fiscal salva e enviada para conferência. Total: ${(data.totalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`);
     if (!data.queued) {
       const savedInvoice = { id: data.id, invoiceNumber: header.invoiceNumber };
@@ -3572,14 +3572,14 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const rows = data.companies || []; setCompanies(rows); if (rows[0]) { setCompanyId(rows[0].id); loadCompany(rows[0].id); } }); }, []);
   async function openOrder(order: any) {
     setSelected(order); setClosingDate(order.closedAt || new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" })); setOrderDetailTab("order"); setMode("list"); setMessage(""); setEditingItemId(""); setItemForm(emptyItem);
-    if (order.orderKind === "purchase_service") { const response = await fetch(`/api/maintenance/items?companyId=${encodeURIComponent(companyId)}&orderId=${encodeURIComponent(order.id)}`), data = await res.json(); setItems(data.items || []); } else setItems([]);
+    if (order.orderKind === "purchase_service") { const response = await fetch(`/api/maintenance/items?companyId=${encodeURIComponent(companyId)}&orderId=${encodeURIComponent(order.id)}`), data = await response.json(); setItems(data.items || []); } else setItems([]);
   }
   async function createOrder(event: React.FormEvent) {
     event.preventDefault(); setMessage("");
     setSaving(true);
     const response = await offlineRequest("/api/maintenance", { method: editingOrderId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, ...orderForm, maintenanceOrderId: editingOrderId || undefined, action: editingOrderId ? "update" : undefined, kilometer: orderForm.kilometer === "" ? null : Number(orderForm.kilometer), hourmeter: orderForm.hourmeter === "" ? null : Number(orderForm.hourmeter) }) });
-    const data = await res.json(); setSaving(false);
-    if (!res.ok) return setMessage(data.error || "Não foi possível abrir a O.S.");
+    const data = await response.json(); setSaving(false);
+    if (!response.ok) return setMessage(data.error || "Não foi possível abrir a O.S.");
     setMessage(editingOrderId ? "O.S. atualizada com sucesso." : orderForm.orderKind === "daily_maintenance" ? "O.S. operacional aberta. O equipamento entrou em manutenção." : "O.S. Financeira / ADM aberta e pronta para receber peças e serviços.");
     if (data.emailDraft?.mailto) window.location.href = data.emailDraft.mailto;
     const createdId = data.maintenanceOrderId;
@@ -3600,7 +3600,7 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
   async function addItem(event: React.FormEvent) {
     event.preventDefault(); if (!selected) return;
     const response = await offlineRequest("/api/maintenance/items", { method: editingItemId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingItemId || undefined, maintenanceOrderId: selected.id, ...itemForm }) });
-    const data = await res.json(); if (!res.ok) return setMessage(data.error || "Não foi possível incluir o item.");
+    const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível incluir o item.");
     setItemForm(emptyItem); setEditingItemId(""); setMessage(editingItemId ? "Item e valores atualizados com sucesso. A Ficha deverá ser impressa novamente." : data.appropriationDestination === "Reembolso de avarias" ? "Item incluído. Ao concluir a O.S., o valor seguirá para Reembolso ao locador." : "Item incluído. O valor seguirá para o custo da obra após a conclusão."); await openOrder({ ...selected, requestApprovalStatus: "draft", requestPrintedAt: null });
   }
   function editItem(row: any) { setEditingItemId(row.id); setItemForm({ ...emptyItem, itemType: row.itemType, productService: row.productService, quantity: Number(row.quantityMilli) / 1000, unitPrice: Number(row.unitPriceCents) / 100, discount: Number(row.discountCents || 0) / 100, supplierName: row.supplierName || "", invoiceNumber: row.invoiceNumber || "", paymentResponsibility: row.paymentResponsibility, itemOrigin: row.itemOrigin || "direct_purchase", serviceClass: row.serviceClass, tirePreviousIdentification: row.tirePreviousIdentification || "", tireCurrentIdentification: row.tireCurrentIdentification || "", tireDot: row.tireDot || "", tireCondition: row.tireCondition || "new", tireRemovedDestination: row.tireRemovedDestination || "stock", batteryCertificateNumber: row.batteryCertificateNumber || "", batteryInvoiceNumber: row.batteryInvoiceNumber || "", observation: row.observation || "" }); setMessage("Altere os dados do item e confirme."); }
@@ -3609,7 +3609,7 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
     const effectiveClosingDate = closingDate.trim();
     if (!effectiveClosingDate) return setMessage("Informe a data real de encerramento da O.S.");
     const response = await offlineRequest("/api/maintenance", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, maintenanceOrderId: selected.id, action: "close", closedAt: effectiveClosingDate }) });
-    const data = await res.json(); if (!res.ok) return setMessage(data.error || "Não foi possível concluir a O.S.");
+    const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível concluir a O.S.");
     setMessage(selected.orderKind === "purchase_service" ? "O.S. concluída. Custos enviados para a apropriação." : "O.S. concluída. Equipamento liberado e período de manutenção encerrado."); await loadCompany(companyId); const refreshedResponse = await fetch(`/api/maintenance?companyId=${encodeURIComponent(companyId)}`); const refreshedData = await refreshedResponse.json(); const refreshedOrder = (refreshedData.orders || []).find((row: any) => row.id === selected.id); if (refreshedOrder) { setSelected(refreshedOrder); setClosingDate(refreshedOrder.closedAt || effectiveClosingDate); }
   }
   async function printRequestSheet() {
@@ -3675,12 +3675,12 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
     await offlineRequest("/api/maintenance", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, maintenanceOrderId: selected.id, action: "mark_printed" }) });
     await loadOrders(selected.id);
   }
-  async function approvalAction(action: "request_approval" | "approve") { if (!selected) return; const response = await offlineRequest("/api/maintenance", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, maintenanceOrderId: selected.id, action }) }); const data = await res.json(); if (!res.ok) return setMessage(data.error || "Não foi possível atualizar a Ficha."); const nextStatus = action === "approve" ? "approved" : "pending"; setSelected({ ...selected, maintenanceStatus: action === "approve" ? "Ficha aprovada" : "Aguardando aprovação da Ficha", requestApprovalStatus: nextStatus }); setMessage(action === "approve" ? "Ficha de Pedido aprovada. A O.S. já pode ser concluída." : "Ficha enviada para aprovação com todos os itens e fornecedores informados."); }
+  async function approvalAction(action: "request_approval" | "approve") { if (!selected) return; const response = await offlineRequest("/api/maintenance", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, maintenanceOrderId: selected.id, action }) }); const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível atualizar a Ficha."); const nextStatus = action === "approve" ? "approved" : "pending"; setSelected({ ...selected, maintenanceStatus: action === "approve" ? "Ficha aprovada" : "Aguardando aprovação da Ficha", requestApprovalStatus: nextStatus }); setMessage(action === "approve" ? "Ficha de Pedido aprovada. A O.S. já pode ser concluída." : "Ficha enviada para aprovação com todos os itens e fornecedores informados."); }
   async function saveQuotation(event: React.FormEvent) {
     event.preventDefault(); setSaving(true); setMessage("");
     const description = JSON.stringify({ needs: quotationForm.needs.filter((row:any)=>row.description.trim()), observation: quotationForm.observation.trim() });
     const response = await offlineRequest("/api/quotations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, ...quotationForm, description }) });
-    const data = await res.json(); setSaving(false); if (!res.ok) return setMessage(data.error || "Não foi possível salvar o mapa de cotação.");
+    const data = await response.json(); setSaving(false); if (!response.ok) return setMessage(data.error || "Não foi possível salvar o mapa de cotação.");
     setQuotationForm(emptyQuotation); setShowQuotation(false); setMessage("Mapa de cotação aprovado e disponível para vincular à O.S. Financeira / ADM."); await loadCompany(companyId);
   }
   function updateQuotationOption(index: number, key: string, value: any) { setQuotationForm((current: any) => ({ ...current, options: current.options.map((row: any, rowIndex: number) => rowIndex === index ? { ...row, [key]: value } : row) })); }
@@ -4048,16 +4048,16 @@ function Contracts({ query, setQuery, setModal: _setModal }: { query: string; se
     form.set("companyId", companyId); form.set("contractId", detail.contract.id); form.set("documentType", documentType);
     setSaving(true); setMessage("");
     const response = await fetch("/api/contract-documents", { method: "POST", body: form });
-    const data = await res.json(); setSaving(false);
-    if (!res.ok) return setMessage(data.error || "Não foi possível anexar o documento.");
+    const data = await response.json(); setSaving(false);
+    if (!response.ok) return setMessage(data.error || "Não foi possível anexar o documento.");
     await openContract(detail.contract.id); setMessage("Documento anexado ao contrato. O histórico permanece vinculado.");
-  }  async function openContract(contractId: string) { const response = await fetch(`/api/contracts?companyId=${encodeURIComponent(companyId)}&contractId=${encodeURIComponent(contractId)}`), data = await res.json(); if (!res.ok) return setMessage(data.error || "Não foi possível abrir o contrato."); setDetail(data); setFormalizationDraft({ status: data.contract.formalizationStatus || "not_informed", note: data.contract.formalizationNote || "" }); setAdding(false); setEditingContract(false); setEditingItemId(""); setItem(emptyItem); setMessage(""); }
-  async function addEquipment(event: React.FormEvent) { event.preventDefault(); if (!detail) return; setSaving(true); setMessage(""); const response = await offlineRequest("/api/contracts", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, contractId: detail.contract.id, action: "add_equipment", item }) }), data = await res.json(); setSaving(false); if (!res.ok) return setMessage(data.error || "Não foi possível adicionar o equipamento."); setAdding(false); setItem(emptyItem); await openContract(detail.contract.id); await load(companyId); setMessage("Equipamento adicionado ao contrato. O histórico das medições foi preservado."); }
+  }  async function openContract(contractId: string) { const response = await fetch(`/api/contracts?companyId=${encodeURIComponent(companyId)}&contractId=${encodeURIComponent(contractId)}`), data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível abrir o contrato."); setDetail(data); setFormalizationDraft({ status: data.contract.formalizationStatus || "not_informed", note: data.contract.formalizationNote || "" }); setAdding(false); setEditingContract(false); setEditingItemId(""); setItem(emptyItem); setMessage(""); }
+  async function addEquipment(event: React.FormEvent) { event.preventDefault(); if (!detail) return; setSaving(true); setMessage(""); const response = await offlineRequest("/api/contracts", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, contractId: detail.contract.id, action: "add_equipment", item }) }), data = await response.json(); setSaving(false); if (!response.ok) return setMessage(data.error || "Não foi possível adicionar o equipamento."); setAdding(false); setItem(emptyItem); await openContract(detail.contract.id); await load(companyId); setMessage("Equipamento adicionado ao contrato. O histórico das medições foi preservado."); }
   function startContractEdit() { setContractDraft({ number: detail.contract.number, object: detail.contract.object, supplierName: detail.contract.supplierName || "", projectName: detail.contract.projectName || "", status: detail.contract.status || "active" }); setEditingContract(true); }
-  async function saveFormalizationStatus() { if (!detail) return; setSaving(true); setMessage(""); const c = detail.contract; const response = await offlineRequest("/api/contracts", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, contractId: c.id, action: "update_contract", contract: { number: c.number, object: c.object, supplierName: c.supplierName, projectName: c.projectName, status: c.status, formalizationStatus: formalizationDraft.status, formalizationNote: formalizationDraft.note } }) }); const data = await res.json(); setSaving(false); if (!res.ok) return setMessage(data.error || "Could not update formalization status."); await openContract(c.id); await load(companyId); setMessage("Formalization status saved to contract history."); }
-  async function saveContract(event: React.FormEvent) { event.preventDefault(); setSaving(true); const response = await offlineRequest("/api/contracts", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, contractId: detail.contract.id, action: "update_contract", contract: contractDraft }) }), data = await res.json(); setSaving(false); if (!res.ok) return setMessage(data.error || "Não foi possível alterar o contrato."); await openContract(detail.contract.id); await load(companyId); setMessage("Contrato alterado. A movimentação foi registrada no histórico."); }
+  async function saveFormalizationStatus() { if (!detail) return; setSaving(true); setMessage(""); const c = detail.contract; const response = await offlineRequest("/api/contracts", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, contractId: c.id, action: "update_contract", contract: { number: c.number, object: c.object, supplierName: c.supplierName, projectName: c.projectName, status: c.status, formalizationStatus: formalizationDraft.status, formalizationNote: formalizationDraft.note } }) }); const data = await response.json(); setSaving(false); if (!response.ok) return setMessage(data.error || "Could not update formalization status."); await openContract(c.id); await load(companyId); setMessage("Formalization status saved to contract history."); }
+  async function saveContract(event: React.FormEvent) { event.preventDefault(); setSaving(true); const response = await offlineRequest("/api/contracts", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, contractId: detail.contract.id, action: "update_contract", contract: contractDraft }) }), data = await response.json(); setSaving(false); if (!response.ok) return setMessage(data.error || "Não foi possível alterar o contrato."); await openContract(detail.contract.id); await load(companyId); setMessage("Contrato alterado. A movimentação foi registrada no histórico."); }
   function startItemEdit(row: any) { setItemDraft({ startsAt: row.startsAt || "", endsAt: row.endsAt || "", quantity: Number(row.quantityMilli || 1000) / 1000, billingMode: row.billingMode, monthlyEquipment: Number(row.monthlyEquipmentCents || 0) / 100, monthlyOperator: Number(row.monthlyOperatorCents || 0) / 100, mobilization: Number(row.mobilizationCents || 0) / 100, demobilization: Number(row.demobilizationCents || 0) / 100, quantity: Number(row.quantityMilli || 1000) / 1000, status: row.status }); setEditingItemId(row.id); }
-  async function saveItem(event: React.FormEvent) { event.preventDefault(); setSaving(true); const response = await offlineRequest("/api/contracts", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, contractId: detail.contract.id, action: "update_equipment", itemId: editingItemId, item: itemDraft }) }), data = await res.json(); setSaving(false); if (!res.ok) return setMessage(data.error || "Não foi possível alterar o equipamento."); await openContract(detail.contract.id); await load(companyId); setMessage("Dados do equipamento alterados. A movimentação foi registrada no histórico."); }
+  async function saveItem(event: React.FormEvent) { event.preventDefault(); setSaving(true); const response = await offlineRequest("/api/contracts", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, contractId: detail.contract.id, action: "update_equipment", itemId: editingItemId, item: itemDraft }) }), data = await response.json(); setSaving(false); if (!response.ok) return setMessage(data.error || "Não foi possível alterar o equipamento."); await openContract(detail.contract.id); await load(companyId); setMessage("Dados do equipamento alterados. A movimentação foi registrada no histórico."); }
   function printContractAnnex() {
     if (!detail) return;
     const contract = detail.contract;
@@ -4247,7 +4247,7 @@ function ContractsOld({ query, setQuery, setModal }: { query: string; setQuery: 
   const [companyId, setCompanyId] = useState("");
   const [rows, setRows] = useState<any[]>([]);
   const [message, setMessage] = useState("");
-  async function load(id = companyId) { if (!id) return; const response = await fetch(`/api/contracts?companyId=${encodeURIComponent(id)}`), data = await res.json(); if (response.ok) setRows(data.contracts || []); else setMessage(data.error || "Não foi possível carregar os contratos."); }
+  async function load(id = companyId) { if (!id) return; const response = await fetch(`/api/contracts?companyId=${encodeURIComponent(id)}`), data = await response.json(); if (response.ok) setRows(data.contracts || []); else setMessage(data.error || "Não foi possível carregar os contratos."); }
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const list = data.companies || []; setCompanies(list); if (list[0]) { setCompanyId(list[0].id); load(list[0].id); } }); }, []);
   const filtered = rows.filter((row) => `${row.number} ${row.object} ${row.supplierName || ""}`.toLowerCase().includes(query.toLowerCase()));
   const today = new Date();
@@ -4474,7 +4474,7 @@ function DeletionRequestButton({ companyId, module, entityType, entityId, label,
     if (reason.trim().length < 10) return onSent?.("Informe uma justificativa com pelo menos 10 caracteres.");
     setBusy(true);
     const response = await fetch("/api/deletion-requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, module, entityType, entityId, entityLabel: label, reason, snapshot }) });
-    const data = await res.json(); setBusy(false);
+    const data = await response.json(); setBusy(false);
     onSent?.(response.ok ? data.message : data.error || "Não foi possível solicitar a exclusão.");
   }
   return <button type="button" disabled={busy} onClick={requestDeletion} className="row-action text-red-700 disabled:opacity-50"><Trash2 size={14}/>{busy ? "Enviando..." : "Solicitar exclusão"}</button>;
@@ -4488,7 +4488,7 @@ function ReopenRequestButton({ companyId, module, entityType, entityId, label, s
     if (reason.trim().length < 10) return onSent?.("Informe uma justificativa com pelo menos 10 caracteres.");
     setBusy(true);
     const response = await fetch("/api/deletion-requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, module, entityType: `reopen_${entityType}`, entityId, entityLabel: `Reabertura • ${label}`, reason, snapshot }) });
-    const data = await res.json(); setBusy(false);
+    const data = await response.json(); setBusy(false);
     onSent?.(response.ok ? data.message : data.error || "Não foi possível solicitar a reabertura.");
   }
   return <button type="button" disabled={busy} onClick={requestReopening} className="row-action text-blue-700 disabled:opacity-50"><RefreshCw size={14}/>{busy ? "Enviando..." : "Solicitar reabertura"}</button>;
@@ -4496,12 +4496,12 @@ function ReopenRequestButton({ companyId, module, entityType, entityId, label, s
 
 function DeletionApprovalPanel({ companyId }: { companyId: string }) {
   const [rows, setRows] = useState<any[]>([]), [canApprove, setCanApprove] = useState(false), [message, setMessage] = useState("");
-  async function load() { if (!companyId) return; const response = await fetch(`/api/deletion-requests?companyId=${encodeURIComponent(companyId)}`), data = await res.json(); if (response.ok) { setRows(data.requests || []); setCanApprove(Boolean(data.canApprove)); } else setMessage(data.error || "Não foi possível carregar as solicitações."); }
+  async function load() { if (!companyId) return; const response = await fetch(`/api/deletion-requests?companyId=${encodeURIComponent(companyId)}`), data = await response.json(); if (response.ok) { setRows(data.requests || []); setCanApprove(Boolean(data.canApprove)); } else setMessage(data.error || "Não foi possível carregar as solicitações."); }
   useEffect(() => { load(); }, [companyId]);
   async function decide(id: string, decision: "approved" | "rejected") {
     const note = decision === "approved" ? "" : window.prompt("Informe o motivo da rejeição:") ?? "";
     if (decision === "rejected" && note.trim().length < 5) return setMessage("Informe o motivo da rejeição.");
-    const response = await fetch("/api/deletion-requests", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id, decision, note }) }), data = await res.json();
+    const response = await fetch("/api/deletion-requests", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id, decision, note }) }), data = await response.json();
     setMessage(response.ok ? (decision === "approved" ? "Solicitação aprovada e registrada na auditoria." : "Solicitação rejeitada e mantida no histórico.") : data.error || "Não foi possível concluir a análise.");
     await load();
   }
@@ -4589,8 +4589,8 @@ function EquipmentPage() {
     setEquipmentTab("data"); setOpen(true); loadDocuments(record.id); loadMaintenanceHistory(record.id); window.scrollTo({ top: 0, behavior: "smooth" });
   }
   async function loadMaintenanceHistory(equipmentId: string) {
-    const response = await fetch(`/api/maintenance?companyId=${encodeURIComponent(companyId)}`), data = await res.json();
-    if (!res.ok) return setMaintenanceHistory([]);
+    const response = await fetch(`/api/maintenance?companyId=${encodeURIComponent(companyId)}`), data = await response.json();
+    if (!response.ok) return setMaintenanceHistory([]);
     const equipmentOrders = (data.orders || []).filter((row: any) => row.equipmentId === equipmentId);
     const enriched = await Promise.all(equipmentOrders.map(async (order: any) => { if (order.orderKind !== "purchase_service") return { ...order, items: [], totalCents: 0 }; const itemResponse = await fetch(`/api/maintenance/items?companyId=${encodeURIComponent(companyId)}&orderId=${encodeURIComponent(order.id)}`), itemData = await itemResponse.json(); const orderItems = itemResponse.ok ? itemData.items || [] : []; return { ...order, items: orderItems, totalCents: orderItems.reduce((sum: number, item: any) => sum + Number(item.totalCents || 0), 0) }; }));
     setMaintenanceHistory(enriched);
@@ -4598,7 +4598,7 @@ function EquipmentPage() {
   async function loadDocuments(equipmentId: string) {
     if (!companyId || !equipmentId) return setDocuments([]);
     const response = await fetch(`/api/equipment/documents?companyId=${encodeURIComponent(companyId)}&equipmentId=${encodeURIComponent(equipmentId)}`);
-    const data = await res.json(); if (response.ok) setDocuments(data.documents || []);
+    const data = await response.json(); if (response.ok) setDocuments(data.documents || []);
   }
   function valueAfterLabel(text: string, labels: string[], pattern = "[^\\n]{2,80}") {
     for (const label of labels) {
@@ -4667,8 +4667,8 @@ function EquipmentPage() {
     }
     const payload = new FormData(); payload.append("companyId", companyId); payload.append("equipmentId", equipmentId); payload.append("documentType", documentType); payload.append("file", file);
     const response = await fetch("/api/equipment/documents", { method: "POST", body: payload });
-    const data = await res.json(); setUploadingDocument("");
-    if (!res.ok) return setMessage(data.error || "Não foi possível enviar o documento.");
+    const data = await response.json(); setUploadingDocument("");
+    if (!response.ok) return setMessage(data.error || "Não foi possível enviar o documento.");
     setMessage("Documento anexado. Lendo os dados para preencher o cadastro..."); await loadDocuments(equipmentId);
     try {
       const total = await readDocument(file, documentType);
@@ -4680,8 +4680,8 @@ function EquipmentPage() {
   async function save(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setMessage("");
     const response = await offlineRequest("/api/equipment", { method: form.id ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(equipmentPayload()) });
-    const data = await res.json(); setBusy(false);
-    if (!res.ok) return setMessage(data.error || "Não foi possível salvar o equipamento.");
+    const data = await response.json(); setBusy(false);
+    if (!response.ok) return setMessage(data.error || "Não foi possível salvar o equipamento.");
     setMessage(data.queued ? data.message : form.id ? "Equipamento atualizado." : "Equipamento cadastrado. Agora você pode anexar os documentos.");
     if (!data.queued && !form.id && data.equipment?.id) setForm((current) => ({ ...current, id: data.equipment.id }));
     if (!data.queued) await load();
@@ -4900,7 +4900,7 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
     if (localMatch) return applyLastReading(localMatch);
     for (const lookupField of [field, field === "fleetNumber" ? "plate" : "fleetNumber"] as const) {
       const response = await fetch(`/api/equipment?companyId=${encodeURIComponent(companyId)}&${lookupField}=${encodeURIComponent(value)}`);
-      const data = await res.json();
+      const data = await response.json();
       if (response.ok && data.equipment) return applyLastReading(data.equipment);
     }
     setMessage("Equipamento não encontrado. Informe o ID ou a placa cadastrada.");
@@ -4910,7 +4910,7 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
     const selectedDate = new Date(`${form.entryDate}T12:00:00Z`);
     selectedDate.setUTCDate(selectedDate.getUTCDate() - 1);
     const previousDate = selectedDate.toISOString().slice(0, 10);
-    try { const response=await fetch(`/api/daily-parts?companyId=${encodeURIComponent(companyId)}&equipmentId=${encodeURIComponent(asset.id)}&to=${encodeURIComponent(previousDate)}`), data=await res.json(); if(response.ok) last=(data.entries||[])[0]||null; } catch {}
+    try { const response=await fetch(`/api/daily-parts?companyId=${encodeURIComponent(companyId)}&equipmentId=${encodeURIComponent(asset.id)}&to=${encodeURIComponent(previousDate)}`), data=await response.json(); if(response.ok) last=(data.entries||[])[0]||null; } catch {}
     const lastHourmeter = last?.hourmeterEnd ?? last?.hourmeterStart ?? asset.currentHourmeter ?? "";
     const lastKilometer = last?.kilometerEnd ?? last?.kilometerStart ?? asset.currentKilometer ?? "";
     setForm((current) => {
@@ -4932,7 +4932,7 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
     if (navigator.onLine) {
       try {
         const response = await fetch(`/api/maintenance?companyId=${encodeURIComponent(companyId)}`);
-        const data = await res.json();
+        const data = await response.json();
         if (response.ok) {
           rows = data.orders || [];
           localStorage.setItem(maintenanceCacheKey(companyId), JSON.stringify(rows));
@@ -4954,7 +4954,7 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
     } catch {}
     if (!navigator.onLine) return;
     const response = await fetch(`/api/equipment?companyId=${encodeURIComponent(id)}&dailyList=1`);
-    const data = await res.json();
+    const data = await response.json();
     if (response.ok) {
       const sorted = [...(data.equipment || [])].sort((a, b) =>
         String(a.fleetNumber || "").localeCompare(String(b.fleetNumber || ""), "pt-BR", { numeric: true, sensitivity: "base" })
@@ -4975,13 +4975,13 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
   async function loadHistory(id = companyId, date = form.entryDate) {
     if (!id || !navigator.onLine) return;
     const response = await fetch(`/api/daily-parts?companyId=${encodeURIComponent(id)}&date=${encodeURIComponent(date)}`);
-    const data = await res.json();
+    const data = await response.json();
     if (response.ok) setHistory(data.entries || []);
   }
   async function loadHistoryRange(id = companyId, from = historyFrom, to = historyTo) {
     if (!id || !navigator.onLine) return;
     const response = await fetch(`/api/daily-parts?companyId=${encodeURIComponent(id)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
-    const data = await res.json();
+    const data = await response.json();
     if (response.ok) setHistory(data.entries || []);
   }
   useEffect(() => {
@@ -5015,8 +5015,8 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
       kilometerEnd: form.kilometerEnd === "" ? null : roundReading(Number(form.kilometerEnd)),
     };
     const response = await offlineRequest("/api/daily-parts", { method: editingDailyId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, id: editingDailyId || undefined }) });
-    const data = await res.json(); setBusy(false);
-    if (!res.ok) return setMessage(data.error || "Não foi possível salvar a parte diária.");
+    const data = await response.json(); setBusy(false);
+    if (!response.ok) return setMessage(data.error || "Não foi possível salvar a parte diária.");
     setMessage(data.queued ? data.message : data.updated ? "Parte diária atualizada com sucesso para este equipamento e dia." : "Parte diária registrada com sucesso.");
     if (!data.queued) await loadHistory();
     setEditingDailyId("");
@@ -5099,7 +5099,7 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
       const payload = { companyId, equipmentId: item.equipmentId, fleetNumber: item.fleetNumber, plate: item.plate, entryDate: item.entryDate, status: item.status, maintenanceOrderNumber: item.maintenanceOrderNumber, hourmeterStart: item.hourmeterStart, hourmeterEnd: item.hourmeterEnd, kilometerStart: item.kilometerStart, kilometerEnd: item.kilometerEnd, observation: item.observation, source: "spreadsheet" };
       try {
         const response = await offlineRequest("/api/daily-parts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-        const data = await res.json();
+        const data = await response.json();
         if (response.ok) {
           const queued = Boolean(data.queued);
           results.push({ row: item.rowNumber, outcome: queued ? "queued" : "imported", entryDate: item.entryDate, fleetNumber: item.fleetNumber, plate: item.plate, status: item.status, errorType: queued ? "Aguardando sincronização" : "-", detail: queued ? "Adicionado à fila deste computador." : "Importado com sucesso." });
@@ -5221,8 +5221,8 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
       if (!rows.length) throw new Error("A planilha não tem linhas de manutenção para importar.");
       if (!window.confirm(`Importar ${rows.length} registro(s) de manutenção operacional? A importação criará as O.S. operacionais; a Parte Diária consultará essas O.S. ao lançar o equipamento e a data.`)) return;
       const response = await fetch("/api/maintenance/import-frotamanu", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, rows }) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Não foi possível importar as manutenções.");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Não foi possível importar as manutenções.");
       const result = data.result || {};
       const errors = (result.rejected || []).map((item: any) => ({ row: item.row, error: item.reason }));
       setImportErrors(errors);
@@ -5289,7 +5289,7 @@ function MobileChecklistPage() {
   const [history, setHistory] = useState<any[]>([]), [message, setMessage] = useState(""), [saving, setSaving] = useState(false);
   const asset = equipmentRows.find((row) => row.id === equipmentId);
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const rows = data.companies || []; setCompanies(rows); if (rows[0]) selectCompany(rows[0].id); }); }, []);
-  async function selectCompany(id: string) { setCompanyId(id); const response = await fetch(`/api/equipment?companyId=${encodeURIComponent(id)}`), data = await res.json(); setEquipmentRows(data.equipment || []); setEquipmentId(""); setHistory([]); }
+  async function selectCompany(id: string) { setCompanyId(id); const response = await fetch(`/api/equipment?companyId=${encodeURIComponent(id)}`), data = await response.json(); setEquipmentRows(data.equipment || []); setEquipmentId(""); setHistory([]); }
   async function selectEquipment(id: string) {
     setEquipmentId(id); setMessage(""); const selected = equipmentRows.find((row) => row.id === id); if (!selected) return;
     const [modelResponse, historyResponse] = await Promise.all([fetch(`/api/master-data?companyId=${encodeURIComponent(companyId)}&type=checklist_item`), fetch(`/api/equipment/checklists?companyId=${encodeURIComponent(companyId)}&equipmentId=${encodeURIComponent(id)}`)]);
@@ -5298,7 +5298,7 @@ function MobileChecklistPage() {
     setItems((matches.length ? matches.map((row: any) => ({ label: row.name, result: "ok", observation: "", photoName: "" })) : newEntryChecklist())); setHistory(historyData.checklists || []);
   }
   function update(index: number, key: string, value: string) { setItems((rows) => rows.map((row, current) => current === index ? { ...row, [key]: value } : row)); }
-  async function save() { if (!equipmentId) return setMessage("Selecione o equipamento."); setSaving(true); setMessage(""); const response = await offlineRequest("/api/equipment/checklists", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, equipmentId, checklistType, status, items, observation }) }); const data = await res.json(); setSaving(false); if (!res.ok) return setMessage(data.error || "Não foi possível salvar o checklist."); setMessage("Checklist salvo e vinculado ao histórico do equipamento."); await selectEquipment(equipmentId); }
+  async function save() { if (!equipmentId) return setMessage("Selecione o equipamento."); setSaving(true); setMessage(""); const response = await offlineRequest("/api/equipment/checklists", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, equipmentId, checklistType, status, items, observation }) }); const data = await response.json(); setSaving(false); if (!response.ok) return setMessage(data.error || "Não foi possível salvar o checklist."); setMessage("Checklist salvo e vinculado ao histórico do equipamento."); await selectEquipment(equipmentId); }
   return <div className="mx-auto max-w-3xl space-y-4">
     <section className="panel p-4 sm:p-5"><div className="mb-4 flex items-center gap-3"><div className="iconbox blue"><ClipboardCheck size={21}/></div><div><h3 className="font-black">Checklist móvel</h3><p className="text-sm text-slate-500">Preenchimento rápido pelo celular.</p></div></div>
       <div className="grid gap-3 sm:grid-cols-2"><FuelField label="Empresa"><select className="input mt-1" value={companyId} onChange={(e) => selectCompany(e.target.value)}>{companies.map((row) => <option key={row.id} value={row.id}>{row.tradeName}</option>)}</select></FuelField>
@@ -5332,9 +5332,9 @@ function QuickServicesPage() {
   async function selectCompany(id: string) { setCompanyId(id); setClosingSupplier(""); const [assets, services, suppliersResponse, productsResponse, professionalsResponse, costsResponse] = await Promise.all([fetch(`/api/equipment?companyId=${encodeURIComponent(id)}`), fetch(`/api/quick-services?companyId=${encodeURIComponent(id)}`), fetch(`/api/suppliers?companyId=${encodeURIComponent(id)}`), fetch(`/api/products?companyId=${encodeURIComponent(id)}`), fetch(`/api/master-data?companyId=${encodeURIComponent(id)}&type=profissional`), fetch(`/api/master-data?companyId=${encodeURIComponent(id)}&type=centro_custo`)]); const a = await assets.json(), s = await services.json(), suppliersData = await suppliersResponse.json(), productsData = await productsResponse.json(), professionalsData = await professionalsResponse.json(), costsData = await costsResponse.json(); setEquipmentRows(a.equipment || []); setEntries(s.entries || []); setServiceSuppliers(suppliersData.suppliers || []); setServiceProducts(productsData.products || []); setServiceProfessionals(professionalsData.records || []); setServiceCosts(costsData.records || []); }
   function selectAsset(id: string, lookup = "") { const asset = equipmentRows.find((row) => row.id === id); setEquipmentLookup(lookup || (asset ? `${asset.fleetNumber}${asset.plate ? ` / ${asset.plate}` : ""}` : "")); setForm({ ...form, equipmentId: id, fleetNumber: asset?.fleetNumber || "", plate: asset?.plate || "", driverName: asset?.operatorName || "", costCenter: asset?.costCenter || asset?.projectName || "", kilometer: asset?.currentKilometer ?? "", hourmeter: asset?.currentHourmeter ?? "" }); }
   function lookupAsset(value: string) { setEquipmentLookup(value); const normalized = value.trim().toLocaleUpperCase("pt-BR"); const compact = normalized.replace(/[^A-Z0-9]/g, ""); const found = equipmentRows.find((row) => String(row.fleetNumber || "").trim().toLocaleUpperCase("pt-BR") === normalized || String(row.plate || "").trim().toLocaleUpperCase("pt-BR") === normalized || String(row.plate || "").replace(/[^A-Z0-9]/gi, "").toLocaleUpperCase("pt-BR") === compact); if (found) return selectAsset(found.id, value); setForm({ ...form, equipmentId: "", fleetNumber: "", plate: "", driverName: "", costCenter: "", kilometer: "", hourmeter: "" }); }
-  async function save(event: React.FormEvent) { event.preventDefault(); if (duplicateSupplier) { setMessage("Atenção: já existe um fornecedor cadastrado com este CNPJ/CPF ou Razão Social. Cadastro duplicado bloqueado."); return; } if (!form.equipmentId) return setMessage("Digite e selecione um ID/frota ou uma placa cadastrada para o equipamento."); setBusy(true); const response = await offlineRequest("/api/quick-services", { method: editingQuickId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingQuickId || undefined, source: "manual", ...form }) }); const data = await res.json(); setBusy(false); if (!res.ok) return setMessage(data.error || data.errors?.[0]?.error || "Não foi possível salvar."); const generated = data.entries?.[0]?.systemNumber; setMessage(editingQuickId ? "Serviço corrigido e concluído novamente." : `O.S. ${String(generated || 0).padStart(6, "0")} criada e enviada para a apropriação.`); setForm(empty); setEquipmentLookup(""); setEditingQuickId(""); setMode("list"); await selectCompany(companyId); }
+  async function save(event: React.FormEvent) { event.preventDefault(); if (duplicateSupplier) { setMessage("Atenção: já existe um fornecedor cadastrado com este CNPJ/CPF ou Razão Social. Cadastro duplicado bloqueado."); return; } if (!form.equipmentId) return setMessage("Digite e selecione um ID/frota ou uma placa cadastrada para o equipamento."); setBusy(true); const response = await offlineRequest("/api/quick-services", { method: editingQuickId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingQuickId || undefined, source: "manual", ...form }) }); const data = await response.json(); setBusy(false); if (!response.ok) return setMessage(data.error || data.errors?.[0]?.error || "Não foi possível salvar."); const generated = data.entries?.[0]?.systemNumber; setMessage(editingQuickId ? "Serviço corrigido e concluído novamente." : `O.S. ${String(generated || 0).padStart(6, "0")} criada e enviada para a apropriação.`); setForm(empty); setEquipmentLookup(""); setEditingQuickId(""); setMode("list"); await selectCompany(companyId); }
   function editQuick(row: any) { setEditingQuickId(row.id); setEquipmentLookup(`${row.fleetNumber}${row.plate ? ` / ${row.plate}` : ""}`); setForm({ entryDate: row.entryDate, equipmentId: row.equipmentId, fleetNumber: row.fleetNumber, plate: row.plate || "", category: row.category, serviceDescription: row.serviceDescription, supplierName: row.supplierName || "", driverName: row.driverName || "", quantity: row.quantityMilli / 1000, unitPrice: row.unitPriceCents / 100, kilometer: row.kilometer ?? "", hourmeter: row.hourmeter ?? "", costCenter: row.costCenter || "", requisitionNumber: row.requisitionNumber || "", paymentResponsibility: row.paymentResponsibility, invoiceNumber: row.invoiceNumber || "", observation: row.observation || "" }); setMode("manual"); }
-  async function importFile(file?: File) { if (!file) return; setBusy(true); const XLSX = await import("xlsx"), book = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true }); const rows = XLSX.utils.sheet_to_json<any>(book.Sheets[book.SheetNames[0]], { defval: "" }).map((row: any) => ({ entryDate: row.DATA instanceof Date ? row.DATA.toISOString().slice(0,10) : String(row.DATA || row.Data || "").split("/").reverse().join("-"), fleetNumber: String(row.ID || row.FROTA || ""), plate: String(row.PLACA || ""), category: row.CATEGORIA || "Borracharia", serviceDescription: row.SERVICO || row.DESCRICAO || "", supplierName: row.FORNECEDOR || "", driverName: row.MOTORISTA || "", quantity: Number(row.QUANTIDADE || 1), unitPrice: Number(row.VALOR_UNITARIO || row.VALOR || 0), kilometer: row.KM || "", hourmeter: row.HORIMETRO || "", costCenter: row.CENTRO_CUSTO || "", requisitionNumber: row.REQUISICAO || "", paymentResponsibility: String(row.PAGAMENTO || "").toLowerCase().includes("locador") ? "lessor" : "company", invoiceNumber: row.NF || "", observation: row.OBSERVACAO || "" })); const response = await offlineRequest("/api/quick-services", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, source: "spreadsheet", fileName: file.name, entries: rows }) }); const data = await res.json(); setBusy(false); setMessage(`${data.inserted || 0} registro(s) importado(s). ${data.errors?.length || 0} divergência(s).`); await selectCompany(companyId); setMode("list"); }
+  async function importFile(file?: File) { if (!file) return; setBusy(true); const XLSX = await import("xlsx"), book = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true }); const rows = XLSX.utils.sheet_to_json<any>(book.Sheets[book.SheetNames[0]], { defval: "" }).map((row: any) => ({ entryDate: row.DATA instanceof Date ? row.DATA.toISOString().slice(0,10) : String(row.DATA || row.Data || "").split("/").reverse().join("-"), fleetNumber: String(row.ID || row.FROTA || ""), plate: String(row.PLACA || ""), category: row.CATEGORIA || "Borracharia", serviceDescription: row.SERVICO || row.DESCRICAO || "", supplierName: row.FORNECEDOR || "", driverName: row.MOTORISTA || "", quantity: Number(row.QUANTIDADE || 1), unitPrice: Number(row.VALOR_UNITARIO || row.VALOR || 0), kilometer: row.KM || "", hourmeter: row.HORIMETRO || "", costCenter: row.CENTRO_CUSTO || "", requisitionNumber: row.REQUISICAO || "", paymentResponsibility: String(row.PAGAMENTO || "").toLowerCase().includes("locador") ? "lessor" : "company", invoiceNumber: row.NF || "", observation: row.OBSERVACAO || "" })); const response = await offlineRequest("/api/quick-services", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, source: "spreadsheet", fileName: file.name, entries: rows }) }); const data = await response.json(); setBusy(false); setMessage(`${data.inserted || 0} registro(s) importado(s). ${data.errors?.length || 0} divergência(s).`); await selectCompany(companyId); setMode("list"); }
   function downloadModel() { const headers = [["DATA","ID","PLACA","CATEGORIA","SERVICO","FORNECEDOR","MOTORISTA","QUANTIDADE","VALOR_UNITARIO","KM","HORIMETRO","CENTRO_CUSTO","REQUISICAO","PAGAMENTO","NF","OBSERVACAO"]]; import("xlsx").then((XLSX) => { const book = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(headers), "SERVICOS_RAPIDOS"); XLSX.writeFile(book, "MODELO_SERVICOS_RAPIDOS.xlsx"); }); }
   function printQuickServiceClosing() {
     if (!closingRows.length) { setMessage("Não há serviços confirmados para este fornecedor e período."); return; }
@@ -5393,8 +5393,8 @@ function WorksPage() {
   const [companies, setCompanies] = useState<any[]>([]), [companyId, setCompanyId] = useState(""), [records, setRecords] = useState<any[]>([]); const [open, setOpen] = useState(false), [message, setMessage] = useState("");
   const [form, setForm] = useState({ code: "", name: "", client: "", contract: "", city: "", state: "PI", startsAt: "", endsAt: "", responsible: "", status: "Ativa", fronts: "", costCenters: "" });
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const rows=data.companies||[]; setCompanies(rows); if(rows[0]) selectCompany(rows[0].id); }); }, []);
-  async function selectCompany(id:string){setCompanyId(id); const response=await fetch(`/api/master-data?companyId=${encodeURIComponent(id)}&type=obra`),data=await res.json(); setRecords(data.records||[]);}
-  async function save(e:React.FormEvent){e.preventDefault(); const description=JSON.stringify(form); const response=await offlineRequest("/api/master-data",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companyId,type:"obra",code:form.code,name:form.name,description})}); const data=await res.json(); if(!response.ok)return setMessage(data.error||"Não foi possível cadastrar a obra."); setMessage("Obra cadastrada com frentes e centros de custo informados."); setOpen(false); setForm({ code:"",name:"",client:"",contract:"",city:"",state:"PI",startsAt:"",endsAt:"",responsible:"",status:"Ativa",fronts:"",costCenters:""}); await selectCompany(companyId);}
+  async function selectCompany(id:string){setCompanyId(id); const response=await fetch(`/api/master-data?companyId=${encodeURIComponent(id)}&type=obra`),data=await response.json(); setRecords(data.records||[]);}
+  async function save(e:React.FormEvent){e.preventDefault(); const description=JSON.stringify(form); const response=await offlineRequest("/api/master-data",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({companyId,type:"obra",code:form.code,name:form.name,description})}); const data=await response.json(); if(!response.ok)return setMessage(data.error||"Não foi possível cadastrar a obra."); setMessage("Obra cadastrada com frentes e centros de custo informados."); setOpen(false); setForm({ code:"",name:"",client:"",contract:"",city:"",state:"PI",startsAt:"",endsAt:"",responsible:"",status:"Ativa",fronts:"",costCenters:""}); await selectCompany(companyId);}
   return <div className="space-y-4"><section className="panel p-4"><div className="flex flex-wrap items-end justify-between gap-3"><FuelField label="Empresa"><select className="input mt-1 min-w-64" value={companyId} onChange={(e)=>selectCompany(e.target.value)}>{companies.map((row)=><option key={row.id} value={row.id}>{row.tradeName}</option>)}</select></FuelField>
 <button className="btn-primary" onClick={()=>setOpen(!open)}><Plus size={17}/>{open?"Fechar cadastro":"Nova obra"}</button></div>{message&&<div className="mt-3 rounded-lg bg-blue-50 p-3 text-sm font-semibold text-blue-800">{message}</div>}</section>{open&&<form onSubmit={save} className="panel p-5"><h3 className="font-black">Cadastro da obra / projeto</h3><div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4"><FuelField label="Código"><input required className="input mt-1" value={form.code} onChange={(e)=>setForm({...form,code:e.target.value})}/></FuelField>
 <FuelField label="Nome da obra"><input required className="input mt-1" value={form.name} onChange={(e)=>setForm({...form,name:e.target.value})}/></FuelField>
@@ -5423,15 +5423,15 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
   const [maintenanceGraceDays, setMaintenanceGraceDays] = useState(1), [savingMaintenanceRule, setSavingMaintenanceRule] = useState(false);
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((json) => { const rows = json.companies || []; setCompanies(rows); if (rows[0]) { setCompanyId(rows[0].id); loadEquipment(rows[0].id); loadMaintenanceRule(rows[0].id); } }); }, []);
   async function loadEquipment(id: string) {
-    const response = await fetch(`/api/equipment?companyId=${encodeURIComponent(id)}`), json = await res.json();
+    const response = await fetch(`/api/equipment?companyId=${encodeURIComponent(id)}`), json = await response.json();
     const rows = [...(json.equipment || [])].sort((a, b) =>
       String(a.fleetNumber || "").localeCompare(String(b.fleetNumber || ""), "pt-BR", { numeric: true, sensitivity: "base" })
     );
     setEquipmentRows(rows); setEquipmentId(rows[0]?.id || ""); setData(null);
   }
-  async function loadMaintenanceRule(id: string) { const response = await fetch(`/api/maintenance-rule?companyId=${encodeURIComponent(id)}`), json = await res.json(); if (response.ok) setMaintenanceGraceDays(Number(json.graceDays ?? 2)); }
-  async function saveMaintenanceRule() { if (!companyId) return; setSavingMaintenanceRule(true); const response = await fetch("/api/maintenance-rule", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, graceDays: maintenanceGraceDays }) }), json = await res.json(); setSavingMaintenanceRule(false); setMessage(response.ok ? `${json.message} A partir do ${json.discountStartsOnDay}º dia contínuo, todos os dias do período serão descontados.` : json.error || "Não foi possível atualizar a regra."); if (response.ok) setData(null); }
-  async function generate() { if (!companyId || !equipmentId) return setMessage("Selecione a empresa e o equipamento."); setMessage("Calculando..."); const response = await fetch(`/api/appropriation?companyId=${encodeURIComponent(companyId)}&equipmentId=${encodeURIComponent(equipmentId)}&referenceMonth=${referenceMonth}&periodStart=${periodStart}&periodEnd=${periodEnd}&movementType=${movementType}`), json = await res.json(); if (!res.ok) { setData(null); return setMessage(json.error || "Não foi possível calcular a apropriação."); } setData(json); setMessage(""); }
+  async function loadMaintenanceRule(id: string) { const response = await fetch(`/api/maintenance-rule?companyId=${encodeURIComponent(id)}`), json = await response.json(); if (response.ok) setMaintenanceGraceDays(Number(json.graceDays ?? 2)); }
+  async function saveMaintenanceRule() { if (!companyId) return; setSavingMaintenanceRule(true); const response = await fetch("/api/maintenance-rule", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, graceDays: maintenanceGraceDays }) }), json = await response.json(); setSavingMaintenanceRule(false); setMessage(response.ok ? `${json.message} A partir do ${json.discountStartsOnDay}º dia contínuo, todos os dias do período serão descontados.` : json.error || "Não foi possível atualizar a regra."); if (response.ok) setData(null); }
+  async function generate() { if (!companyId || !equipmentId) return setMessage("Selecione a empresa e o equipamento."); setMessage("Calculando..."); const response = await fetch(`/api/appropriation?companyId=${encodeURIComponent(companyId)}&equipmentId=${encodeURIComponent(equipmentId)}&referenceMonth=${referenceMonth}&periodStart=${periodStart}&periodEnd=${periodEnd}&movementType=${movementType}`), json = await response.json(); if (!response.ok) { setData(null); return setMessage(json.error || "Não foi possível calcular a apropriação."); } setData(json); setMessage(""); }
   const money = (cents = 0) => (Number(cents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const ap = data?.appropriation, financial = data?.maintenanceFinancial, fuelSummary = data?.fuel, quickSummary = data?.quickServices;
   const summaryTotalDays = () => Math.min(30, Math.max(0, Number(ap?.paidDays || 0)));
@@ -5737,8 +5737,8 @@ function MeasurementReport() {
   const initial = periodFor(referenceMonth); const [periodStart, setPeriodStart] = useState(initial.start), [periodEnd, setPeriodEnd] = useState(initial.end);
   const [report, setReport] = useState<any>(null), [rows, setRows] = useState<any[]>([]), [originalRows, setOriginalRows] = useState<any[]>([]), [history, setHistory] = useState<any[]>([]), [justification, setJustification] = useState(""), [message, setMessage] = useState("");
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const list = data.companies || []; setCompanies(list); if (list[0]) selectCompany(list[0].id); }); }, []);
-  async function selectCompany(id: string) { setCompanyId(id); setReport(null); const response = await fetch(`/api/contracts?companyId=${encodeURIComponent(id)}`), data = await res.json(); const names = [...new Set((data.contracts || []).map((row: any) => row.supplierName).filter(Boolean))] as string[]; setSuppliersList(names); setSupplierName(names[0] || ""); }
-  async function generateReport() { setMessage("Gerando relatório..."); const response = await fetch(`/api/measurement-report?companyId=${encodeURIComponent(companyId)}&supplierName=${encodeURIComponent(supplierName)}&referenceMonth=${referenceMonth}&periodStart=${periodStart}&periodEnd=${periodEnd}`), data = await res.json(); if (!res.ok) return setMessage(data.error || "Não foi possível gerar o relatório."); setReport(data); setRows(data.items || []); setOriginalRows(JSON.parse(JSON.stringify(data.items || []))); setHistory(data.history || []); setJustification(""); setMessage(""); }
+  async function selectCompany(id: string) { setCompanyId(id); setReport(null); const response = await fetch(`/api/contracts?companyId=${encodeURIComponent(id)}`), data = await response.json(); const names = [...new Set((data.contracts || []).map((row: any) => row.supplierName).filter(Boolean))] as string[]; setSuppliersList(names); setSupplierName(names[0] || ""); }
+  async function generateReport() { setMessage("Gerando relatório..."); const response = await fetch(`/api/measurement-report?companyId=${encodeURIComponent(companyId)}&supplierName=${encodeURIComponent(supplierName)}&referenceMonth=${referenceMonth}&periodStart=${periodStart}&periodEnd=${periodEnd}`), data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível gerar o relatório."); setReport(data); setRows(data.items || []); setOriginalRows(JSON.parse(JSON.stringify(data.items || []))); setHistory(data.history || []); setJustification(""); setMessage(""); }
   function updateRow(id: string, field: string, value: string) { setRows((current) => current.map((row) => { if (row.id !== id) return row; const centsFields = ["monthlyCents","measuredCents","mobilizationCents","demobilizationCents","reimbursementCents","discountCents","mobDesmobCents"]; const converted: any = centsFields.includes(field) ? Math.round(Number(value || 0) * 100) : field === "workedDays" ? Number(value || 0) : value; const next = field === "mobDesmobCents" ? { ...row, mobilizationCents: converted, demobilizationCents: 0 } : { ...row, [field]: converted }; next.totalCents = next.measuredCents + next.mobilizationCents + next.demobilizationCents + next.reimbursementCents - next.discountCents; return next; })); }
   const number = (cents = 0) => (Number(cents) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const totals = rows.reduce((sum, row) => ({ measured: sum.measured + row.measuredCents, mob: sum.mob + row.mobilizationCents + row.demobilizationCents, reimbursement: sum.reimbursement + row.reimbursementCents, discount: sum.discount + row.discountCents, total: sum.total + row.totalCents }), { measured: 0, mob: 0, reimbursement: 0, discount: 0, total: 0 });
@@ -5750,7 +5750,7 @@ function MeasurementReport() {
     if (justification.trim().length < 5) return setMessage("Informe a justificativa da correção para a auditoria.");
     setMessage("Salvando correção e histórico...");
     const response = await fetch("/api/appropriation-adjustments", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ companyId, scope:"measurement", referenceMonth, periodStart, periodEnd, supplierName, justification, changes }) });
-    const data = await res.json(); if (!res.ok) return setMessage(data.error || "Não foi possível salvar a correção.");
+    const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível salvar a correção.");
     await generateReport(); setMessage(`Correção salva. ${data.saved} campo(s) registrado(s) no histórico de auditoria.`);
   }
   const auditValue = (field:string,value:any) => field === "observation" ? (value || "—") : field === "workedDays" ? String(value || 0) : number(Number(value || 0));
@@ -5869,7 +5869,7 @@ function ReportsPage() {
   useEffect(() => { if (report.includes("Partes") && dailyPartEntries.length) setRows(displayRows({}, report)); }, [dailyPartEntries, dailyEquipmentFilter, dailyEquipmentTypeFilter, dailyWorksiteFilter, report]);
   useEffect(() => { if (report === "Gastos por fornecedor e notas pagas" && data) setRows(displayRows(data, report)); }, [supplierFilter, data, report]);
   useEffect(() => { if (report === "Produtivo x Improdutivo" && data) setRows(displayRows(data, report)); }, [data, report, productivityView, productivityTypeFilter, productivityEquipmentFilter]);
-  async function generate(selected = report) { if (!companyId) return setMessage("Selecione uma empresa."); setLoading(true); setMessage(""); try { if (selected.includes("Partes")) { const response = await fetch(`/api/daily-parts?companyId=${encodeURIComponent(companyId)}&from=${from}&to=${to}`); const payload = await res.json(); if (!res.ok) throw new Error(payload.error || "Não foi possível gerar o relatório de Partes Diárias."); const entries = payload.entries || []; setDailyPartEntries(entries); setRows(displayRows({}, selected, entries)); return; } const response = await fetch(`/api/reports?companyId=${encodeURIComponent(companyId)}&from=${from}&to=${to}`); const payload = await res.json(); if (!res.ok) throw new Error(payload.error || "Não foi possível gerar o relatório."); setData(payload); setRows(displayRows(payload, selected)); } catch (error: any) { setRows([]); setMessage(error.message || "Não foi possível gerar o relatório."); } finally { setLoading(false); } }
+  async function generate(selected = report) { if (!companyId) return setMessage("Selecione uma empresa."); setLoading(true); setMessage(""); try { if (selected.includes("Partes")) { const response = await fetch(`/api/daily-parts?companyId=${encodeURIComponent(companyId)}&from=${from}&to=${to}`); const payload = await response.json(); if (!response.ok) throw new Error(payload.error || "Não foi possível gerar o relatório de Partes Diárias."); const entries = payload.entries || []; setDailyPartEntries(entries); setRows(displayRows({}, selected, entries)); return; } const response = await fetch(`/api/reports?companyId=${encodeURIComponent(companyId)}&from=${from}&to=${to}`); const payload = await response.json(); if (!response.ok) throw new Error(payload.error || "Não foi possível gerar o relatório."); setData(payload); setRows(displayRows(payload, selected)); } catch (error: any) { setRows([]); setMessage(error.message || "Não foi possível gerar o relatório."); } finally { setLoading(false); } }
   function printSelectedReport() { if (report === "Composição da frota" && rows.length) { const ativos = rows.filter((r: any) => r["Situação"] === "ATIVO"), desmob = rows.filter((r: any) => r["Situação"] === "DESMOBILIZADO"), cols = ["Item","Canteiro / Centro de Custo","Placa","ID / Frota","Tipo Equipamento","Marca","Modelo","Ano","Tipo Frota","Motorista / Operador","Função","Encarregado","Frente de Serviço","Locador","Data Chegada","Dt. Desmob.","Vlr. Locação","Nº Contrato"], companyName = companies.find((row) => row.id === companyId)?.tradeName || "SEPCO1", logo = `${window.location.origin}/assets/sepco1-logo-template.png`, mk = (t: string, rs: any[]) => `<h2>${t} (${rs.length})</h2><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${rs.map(r=>`<tr>${cols.map(c=>`<td>${r[c]||"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`, w = window.open("", "_blank", "width=1200,height=800"); if (w) { w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>COMPOSIÇÃO DA FROTA</title><style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial,sans-serif;font-size:9px;margin:0}header{height:56px;display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid #555;margin-bottom:8px}header img{position:absolute;left:0;top:4px;width:120px;height:44px;object-fit:contain}h1{font-size:16px;margin:0}h2{font-size:12px;margin:14px 0 4px;color:#0b1930}table{width:100%;border-collapse:collapse}th,td{border:1px solid #64748b;padding:3px 4px;text-align:left}th{background:#f1f5f9}</style></head><body><header><img src="${logo}"><h1>COMPOSIÇÃO DA FROTA</h1></header><div>${companyName} · Emissão: ${new Date().toLocaleDateString("pt-BR")} · Total: ${rows.length} (Ativos: ${ativos.length} | Desmobilizados: ${desmob.length})</div>${mk("1. EQUIPAMENTOS ATIVOS", ativos)}${mk("2. EQUIPAMENTOS DESMOBILIZADOS", desmob)}<script>window.onload=()=>{window.print();window.onafterprint=()=>window.close()}</script></body></html>`); w.document.close(); return; } } if (report === "Composição da frota" && rows.length) { const ativos = rows.filter((r: any) => r["Situação"] === "ATIVO"), desmob = rows.filter((r: any) => r["Situação"] === "DESMOBILIZADO"), cols = ["Item","Canteiro / Centro de Custo","Placa","ID / Frota","Tipo Equipamento","Marca","Modelo","Ano","Tipo Frota","Motorista / Operador","Função","Encarregado","Frente de Serviço","Locador","Data Chegada","Dt. Desmob.","Vlr. Locação","Nº Contrato"], companyName = companies.find((row) => row.id === companyId)?.tradeName || "SEPCO1", logo = `${window.location.origin}/assets/sepco1-logo-template.png`, mk = (t: string, rs: any[]) => `<h2>${t} (${rs.length})</h2><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${rs.map(r=>`<tr>${cols.map(c=>`<td>${r[c]||"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`, w = window.open("", "_blank", "width=1200,height=800"); if (w) { w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>COMPOSIÇÃO DA FROTA</title><style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial,sans-serif;font-size:9px;margin:0}header{height:56px;display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid #555;margin-bottom:8px}header img{position:absolute;left:0;top:4px;width:120px;height:44px;object-fit:contain}h1{font-size:16px;margin:0}h2{font-size:12px;margin:14px 0 4px;color:#0b1930}table{width:100%;border-collapse:collapse}th,td{border:1px solid #64748b;padding:3px 4px;text-align:left}th{background:#f1f5f9}</style></head><body><header><img src="${logo}"><h1>COMPOSIÇÃO DA FROTA</h1></header><div>${companyName} · Emissão: ${new Date().toLocaleDateString("pt-BR")} · Total: ${rows.length} (Ativos: ${ativos.length} | Desmobilizados: ${desmob.length})</div>${mk("1. EQUIPAMENTOS ATIVOS", ativos)}${mk("2. EQUIPAMENTOS DESMOBILIZADOS", desmob)}<script>window.onload=()=>{window.print();window.onafterprint=()=>window.close()}</script></body></html>`); w.document.close(); return; } }
     if (report.includes("Partes") && report.includes("Simplificado") && rows.length) {
       const headers = Object.keys(rows[0]);
@@ -6130,7 +6130,7 @@ function ReportsPageLegacy() {
   const [from, setFrom] = useState("2026-10-21"), [to, setTo] = useState("2026-11-20");
   const [selectedReport, setSelectedReport] = useState("Painel mensal de gestão"), [data, setData] = useState<any>(null), [loading, setLoading] = useState(false);
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((d) => { const list=d.companies||[]; setCompanies(list); if(list[0]) setCompanyId(list[0].id); }); }, []);
-  async function loadReport(id=companyId) { if(!id) return; setLoading(true); const response=await fetch(`/api/reports?companyId=${encodeURIComponent(id)}&from=${from}&to=${to}`), result=await res.json(); setData(response.ok?result:null); setLoading(false); }
+  async function loadReport(id=companyId) { if(!id) return; setLoading(true); const response=await fetch(`/api/reports?companyId=${encodeURIComponent(id)}&from=${from}&to=${to}`), result=await response.json(); setData(response.ok?result:null); setLoading(false); }
   useEffect(() => { if(companyId) loadReport(companyId); }, [companyId]);
   const reports = [["Painel mensal de gestão","Frota, custos e desempenho do mês","Gestão"],["Índice de eficiência","Produtividade, disposição e manutenção","Operacional"],["Custo de veículo - período","Combustível, serviços e manutenção direta","Financeiro"],["Controle de pneus","Identificação anterior/atual, DOT e destino","Pneus"],["Controle de baterias","Certificado, nota fiscal e aplicação","Baterias"],["Apropriação de equipamentos","Medição mensal e ajustes","Medição"]];
   const s=data?.summary||{};
@@ -6152,15 +6152,15 @@ function ReportsPageLegacy() {
   async function generateSelectedReport(name=selectedReport) {
     if(!reportCompanyId) return; setReportLoading(true); setReportMessage(""); setReportRows([]);
     try { const {from,to}=periodDates();
-      if(["Gastos por fornecedor e notas pagas","Controle de pneus","Controle de baterias","Custo de veículos","Contrato x despesas","Despesas da frota"].includes(name)) { const response=await fetch(`/api/reports?companyId=${encodeURIComponent(reportCompanyId)}&from=${from}&to=${to}`), payload=await res.json(); if(!response.ok) throw new Error(payload.error); setReportData(payload);
+      if(["Gastos por fornecedor e notas pagas","Controle de pneus","Controle de baterias","Custo de veículos","Contrato x despesas","Despesas da frota"].includes(name)) { const response=await fetch(`/api/reports?companyId=${encodeURIComponent(reportCompanyId)}&from=${from}&to=${to}`), payload=await response.json(); if(!response.ok) throw new Error(payload.error); setReportData(payload);
         if(name==="Gastos por fornecedor e notas pagas") setReportRows((payload.invoiceDetails||[]).map((r:any)=>({Fornecedor:r.supplierName,"Nota fiscal":r.invoiceNumber,Emissão:r.issueDate,Vencimento:r.dueDate||"—","Centro de custo":r.costCenter,"Valor da NF":money(r.totalCents),Pago:money(r.paidCents),"A pagar":money(Math.max(r.payableCents,r.totalCents-r.paidCents)),Situação:r.paymentStatus})));
         else if(name==="Controle de pneus") setReportRows((payload.tires||[]).map((r:any)=>({"O.S.":r.orderNumber,Data:r.date,Frota:r.fleetNumber,Placa:r.plate,"Pneu anterior":r.previousIdentification||"—","Pneu atual":r.currentIdentification||"—",DOT:r.dot||"—",Condição:r.condition||"—",Destino:r.destination||"—",Fornecedor:r.supplier||"—",Valor:money(r.valueCents),Observação:r.observation||"—"})));
         else if(name==="Controle de baterias") setReportRows((payload.batteries||[]).map((r:any)=>({"O.S.":r.orderNumber,Data:r.date,Frota:r.fleetNumber,Placa:r.plate,Certificado:r.certificate||"—","Nota fiscal":r.invoice||"—",Fornecedor:r.supplier||"—",Valor:money(r.valueCents),Observação:r.observation||"—"})));
         else if(name==="Custo de veículos") setReportRows((payload.vehicleCosts||[]).map((r:any)=>({Frota:r.fleetNumber,Placa:r.plate,Equipamento:r.description,Locação:money(r.rentCents),Combustível:money(r.fuelCents),"Serviços rápidos":money(r.quickCents),"Manutenção direta":money(r.directMaintenanceCents),"Custo total":money(r.totalCents)})));
         else if(name==="Contrato x despesas") setReportRows((payload.contractExpenses||[]).map((r:any)=>({Contrato:r.contractNumber,Objeto:r.contractObject,Locador:r.supplierName||"—",Obra:r.projectName||"—","Valor contratual no período":money(r.contractCents),Despesas:money(r.expenseCents),Saldo:money(r.balanceCents)})));
         else setReportRows([{Grupo:"Locação",Valor:money(payload.summary?.rentCents||0)},{Grupo:"Abastecimento",Valor:money(payload.summary?.fuelCents||0)},{Grupo:"Serviços rápidos",Valor:money(payload.summary?.quickCompanyCents||0)},{Grupo:"Manutenção direta",Valor:money(payload.summary?.directMaintenanceCents||0)}]);
-      } else if(name==="Composição de Equipamento") { const response = await fetch(`/api/equipment?companyId=${encodeURIComponent(reportCompanyId)}`), payload = await res.json(); if(!response.ok) throw new Error(payload.error || "Erro ao carregar equipamentos."); setReportRows((payload.equipment || []).map((eq: any, idx: number) => { const isDemob = eq.status === "demobilized" || Boolean(eq.departureDate); const obsMap: Record<string, string> = {}; String(eq.observation || "").split("|").forEach((part: string) => { const [k, ...rest] = part.split(":"); if (k && rest.length) obsMap[k.trim()] = rest.join(":").trim(); }); return { "Situação": isDemob ? "DESMOBILIZADO" : "ATIVO", "Item": obsMap["Item"] || String(idx + 1), "Centro de Custo / Canteiro (Local)": eq.costCenter || eq.projectName || "—", "Placa": eq.plate || "—", "ID / Frota": eq.fleetNumber || "—", "Tipo Equipamento": eq.equipmentType || "—", "Marca": eq.brand || "—", "Modelo": eq.model || "—", "Ano": eq.manufactureYear || "—", "Tipo Frota": eq.ownershipType === "leased" ? "LOCADA" : "PRÓPRIA", "Motorista / Operador": eq.operatorName || "—", "Função": obsMap["Função"] || "—", "Matrícula": obsMap["Matrícula"] || "—", "Encarregado": obsMap["Encarregado"] || eq.supervisorName || "—", "Supervisor": obsMap["Supervisor"] || "—", "Frente de Serviço": eq.workFront || "—", "Disciplina": obsMap["Disciplina"] || "—", "Locador": eq.lessorName || eq.ownerName || "—", "Data Chegada": eq.arrivalDate || "—", "Data Início": obsMap["Data Início"] || eq.arrivalDate || "—", "Data Final": obsMap["Data Final"] || eq.departureDate || "—", "Mês Início": obsMap["Mês Início"] || "—", "Vlr. Locação": money(eq.monthlyRentCents || 0), "Vlr. Mob/Desmob.": obsMap["Vlr. Mob/Desmob."] || "—", "Limite Hora Mês": obsMap["Limite Hora Mês"] || "—", "Dt. Prev. Desmob.": obsMap["Dt. Prev. Desmob."] || "—", "Dt. Desmob.": eq.departureDate || "—", "Reg. CNH": obsMap["Reg. CNH"] || "—", "Val. CNH": obsMap["Val. CNH"] || "—", "Nº Contrato": eq.contractNumber || "—", "Tipo Faturamento": obsMap["Tipo Faturamento"] || "—", "Observação": obsMap["Obs."] || eq.observation || "—" }; })); } else if(name==="Índice de eficiência" || name==="Partes diárias") { const response=await fetch(`/api/daily-parts?companyId=${encodeURIComponent(reportCompanyId)}&from=${from}&to=${to}`), payload=await res.json(); if(!response.ok) throw new Error(payload.error); const entries=payload.entries||[]; if(name==="Partes diárias") setReportRows(entries.map((r:any)=>({Data:r.entryDate,Frota:r.fleetNumber,Placa:r.plate,Equipamento:r.description,Status:r.status,"KM inicial":r.kilometerStart??"","KM final":r.kilometerEnd??""}))); else { const map=new Map<string,any>(); entries.forEach((r:any)=>{const x=map.get(r.equipmentId)||{Frota:r.fleetNumber,Placa:r.plate,Equipamento:r.description,T:0,D:0,M:0,AB:0};x[r.status]=(x[r.status]||0)+1;map.set(r.equipmentId,x)}); setReportRows([...map.values()].map((r:any)=>({...r,"Eficiência":`${((r.T/Math.max(1,r.T+r.D+r.M))*100).toFixed(1)}%`}))); }
-      } else if(name==="Controle de pneus" || name==="Controle de baterias" || name==="Manutenção corretiva" || name==="Manutenção preventiva" || name==="Fornecimento por período" || name==="Custo por equipamento" || name==="Descarte de pneus") { const response=await fetch(`/api/maintenance?companyId=${encodeURIComponent(reportCompanyId)}`), payload=await res.json(); if(!response.ok) throw new Error(payload.error); const orders=(payload.orders||[]).filter((o:any)=>o.startedAt>=from&&o.startedAt<=to); const groups=await Promise.all(orders.map(async(o:any)=>{const rr=await fetch(`/api/maintenance/items?companyId=${encodeURIComponent(reportCompanyId)}&orderId=${encodeURIComponent(o.id)}`),dd=await rr.json();return (dd.items||[]).map((i:any)=>({o,i}))})); const items=groups.flat();
+      } else if(name==="Composição de Equipamento") { const response = await fetch(`/api/equipment?companyId=${encodeURIComponent(reportCompanyId)}`), payload = await response.json(); if(!response.ok) throw new Error(payload.error || "Erro ao carregar equipamentos."); setReportRows((payload.equipment || []).map((eq: any, idx: number) => { const isDemob = eq.status === "demobilized" || Boolean(eq.departureDate); const obsMap: Record<string, string> = {}; String(eq.observation || "").split("|").forEach((part: string) => { const [k, ...rest] = part.split(":"); if (k && rest.length) obsMap[k.trim()] = rest.join(":").trim(); }); return { "Situação": isDemob ? "DESMOBILIZADO" : "ATIVO", "Item": obsMap["Item"] || String(idx + 1), "Centro de Custo / Canteiro (Local)": eq.costCenter || eq.projectName || "—", "Placa": eq.plate || "—", "ID / Frota": eq.fleetNumber || "—", "Tipo Equipamento": eq.equipmentType || "—", "Marca": eq.brand || "—", "Modelo": eq.model || "—", "Ano": eq.manufactureYear || "—", "Tipo Frota": eq.ownershipType === "leased" ? "LOCADA" : "PRÓPRIA", "Motorista / Operador": eq.operatorName || "—", "Função": obsMap["Função"] || "—", "Matrícula": obsMap["Matrícula"] || "—", "Encarregado": obsMap["Encarregado"] || eq.supervisorName || "—", "Supervisor": obsMap["Supervisor"] || "—", "Frente de Serviço": eq.workFront || "—", "Disciplina": obsMap["Disciplina"] || "—", "Locador": eq.lessorName || eq.ownerName || "—", "Data Chegada": eq.arrivalDate || "—", "Data Início": obsMap["Data Início"] || eq.arrivalDate || "—", "Data Final": obsMap["Data Final"] || eq.departureDate || "—", "Mês Início": obsMap["Mês Início"] || "—", "Vlr. Locação": money(eq.monthlyRentCents || 0), "Vlr. Mob/Desmob.": obsMap["Vlr. Mob/Desmob."] || "—", "Limite Hora Mês": obsMap["Limite Hora Mês"] || "—", "Dt. Prev. Desmob.": obsMap["Dt. Prev. Desmob."] || "—", "Dt. Desmob.": eq.departureDate || "—", "Reg. CNH": obsMap["Reg. CNH"] || "—", "Val. CNH": obsMap["Val. CNH"] || "—", "Nº Contrato": eq.contractNumber || "—", "Tipo Faturamento": obsMap["Tipo Faturamento"] || "—", "Observação": obsMap["Obs."] || eq.observation || "—" }; })); } else if(name==="Índice de eficiência" || name==="Partes diárias") { const response=await fetch(`/api/daily-parts?companyId=${encodeURIComponent(reportCompanyId)}&from=${from}&to=${to}`), payload=await response.json(); if(!response.ok) throw new Error(payload.error); const entries=payload.entries||[]; if(name==="Partes diárias") setReportRows(entries.map((r:any)=>({Data:r.entryDate,Frota:r.fleetNumber,Placa:r.plate,Equipamento:r.description,Status:r.status,"KM inicial":r.kilometerStart??"","KM final":r.kilometerEnd??""}))); else { const map=new Map<string,any>(); entries.forEach((r:any)=>{const x=map.get(r.equipmentId)||{Frota:r.fleetNumber,Placa:r.plate,Equipamento:r.description,T:0,D:0,M:0,AB:0};x[r.status]=(x[r.status]||0)+1;map.set(r.equipmentId,x)}); setReportRows([...map.values()].map((r:any)=>({...r,"Eficiência":`${((r.T/Math.max(1,r.T+r.D+r.M))*100).toFixed(1)}%`}))); }
+      } else if(name==="Controle de pneus" || name==="Controle de baterias" || name==="Manutenção corretiva" || name==="Manutenção preventiva" || name==="Fornecimento por período" || name==="Custo por equipamento" || name==="Descarte de pneus") { const response=await fetch(`/api/maintenance?companyId=${encodeURIComponent(reportCompanyId)}`), payload=await response.json(); if(!response.ok) throw new Error(payload.error); const orders=(payload.orders||[]).filter((o:any)=>o.startedAt>=from&&o.startedAt<=to); const groups=await Promise.all(orders.map(async(o:any)=>{const rr=await fetch(`/api/maintenance/items?companyId=${encodeURIComponent(reportCompanyId)}&orderId=${encodeURIComponent(o.id)}`),dd=await rr.json();return (dd.items||[]).map((i:any)=>({o,i}))})); const items=groups.flat();
         if(name==="Controle de pneus"||name==="Descarte de pneus") setReportRows(items.filter(({i}:any)=>i.tireCurrentIdentification||i.tirePreviousIdentification||i.tireDot).filter(({i}:any)=>name!=="Descarte de pneus"||i.tireRemovedDestination==="discard").map(({o,i}:any)=>({"O.S.":o.orderNumber,Data:o.closedAt||o.startedAt,Frota:o.fleetNumber,Placa:o.plate,"Pneu anterior":i.tirePreviousIdentification||"—","Pneu atual":i.tireCurrentIdentification||"—",DOT:i.tireDot||"—",Condição:i.tireCondition||"—",Destino:i.tireRemovedDestination||"—",Fornecedor:i.supplierName||"—",Valor:money(i.totalCents)})));
         else if(name==="Controle de baterias") setReportRows(items.filter(({i}:any)=>i.batteryCertificateNumber||i.batteryInvoiceNumber).map(({o,i}:any)=>({"O.S.":o.orderNumber,Data:o.closedAt||o.startedAt,Frota:o.fleetNumber,Placa:o.plate,Certificado:i.batteryCertificateNumber||"—","Nota fiscal":i.batteryInvoiceNumber||i.invoiceNumber||"—",Fornecedor:i.supplierName||"—",Valor:money(i.totalCents),Observação:i.observation||"—"})));
         else setReportRows(items.filter(({o}:any)=>name!=="Manutenção preventiva"||String(o.maintenanceType).toLowerCase().includes("prevent")).filter(({o}:any)=>name!=="Manutenção corretiva"||!String(o.maintenanceType).toLowerCase().includes("prevent")).map(({o,i}:any)=>({"O.S.":o.orderNumber,Data:o.closedAt||o.startedAt,Frota:o.fleetNumber,Placa:o.plate,Descrição:i.productService,Fornecedor:i.supplierName||"ESTOQUE",Pagamento:i.paymentResponsibility==="company"?"SEPCO1":i.paymentResponsibility==="lessor"?"Reembolso ao locador":"Desconto do locador",Valor:money(i.totalCents)})));
@@ -6299,8 +6299,8 @@ function MasterDataPage() {
     event.preventDefault(); setBusy(true); setMessage("");
     const description = (type === "profissional" || type === "efetivo") ? JSON.stringify({ contact: form.contact, job: form.job, admission: form.admission, exams: form.exams, integration1: form.integration1, integration2: form.integration2, integration3: form.integration3, dismissal: form.dismissal, cnh: form.cnh, cnhExpiry: form.cnhExpiry, professionalStatus: form.professionalStatus, observation: form.observation }) : form.description;
     const response = await offlineRequest("/api/master-data", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: form.code, name: form.name, description, active: form.active, id: editingId, companyId, type: type }) });
-    const data = await res.json(); setBusy(false);
-    if (!res.ok) return setMessage(data.error || "Não foi possível salvar.");
+    const data = await response.json(); setBusy(false);
+    if (!response.ok) return setMessage(data.error || "Não foi possível salvar.");
     setMessage(data.queued ? data.message : editingId ? "Cadastro atualizado." : "Cadastro incluído.");
     reset(); if (!data.queued) await load();
   }
@@ -6329,9 +6329,9 @@ function MasterDataPage() {
         return { code: get(indexes.code), name, active: !/DEMITID/i.test(get(indexes.status)), description: JSON.stringify({ job, admission: get(indexes.admission), integration1: get(indexes.integration1), integration2: get(indexes.integration2), integration3: get(indexes.integration3), observation: get(indexes.observation), site: get(indexes.site), cpf: get(indexes.cpf), sourceStatus: get(indexes.status), supervisor: get(indexes.supervisor), laborType: get(indexes.laborType), sex: get(indexes.sex), nationality: get(indexes.nationality), city: get(indexes.city), state: get(indexes.state), sector: get(indexes.sector), team: get(indexes.team), professionalStatus: "Apto" }) };
        }).filter((row) => row.name);
       if (!records.length) throw new Error("Nenhum profissional válido foi encontrado.");
-      let totalImported = 0; for (let offset = 0; offset < records.length; offset += 25) { const chunk = records.slice(offset, offset + 25); setMessage(`Importando profissionais: ${Math.min(offset + chunk.length, records.length)} de ${records.length}...`); const response = await fetch("/api/master-data", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, type: "profissional", records: chunk }) }); const data = await res.json().catch(() => ({})); if (!res.ok) throw new Error(data.error || `Falha no lote ${Math.floor(offset / 25) + 1} (${response.status}).`); totalImported += Number(data.imported || chunk.length); }
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Não foi possível importar.");
+      let totalImported = 0; for (let offset = 0; offset < records.length; offset += 25) { const chunk = records.slice(offset, offset + 25); setMessage(`Importando profissionais: ${Math.min(offset + chunk.length, records.length)} de ${records.length}...`); const response = await fetch("/api/master-data", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, type: "profissional", records: chunk }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || `Falha no lote ${Math.floor(offset / 25) + 1} (${response.status}).`); totalImported += Number(data.imported || chunk.length); }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Não foi possível importar.");
        setMessage(`${totalImported} profissionais do efetivo incluídos ou atualizados.`);
       await load(companyId, "profissional");
     } catch (error: any) {
@@ -6532,20 +6532,20 @@ function ProductCatalog({ companyId, companies, onCompany, onBack }: { companyId
   const [catalogSearch, setCatalogSearch] = useState(""), [catalogSortBy, setCatalogSortBy] = useState("code"), [catalogSortDirection, setCatalogSortDirection] = useState<"asc" | "desc">("asc"), [catalogStatus, setCatalogStatus] = useState("all");
   const categories = [...new Set([...rows.map((row) => row.category).filter(Boolean), "Combustíveis", "Lubrificantes e fluidos", "Motor e alimentação", "Arrefecimento", "Emissões e escapamento", "Transmissão e embreagem", "Freios", "Suspensão e direção", "Pneus e rodas", "Elétrica e eletrônica", "Iluminação e sinalização", "Climatização", "Cabine e carroceria", "Hidráulica de implementos", "Implementos e material rodante", "Materiais gerais de oficina", "Ferramentas e segurança", "Lavagem e conservação", "Transporte e locação", "Seguros e regularização", "Despesas de viagem", "Documentação e regularização", "Despesas administrativas"])]
     .sort((a, b) => String(a).localeCompare(String(b), "pt-BR", { sensitivity: "base" }));
-  async function load() { if (!companyId) return; const response = await fetch(`/api/products?companyId=${encodeURIComponent(companyId)}`), data = await res.json(); if (response.ok) setRows(data.products || []); else setMessage(data.error || "Não foi possível carregar os produtos."); }
+  async function load() { if (!companyId) return; const response = await fetch(`/api/products?companyId=${encodeURIComponent(companyId)}`), data = await response.json(); if (response.ok) setRows(data.products || []); else setMessage(data.error || "Não foi possível carregar os produtos."); }
   useEffect(() => { load(); }, [companyId]);
-  async function save(event: React.FormEvent) { event.preventDefault(); const response = await offlineRequest("/api/products", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingId, ...form }) }); const data = await res.json(); if (!res.ok) return setMessage(data.error || "Não foi possível salvar o produto."); setMessage(editingId ? "Produto atualizado." : "Produto cadastrado."); setForm(empty); setEditingId(null); await load(); }
+  async function save(event: React.FormEvent) { event.preventDefault(); const response = await offlineRequest("/api/products", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingId, ...form }) }); const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível salvar o produto."); setMessage(editingId ? "Produto atualizado." : "Produto cadastrado."); setForm(empty); setEditingId(null); await load(); }
   async function remove(row: any) {
     if (!window.confirm(`Excluir “${row.name}”? Se houver movimentação em Nota Fiscal, o cadastro será apenas inativado para preservar o histórico.`)) return;
     const response = await fetch(`/api/products?companyId=${encodeURIComponent(companyId)}&id=${encodeURIComponent(row.id)}`, { method: "DELETE" });
-    const data = await res.json();
-    if (!res.ok) return setMessage(data.error || "Não foi possível excluir o produto ou serviço.");
+    const data = await response.json();
+    if (!response.ok) return setMessage(data.error || "Não foi possível excluir o produto ou serviço.");
     setMessage(data.message || (data.deactivated ? "Produto inativado." : "Produto excluído."));
     if (editingId === row.id) { setEditingId(null); setForm(empty); }
     if (selected?.id === row.id) { setSelected(null); setHistory([]); setSummary({}); }
     await load();
   }
-  async function openHistory(row: any) { const response = await fetch(`/api/products?companyId=${encodeURIComponent(companyId)}&productId=${encodeURIComponent(row.id)}`), data = await res.json(); setSelected(row); setHistory(data.history || []); setSummary(data.summary || {}); }
+  async function openHistory(row: any) { const response = await fetch(`/api/products?companyId=${encodeURIComponent(companyId)}&productId=${encodeURIComponent(row.id)}`), data = await response.json(); setSelected(row); setHistory(data.history || []); setSummary(data.summary || {}); }
   function editProduct(row: any) {
     setEditingId(row.id);
     setForm({
@@ -6576,10 +6576,10 @@ function SupplierCatalog({ companyId, companies, onCompany, onBack }: { companyI
   const states = [["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amazonas"],["BA","Bahia"],["CE","Ceará"],["DF","Distrito Federal"],["ES","Espírito Santo"],["GO","Goiás"],["MA","Maranhão"],["MT","Mato Grosso"],["MS","Mato Grosso do Sul"],["MG","Minas Gerais"],["PA","Pará"],["PB","Paraíba"],["PR","Paraná"],["PE","Pernambuco"],["PI","Piauí"],["RJ","Rio de Janeiro"],["RN","Rio Grande do Norte"],["RS","Rio Grande do Sul"],["RO","Rondônia"],["RR","Roraima"],["SC","Santa Catarina"],["SP","São Paulo"],["SE","Sergipe"],["TO","Tocantins"]];
   const [rows, setRows] = useState<any[]>([]), [form, setForm] = useState<any>(empty), [editingId, setEditingId] = useState<string | null>(null), [tab, setTab] = useState<"registration"|"financial">("registration"), [message, setMessage] = useState(""), [canDelete, setCanDelete] = useState(false);
   const [supplierSearch, setSupplierSearch] = useState(""), [supplierSortBy, setSupplierSortBy] = useState("name"), [supplierSortDirection, setSupplierSortDirection] = useState<"asc" | "desc">("asc"), [supplierStatus, setSupplierStatus] = useState("all");
-  async function load() { if (!companyId) return; const response = await fetch(`/api/suppliers?companyId=${encodeURIComponent(companyId)}`), data = await res.json(); if (response.ok) { setRows(data.suppliers || []); setCanDelete(Boolean(data.canDelete)); } else setMessage(data.error || "Não foi possível carregar os fornecedores."); }
+  async function load() { if (!companyId) return; const response = await fetch(`/api/suppliers?companyId=${encodeURIComponent(companyId)}`), data = await response.json(); if (response.ok) { setRows(data.suppliers || []); setCanDelete(Boolean(data.canDelete)); } else setMessage(data.error || "Não foi possível carregar os fornecedores."); }
   useEffect(() => { load(); }, [companyId]); const nextProductCode = String((Array.isArray(rows) ? rows : []).reduce((max, ri) => { const n1 = parseInt(String(ri.code || "").replace(/\D/g, ""), 10); return Number.isFinite(n1) && n1 > max ? n1 : max; }, 0) + 1).padStart(4, "0"); useEffect(() => { if (!editingId) setForm((c: any) => c.code === nextProductCode ? c : { ...c, code: nextProductCode }); }, [editingId, nextProductCode]);
-  async function save(event: React.FormEvent) { event.preventDefault(); const response = await offlineRequest("/api/suppliers", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingId, ...form }) }); const data = await res.json(); if (!res.ok) return setMessage(data.error || "Não foi possível salvar."); setMessage(editingId ? "Fornecedor atualizado." : "Fornecedor cadastrado."); setEditingId(null); setForm(empty); await load(); }
-  async function remove(row: any) { if (!window.confirm(`Excluir o fornecedor “${row.name}”? Esta ação não poderá ser desfeita.`)) return; const response = await fetch(`/api/suppliers?companyId=${encodeURIComponent(companyId)}&id=${encodeURIComponent(row.id)}`, { method: "DELETE" }); const data = await res.json(); if (!res.ok) return setMessage(data.error || "Não foi possível excluir o fornecedor."); setMessage("Fornecedor excluído pelo administrador master."); if (editingId === row.id) { setEditingId(null); setForm(empty); } await load(); }
+  async function save(event: React.FormEvent) { event.preventDefault(); const response = await offlineRequest("/api/suppliers", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingId, ...form }) }); const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível salvar."); setMessage(editingId ? "Fornecedor atualizado." : "Fornecedor cadastrado."); setEditingId(null); setForm(empty); await load(); }
+  async function remove(row: any) { if (!window.confirm(`Excluir o fornecedor “${row.name}”? Esta ação não poderá ser desfeita.`)) return; const response = await fetch(`/api/suppliers?companyId=${encodeURIComponent(companyId)}&id=${encodeURIComponent(row.id)}`, { method: "DELETE" }); const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível excluir o fornecedor."); setMessage("Fornecedor excluído pelo administrador master."); if (editingId === row.id) { setEditingId(null); setForm(empty); } await load(); }
   const field = (label: string, key: string, type = "text") => <FuelField label={label}><input type={type} className="input mt-1" value={form[key] || ""} onChange={(e) => setForm({ ...form, [key]: e.target.value })}/></FuelField>; const normTax = String(form.taxId || "").replace(/\D/g, ""); const normName = String(form.name || "").trim().toLowerCase(); const duplicateSupplier = (normTax || normName) ? rows.find((ri) => ri.id !== editingId && (((normTax && String(ri.taxId || "").replace(/\D/g, "") === normTax) || (normName && String(ri.name || "").trim().toLowerCase() === normName)))) : null
 ;
   const supplierRows = rows.filter((row) => `${row.code || ""} ${row.name} ${row.tradeName || ""} ${row.taxId || ""} ${row.city || ""}`.toLowerCase().includes(supplierSearch.toLowerCase())).filter((row) => supplierStatus === "all" || (supplierStatus === "active" ? row.active !== false : row.active === false)).sort((a, b) => { const result = String(a[supplierSortBy] || "").localeCompare(String(b[supplierSortBy] || ""), "pt-BR", { numeric: true, sensitivity: "base" }); return supplierSortDirection === "asc" ? result : -result; });
@@ -6608,7 +6608,7 @@ function BackupSyncPage() {
   async function loadBackups(id: string) {
     if (!id || !navigator.onLine) return setBackups([]);
     const response = await fetch(`/api/backups?companyId=${encodeURIComponent(id)}`);
-    const data = await res.json();
+    const data = await response.json();
     if (response.ok) setBackups(data.backups || []);
     else setMessage(data.error || "Não foi possível carregar os backups.");
   }
@@ -6648,15 +6648,15 @@ function BackupSyncPage() {
     if (!companyId) return;
     setWorking(true); setMessage("");
     const response = await fetch("/api/backups", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId }) });
-    const data = await res.json();
+    const data = await response.json();
     setWorking(false);
-    if (!res.ok) return setMessage(data.error || "Não foi possível gerar o backup.");
+    if (!response.ok) return setMessage(data.error || "Não foi possível gerar o backup.");
     setMessage("Backup criado e guardado com segurança.");
     await loadBackups(companyId);
   }
   async function downloadBackup(id: string, fileName: string) {
     const response = await fetch(`/api/backups?companyId=${encodeURIComponent(companyId)}&id=${encodeURIComponent(id)}`);
-    if (!res.ok) return setMessage("Não foi possível baixar o backup.");
+    if (!response.ok) return setMessage("Não foi possível baixar o backup.");
     const url = URL.createObjectURL(await response.blob());
     const anchor = document.createElement("a");
     anchor.href = url; anchor.download = fileName; anchor.click();
@@ -6731,7 +6731,7 @@ function PermissionsPage() {
   async function loadUsers(id = companyId) {
     if (!id) return;
     const response = await fetch(`/api/users?companyId=${encodeURIComponent(id)}`);
-    const data = await res.json();
+    const data = await response.json();
     if (response.ok) { const nextUsers = Array.isArray(data.users) ? data.users : []; setUsers(nextUsers); setUser((current) => nextUsers.some((item: any) => item.id === current) ? current : nextUsers[0]?.id || ""); if (!user && nextUsers[0]) setProfile(roleLabel[nextUsers[0].role] || "Consulta"); } else setUserMessage(data.error || "Não foi possível carregar os usuários.");
   }
   useEffect(() => {
@@ -6743,8 +6743,8 @@ function PermissionsPage() {
   async function createUser(event: React.FormEvent) {
     event.preventDefault(); setUserBusy(true); setUserMessage("");
     const response = await offlineRequest("/api/users", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...userForm, companyId }) });
-    const data = await res.json(); setUserBusy(false);
-    if (!res.ok) return setUserMessage(data.error || "Não foi possível cadastrar o usuário.");
+    const data = await response.json(); setUserBusy(false);
+    if (!response.ok) return setUserMessage(data.error || "Não foi possível cadastrar o usuário.");
     setUserMessage(data.queued ? data.message : "Usuário cadastrado. Selecione-o, aprove os módulos e gere o convite para criar a senha.");
     setUserForm({ name: "", email: "", role: "operator" }); setShowUserForm(false); if (!data.queued) await loadUsers();
   }
@@ -6794,7 +6794,7 @@ function PermissionsPage() {
     const permissionsByModule = new Map<string, boolean[]>();
     modules.forEach((module, index) => permissionsByModule.set(permissionModuleKeys[index], rules[module] || [false, false, false, false, false, false, false, false]));
     const response = await fetch("/api/permissions", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, companyUserId: user, permissions: [...permissionsByModule].map(([module, values]) => ({ module, canView: !!values?.[0], canCreate: !!values?.[1], canUpdate: !!values?.[2], canDelete: !!values?.[3], canApprove: !!values?.[4], canCancel: !!values?.[5], canReopen: !!values?.[6], canReport: !!values?.[7] })) }) });
-    const data = await res.json().catch(() => ({})); setPermissionsBusy(false); setSaved(response.ok);
+    const data = await response.json().catch(() => ({})); setPermissionsBusy(false); setSaved(response.ok);
     setUserMessage(response.ok ? "Módulos autorizados salvos no sistema." : data.error || "Não foi possível salvar as permissões.");
   }
   async function generateInvitation() {
@@ -6802,8 +6802,8 @@ function PermissionsPage() {
     setInvitationBusy(true); setUserMessage("");
     try {
       const response = await fetch("/api/auth/invitation", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, companyUserId: user }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setInvitationLink(""); setUserMessage(data.error || "N\u00e3o foi poss\u00edvel gerar o convite."); return; }
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { setInvitationLink(""); setUserMessage(data.error || "N\u00e3o foi poss\u00edvel gerar o convite."); return; }
       const link = `${window.location.origin}${data.invitationUrl}`;
       setInvitationLink(link);
       setUserMessage(`Convite criado para ${data.email}. Ele expira em 48 horas; copie o link e envie ao funcion\u00e1rio.`);
@@ -6857,7 +6857,7 @@ function PermissionsPage() {
           <option value="">Selecione o usuário</option>
           {(Array.isArray(users) ? users : []).map((item) => <option key={item.id} value={item.id}>{item.displayName || item.email || "Usuário"} • {roleLabel[item.role] || item.role}</option>)}
         </select>
-        <select className="input w-auto" value={(Array.isArray(users) ? users : []).find((item) => item.id === user)?.role || ""} onChange={async (e) => { const role = e.target.value; const selected = users.find((item) => item.id === user); if (!selected) return; const response = await fetch("/api/users", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, companyUserId: user, role }) }); const data = await res.json().catch(() => ({})); if (!res.ok) { setUserMessage(data.error || "Não foi possível alterar o perfil."); return; } setProfile(roleLabel[role] || role); setUserMessage("Perfil do usuário atualizado."); await loadUsers(); }} disabled={!user}>
+        <select className="input w-auto" value={(Array.isArray(users) ? users : []).find((item) => item.id === user)?.role || ""} onChange={async (e) => { const role = e.target.value; const selected = users.find((item) => item.id === user); if (!selected) return; const response = await fetch("/api/users", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, companyUserId: user, role }) }); const data = await response.json().catch(() => ({})); if (!response.ok) { setUserMessage(data.error || "Não foi possível alterar o perfil."); return; } setProfile(roleLabel[role] || role); setUserMessage("Perfil do usuário atualizado."); await loadUsers(); }} disabled={!user}>
           <option value="">Perfil do usuário</option>
           <option value="company_admin">Administrador</option>
           <option value="manager">Gestor</option>
@@ -7048,7 +7048,7 @@ function CompanyForm({ close }: { close: () => void }) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(form),
     });
-    const data = await res.json();
+    const data = await response.json();
     setSaving(false);
     if (!res.ok)
       return setMessage(data.error || "Não foi possível cadastrar.");
@@ -7124,8 +7124,8 @@ function CompaniesPage({ setModal }: { setModal: (value: string) => void }) {
     setMessage("");
     try {
       const response = await fetch("/api/companies");
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Não foi possível carregar as empresas.");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Não foi possível carregar as empresas.");
       setCompanies(data.companies || []);
       setSelected((current: any) => current ? (data.companies || []).find((row: any) => row.id === current.id) || null : null);
     } catch (error) {
@@ -7150,8 +7150,8 @@ function CompaniesPage({ setModal }: { setModal: (value: string) => void }) {
   async function saveCompany(event: React.FormEvent) {
     event.preventDefault(); if (!selected) return; setSaving(true); setMessage("");
     const response = await fetch("/api/companies", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: selected.id, ...editForm }) });
-    const data = await res.json(); setSaving(false);
-    if (!res.ok) return setMessage(data.error || "Não foi possível alterar a empresa.");
+    const data = await response.json(); setSaving(false);
+    if (!response.ok) return setMessage(data.error || "Não foi possível alterar a empresa.");
     setSelected(data.company); setEditing(false); setMessage("Informações da empresa alteradas e registradas no histórico."); await load();
   }
 
@@ -7161,8 +7161,8 @@ function CompaniesPage({ setModal }: { setModal: (value: string) => void }) {
     if (reason.trim().length < 10) return setMessage("Informe uma justificativa com pelo menos 10 caracteres.");
     if (!window.confirm(`Confirma a exclusão de “${company.tradeName}”?`)) return;
     const response = await fetch("/api/companies", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: company.id, reason }) });
-    const data = await res.json();
-    if (!res.ok) return setMessage(data.error || "Não foi possível excluir a empresa.");
+    const data = await response.json();
+    if (!response.ok) return setMessage(data.error || "Não foi possível excluir a empresa.");
     setSelected(null); setEditing(false); setMessage(data.message); await load();
   }
 
@@ -7233,8 +7233,8 @@ function ContractForm({ close }: { close: () => void }) {
   async function saveSupplier(event: React.SyntheticEvent) {
     event.preventDefault(); setMessage("");
     const response = await offlineRequest("/api/suppliers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId: form.companyId, name: newSupplier.name, taxId: newSupplier.code, contactName: newSupplier.description }) });
-    const data = await res.json();
-    if (!res.ok) return setMessage(data.error || "Não foi possível cadastrar o locador/fornecedor.");
+    const data = await response.json();
+    if (!response.ok) return setMessage(data.error || "Não foi possível cadastrar o locador/fornecedor.");
     setForm((current) => ({ ...current, supplierName: data.supplier.name })); setNewSupplier({ code: "", name: "", description: "" }); setShowSupplierForm(false); await loadOptions(form.companyId); setMessage("Locador/fornecedor cadastrado e selecionado no contrato.");
   }
   function monthsBetween(start: string, end: string) { if (!start || !end) return 0; try { return countContractMonthsInclusive(start, end); } catch { return 0; } }
@@ -7244,8 +7244,8 @@ function ContractForm({ close }: { close: () => void }) {
     event.preventDefault(); setSaving(true); setMessage("");
     const starts = items.map((row) => row.startsAt).filter(Boolean).sort(), ends = items.map((row) => row.endsAt).filter(Boolean).sort();
     const response = await offlineRequest("/api/contracts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...form, startsAt: starts[0] || form.startsAt, endsAt: ends.at(-1) || form.endsAt, totalCents: Math.round(total * 100), monthlyAmountCents: Math.round(items.reduce((sum, row) => sum + Number(row.monthlyEquipment) + Number(row.monthlyOperator), 0) * 100), monthlyRentCents: Math.round(items.reduce((sum, row) => sum + Number(row.monthlyEquipment), 0) * 100), monthlyLaborCents: Math.round(items.reduce((sum, row) => sum + Number(row.monthlyOperator), 0) * 100), amendmentNumber: Number(form.amendmentNumber), items }) });
-    const data = await res.json(); setSaving(false);
-    if (!res.ok) return setMessage(data.error || "Não foi possível salvar o contrato.");
+    const data = await response.json(); setSaving(false);
+    if (!response.ok) return setMessage(data.error || "Não foi possível salvar o contrato.");
     if (data.queued) setMessage(data.message); else { setMessage(form.documentKind === "amendment" ? "Aditivo cadastrado e pronto para gerar o Anexo I." : "Contrato inicial cadastrado e pronto para gerar o Anexo I."); setTimeout(close, 1400); }
   }
   return <form onSubmit={save} className="space-y-5">
@@ -7327,7 +7327,7 @@ function ContractFormLegacy({ close }: { close: () => void }) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...form, totalCents, monthlyRentCents, monthlyLaborCents, monthlyAmountCents }),
     });
-    const data = await res.json();
+    const data = await response.json();
     setSaving(false);
     if (!res.ok)
       return setMessage(data.error || "Não foi possível salvar.");
@@ -7749,15 +7749,15 @@ function FuelCreditNotesManager({ companyId, suppliers }: { companyId: string; s
   async function load() {
     if (!companyId) return;
     const response = await fetch(`/api/fuel/stock?companyId=${encodeURIComponent(companyId)}&mode=credits`);
-    const data = await res.json();
+    const data = await response.json();
     if (response.ok) setRows(data.credits || []); else setNotice(data.error || "Não foi possível consultar os créditos.");
   }
   useEffect(() => { load(); }, [companyId]);
   async function save(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setNotice("");
     const response = await fetch("/api/fuel/stock", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, action: "register-credit", supplierId, creditNumber: number, issueDate: date, originalAmount: Number(amount) }) });
-    const data = await res.json(); setBusy(false);
-    if (!res.ok) return setNotice(data.error || "Não foi possível cadastrar o crédito.");
+    const data = await response.json(); setBusy(false);
+    if (!response.ok) return setNotice(data.error || "Não foi possível cadastrar o crédito.");
     setNotice("Nota de crédito cadastrada uma única vez e disponível para abastecimentos deste fornecedor."); setSupplierId(""); setNumber(""); setAmount(""); setOpen(false); load();
   }
   return <div className="space-y-4"><ConvoyStockManager companyId={companyId} suppliers={suppliers} /><section className="panel p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-bold">Notas de crédito de combustível</h3><p className="text-sm text-slate-500">Cadastre cada crédito aqui uma vez. O abastecimento apenas registra seu uso e saldo.</p></div><button className="btn-secondary" onClick={() => setOpen(!open)}><Plus size={16}/>Cadastrar nota de crédito</button></div>

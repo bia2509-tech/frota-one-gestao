@@ -6280,7 +6280,7 @@ function MasterDataPage() {
   async function load(selectedCompany = companyId, selectedType = type) {
     if (!selectedCompany || !navigator.onLine || selectedType === "menu") return;
     const response = await fetch(`/api/master-data?companyId=${encodeURIComponent(selectedCompany)}&type=${encodeURIComponent(selectedType)}&_t=${Date.now()}`, { cache: "no-store" });
-    const data = await res.json();
+    const data = await response.json();
     if (response.ok) setRecords(data.records || []); else setMessage(data.error || "Não foi possível carregar os cadastros.");
   }
   useEffect(() => {

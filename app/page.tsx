@@ -6279,7 +6279,7 @@ function MasterDataPage() {
 
   async function load(selectedCompany = companyId, selectedType = type) {
     if (!selectedCompany || !navigator.onLine || selectedType === "menu") return;
-    const response = await fetch(`/api/master-data?companyId=${encodeURIComponent(selectedCompany)}&type=${encodeURIComponent(selectedType === "efetivo" ? "profissional" : selectedType)}&_t=${Date.now()}`, { cache: "no-store" });
+    const response = await fetch(`/api/master-data?companyId=${encodeURIComponent(selectedCompany)}&type=${encodeURIComponent(selectedType)}&_t=${Date.now()}`, { cache: "no-store" });
     const data = await response.json();
     if (response.ok) setRecords(data.records || []); else setMessage(data.error || "Não foi possível carregar os cadastros.");
   }
@@ -6298,7 +6298,7 @@ function MasterDataPage() {
   async function save(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setMessage("");
     const description = (type === "profissional" || type === "efetivo") ? JSON.stringify({ contact: form.contact, job: form.job, admission: form.admission, exams: form.exams, integration1: form.integration1, integration2: form.integration2, integration3: form.integration3, dismissal: form.dismissal, cnh: form.cnh, cnhExpiry: form.cnhExpiry, professionalStatus: form.professionalStatus, observation: form.observation }) : form.description;
-    const response = await offlineRequest("/api/master-data", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: form.code, name: form.name, description, active: form.active, id: editingId, companyId, type: type === "efetivo" ? "profissional" : type }) });
+    const response = await offlineRequest("/api/master-data", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: form.code, name: form.name, description, active: form.active, id: editingId, companyId, type: type }) });
     const data = await response.json(); setBusy(false);
     if (!response.ok) return setMessage(data.error || "Não foi possível salvar.");
     setMessage(data.queued ? data.message : editingId ? "Cadastro atualizado." : "Cadastro incluído.");
@@ -6425,7 +6425,7 @@ function MasterDataPage() {
         const parsed: Array<{ code: string; name: string; job: string; phone: string; cnhNumber: string; cnhExpiry: string; professionalStatus: string }> = [];
         for (let i = hIdx + 1; i < matrix.length; i++) {
           const r = matrix[i] || [];
-          const name = String(idxNome >= 0 ? r[idxNome] : r[1] ?? r[0] ?? "").trim();
+          const fallbackName = r.map((v: any) => String(v ?? "").trim()).find((v: string) => v.length >= 4 && !/^\d+([.,]\d+)?$/.test(v) && !/^(ATIVO|APTO|INATIVO|DEMITIDO|SIM|NAO)$/i.test(v)) || ""; const name = String(idxNome >= 0 ? r[idxNome] : fallbackName).trim();
           if (!name || norm(name) === "NOME" || norm(name).startsWith("TOTAL")) continue;
           const rawCode = String(idxMatr >= 0 ? r[idxMatr] : "").trim();
           const code = rawCode && rawCode !== "-" && rawCode !== "0" ? rawCode : "";
@@ -6468,7 +6468,7 @@ function MasterDataPage() {
         const res = await fetch("/api/master-data", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ companyId, type: "profissional", records: payload }),
+          body: JSON.stringify({ companyId, type: "efetivo", records: payload }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data?.error || "Falha ao gravar no banco.");
@@ -7766,6 +7766,7 @@ function FuelCreditNotesManager({ companyId, suppliers }: { companyId: string; s
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th></tr></thead><tbody>{rows.map((r) => <tr key={r.id}><td>{r.supplierName}</td><td>{r.creditNumber}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td></tr>)}{!rows.length && <tr><td colSpan={6} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>;</div>
 }
+
 
 
 

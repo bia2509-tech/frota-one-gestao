@@ -6249,7 +6249,7 @@ function CentralAdminPage({ setScreen }: { setScreen: (screen: Screen) => void }
 const masterTypes = [
   ["produto", "Produtos"], ["categoria_produto", "Categorias de produtos"],
   ["centro_custo", "Centros de custos"], ["fornecedor", "Fornecedores"],
-  ["cargo", "Cargos"], ["profissional", "Profissionais"],
+  ["cargo", "Cargos"], ["profissional", "Profissionais"], ["efetivo", "Efetivo / Colaboradores"],
   ["local_manutencao", "Locais de manutenção"], ["marca_equipamento", "Marcas de equipamentos"],
   ["modelo_equipamento", "Modelos de equipamentos"], ["tipo_equipamento", "Tipos de equipamentos"],
   ["tipo_manutencao", "Tipos de manutenção"], ["tipo_servico_manutencao", "Tipos de serviço de manutenção"], ["status_manutencao", "Status de manutenção"],
@@ -7626,6 +7626,7 @@ function FuelCreditNotesManager({ companyId, suppliers }: { companyId: string; s
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th></tr></thead><tbody>{rows.map((r) => <tr key={r.id}><td>{r.supplierName}</td><td>{r.creditNumber}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td></tr>)}{!rows.length && <tr><td colSpan={6} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>;</div>
 }
+
 
 
 

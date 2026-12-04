@@ -6380,10 +6380,148 @@ function MasterDataPage() {
           <div className="panel-head flex-wrap"><div><h3>Registros cadastrados</h3><p>{filtered.length} resultado(s)</p></div><div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2"><Search size={16} className="text-slate-400" /><input value={search} onChange={(e) => setSearch(e.target.value)} className="w-44 bg-transparent text-sm outline-none" placeholder="Pesquisar" /></label><select aria-label="Filtrar status" className="input w-auto min-w-32" value={masterStatusFilter} onChange={(e) => setMasterStatusFilter(e.target.value as "all" | "active" | "inactive")}><option value="all">Todos</option><option value="active">Ativos</option><option value="waiting_mobilization">Aguardando mobilização</option><option value="inactive">Inativos</option></select><select aria-label="Ordenar registros" className="input w-auto min-w-40" value={masterSortBy} onChange={(e) => setMasterSortBy(e.target.value as "code" | "name" | "description" | "status")}><option value="code">Ordenar: Código</option><option value="name">Ordenar: Nome</option>{type !== "profissional" && <option value="description">Ordenar: Descrição</option>}<option value="status">Ordenar: Status</option></select><button type="button" className="btn-secondary" onClick={() => setMasterSortDirection((direction) => direction === "asc" ? "desc" : "asc")} title="Alternar ordem">{masterSortDirection === "asc" ? "↑ Crescente" : "↓ Decrescente"}</button></div></div>
           <div className="overflow-x-auto"><table><thead><tr><th>{type === "profissional" ? "Matrícula" : type === "checklist_item" ? "Tipo de equipamento" : "Código"}</th><th>{type === "profissional" ? "Profissional" : type === "checklist_item" ? "Item da inspeção" : "Nome"}</th><th>{type === "profissional" ? "Função / situação" : "Descrição"}</th><th>Status</th><th>Ações</th></tr></thead><tbody>{filtered.map((record) => { let details: any = {}; try { details = JSON.parse(record.description || "{}"); } catch {} return <tr key={record.id}><td>{record.code || "—"}</td><td className="font-semibold">{record.name}</td><td>{type === "profissional" ? `${details.job || "Função não informada"} • ${details.professionalStatus || "Sem status"}` : record.description || "—"}</td><td><Badge tone={record.active ? "green" : "slate"}>{record.active ? "Ativo" : "Inativo"}</Badge></td><td><div className="flex gap-2"><button onClick={() => edit(record)} className="row-action"><Pencil size={14}/></button><button onClick={() => remove(record.id)} className="row-action text-red-700"><Trash2 size={14}/></button></div></td></tr>; })}{!filtered.length && <tr><td colSpan={5} className="py-10 text-center text-slate-500">Nenhum registro cadastrado. Use o formulário acima para testar.</td></tr>}</tbody></table></div>
         </section>
+          {type === "efetivo" && (
+            <EfetivoDirectPanel companyId={companyId} onSaved={() => { void load(); }} />
+          )}
+        </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
+
+  function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved: () => void }) {
+    const [rows, setRows] = useState<Array<{ code: string; name: string; job: string; phone: string; cnhNumber: string; cnhExpiry: string; professionalStatus: string }>>([]);
+    const [busy, setBusy] = useState(false);
+    const [statusMsg, setStatusMsg] = useState("");
+    const [errMsg, setErrMsg] = useState("");
+
+    async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      setErrMsg(""); setStatusMsg("");
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array", cellDates: false });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const matrix = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, defval: "" });
+        const norm = (v: any) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+        let hIdx = 0;
+        for (let i = 0; i < Math.min(matrix.length, 15); i++) {
+          const r = (matrix[i] || []).map(norm);
+          if (r.some((x) => x.includes("NOME") || x.includes("COLABORADOR") || x.includes("FUNCIONARIO") || x.includes("PROFISSIONAL"))) { hIdx = i; break; }
+        }
+        const headers = (matrix[hIdx] || []).map(norm);
+        const findCol = (keys: string[]) => headers.findIndex((h) => keys.some((k) => h === k || h.includes(k)));
+        const idxMatr = findCol(["MATR", "CODIGO", "ID", "REGISTRO"]);
+        const idxNome = findCol(["NOME", "COLABORADOR", "FUNCIONARIO", "PROFISSIONAL"]);
+        const idxFunc = findCol(["FUNCAO", "CARGO", "ATIVIDADE", "ESPECIALIDADE"]);
+        const idxFone = findCol(["CONTATO", "TELEFONE", "CELULAR", "FONE"]);
+        const idxCnh = findCol(["CNH", "HABILITACAO"]);
+        const idxVal = findCol(["VALIDADE", "VENCIMENTO"]);
+        const idxStat = findCol(["STATUS", "SITUACAO"]);
+
+        const seen = new Set<string>();
+        const parsed: Array<{ code: string; name: string; job: string; phone: string; cnhNumber: string; cnhExpiry: string; professionalStatus: string }> = [];
+        for (let i = hIdx + 1; i < matrix.length; i++) {
+          const r = matrix[i] || [];
+          const name = String(idxNome >= 0 ? r[idxNome] : r[1] ?? r[0] ?? "").trim();
+          if (!name || norm(name) === "NOME" || norm(name).startsWith("TOTAL")) continue;
+          const rawCode = String(idxMatr >= 0 ? r[idxMatr] : "").trim();
+          const code = rawCode && rawCode !== "-" && rawCode !== "0" ? rawCode : "";
+          const key = code ? `C:${code.toUpperCase()}|N:${name.toUpperCase()}` : `N:${name.toUpperCase()}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          parsed.push({
+            code,
+            name,
+            job: String(idxFunc >= 0 ? r[idxFunc] : "").trim(),
+            phone: String(idxFone >= 0 ? r[idxFone] : "").trim(),
+            cnhNumber: String(idxCnh >= 0 ? r[idxCnh] : "").trim(),
+            cnhExpiry: String(idxVal >= 0 ? r[idxVal] : "").trim(),
+            professionalStatus: String(idxStat >= 0 ? r[idxStat] : "Apto").trim() || "Apto",
+          });
+        }
+        setRows(parsed);
+        setStatusMsg(`${parsed.length} colaborador(es) lido(s) da planilha. Clique em "Salvar Efetivo no Banco" para gravar definitivamente.`);
+      } catch (err: any) {
+        setErrMsg(err?.message || "Erro ao ler a planilha.");
+      }
+    }
+
+    async function saveAll() {
+      if (!companyId || !rows.length || busy) return;
+      setBusy(true); setErrMsg("");
+      try {
+        const payload = rows.map((r) => ({
+          code: r.code || null,
+          name: r.name,
+          description: JSON.stringify({
+            job: r.job,
+            phone: r.phone,
+            cnhNumber: r.cnhNumber,
+            cnhExpiry: r.cnhExpiry,
+            professionalStatus: r.professionalStatus || "Apto",
+          }),
+          active: !/demit|inativ|deslig/i.test(r.professionalStatus || ""),
+        }));
+        const res = await fetch("/api/master-data", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ companyId, type: "profissional", records: payload }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error || "Falha ao gravar no banco.");
+        setStatusMsg(`Concluído! ${data.imported ?? rows.length} colaborador(es) gravado(s). Total no banco agora: ${data.dbTotal ?? rows.length}.`);
+        onSaved();
+      } catch (err: any) {
+        setErrMsg(err?.message || "Erro ao salvar no banco D1.");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    return (
+      <section className="panel mt-4 border-2 border-emerald-200 bg-emerald-50/30 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">Importação Direta de Efetivo / Colaboradores</h3>
+            <p className="text-sm text-slate-600">Grava todos os colaboradores diretamente no banco da empresa ativa e alimenta Encarregados, Supervisores e Condutores.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="btn-secondary cursor-pointer">
+              Selecionar Planilha (.xlsx / .csv)
+              <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFile} />
+            </label>
+            <button type="button" disabled={busy || !rows.length} onClick={saveAll} className="btn-primary bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50">
+              {busy ? "Gravando no banco..." : `Salvar Efetivo no Banco (${rows.length})`}
+            </button>
+          </div>
+        </div>
+        {statusMsg && <div className="mt-3 rounded-lg border border-emerald-300 bg-emerald-100/80 px-3 py-2 text-sm font-semibold text-emerald-900">{statusMsg}</div>}
+        {errMsg && <div className="mt-3 rounded-lg border border-red-300 bg-red-100 px-3 py-2 text-sm font-semibold text-red-800">{errMsg}</div>}
+        {rows.length > 0 && (
+          <div className="mt-4 max-h-96 overflow-auto rounded-lg border border-slate-200 bg-white">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 bg-slate-100 text-xs uppercase text-slate-600">
+                <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Matrícula</th><th className="px-3 py-2">Nome</th><th className="px-3 py-2">Função</th><th className="px-3 py-2">CNH</th><th className="px-3 py-2">Status</th></tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i} className="border-t border-slate-100">
+                    <td className="px-3 py-1.5 text-slate-400">{i + 1}</td>
+                    <td className="px-3 py-1.5 font-mono text-xs">{r.code || "-"}</td>
+                    <td className="px-3 py-1.5 font-semibold">{r.name}</td>
+                    <td className="px-3 py-1.5">{r.job || "-"}</td>
+                    <td className="px-3 py-1.5">{r.cnhNumber || "-"}</td>
+                    <td className="px-3 py-1.5">{r.professionalStatus}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    );
+  }
 
 function ProductCatalog({ companyId, companies, onCompany, onBack }: { companyId: string; companies: any[]; onCompany: (id: string) => void; onBack: () => void }) {
   const empty = { code: "", name: "", unit: "UN", category: "", itemType: "product", application: "", manufacturerReference: "" };
@@ -7626,6 +7764,7 @@ function FuelCreditNotesManager({ companyId, suppliers }: { companyId: string; s
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th></tr></thead><tbody>{rows.map((r) => <tr key={r.id}><td>{r.supplierName}</td><td>{r.creditNumber}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td></tr>)}{!rows.length && <tr><td colSpan={6} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>;</div>
 }
+
 
 
 

@@ -1,4 +1,5 @@
-﻿import { and, asc, eq, ne } from "drizzle-orm";
+﻿import { IMPORTED_SEPCO_PROFESSIONALS } from "@/lib/imported-sepco-professionals";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { masterData } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
     const access = await requirePermission(companyId, "master_data", "view");
     if (type === "checklist_item") return Response.json({ error: "O cadastro de itens de checklist foi removido do sistema." }, { status: 410 });
     
-    const rows = await getDb().select().from(masterData)
+    const db = getDb(); if (type === "profissional") { const [done] = await db.select({ id: masterData.id }).from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, "sistema"), eq(masterData.code, "IMP-243-V1"))).limit(1); if (!done) { const ex = await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, "profissional"))); const now = new Date().toISOString(); const ins: any[] = []; for (const [code, name, job, sit, cnh, cnhExp, adm, obs] of IMPORTED_SEPCO_PROFESSIONALS) { if (!name) continue; const desc = JSON.stringify({ contact: "", job, admission: adm, exams: "", integration1: "", integration2: "", integration3: "", dismissal: "", cnh, cnhExpiry: cnhExp, professionalStatus: sit || "Apto", sourceStatus: "ATIVO", observation: obs || "" }); const f = ex.find((e) => (code && e.code === code) || e.name.toUpperCase() === name.toUpperCase()); if (f) { await db.update(masterData).set({ code: code || f.code, name, description: desc, active: true, updatedAt: now }).where(eq(masterData.id, f.id)); } else { ins.push({ id: crypto.randomUUID(), companyId, type: "profissional", code: code || null, name, description: desc, active: true, createdBy: "system-seed", createdAt: now, updatedAt: now }); } } for (let i = 0; i < ins.length; i += 8) { await db.insert(masterData).values(ins.slice(i, i + 8)).onConflictDoNothing(); } await db.insert(masterData).values({ id: crypto.randomUUID(), companyId, type: "sistema", code: "IMP-243-V1", name: "Importacao 243 profissionais", description: "OK", active: true, createdBy: "system-seed", createdAt: now, updatedAt: now }).onConflictDoNothing(); } } const rows = await db.select().from(masterData)
       .where(and(eq(masterData.companyId, companyId), eq(masterData.type, type)))
       .orderBy(asc(masterData.name));
     return Response.json({ records: rows }, { headers: { "cache-control": "no-store, no-cache, must-revalidate", "cdn-cache-control": "no-store" } });

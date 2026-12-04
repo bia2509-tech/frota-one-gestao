@@ -24,8 +24,41 @@ export async function POST(request: Request) {
   try {
     const body = await request.json() as { companyId?: string; type?: string; code?: string; name?: string; description?: string; records?: Array<{ code?: string; name?: string; description?: string; active?: boolean }> };
     const companyId = body.companyId || "";
-    const access = await requirePermission(companyId, "master_data", "create"); if (Array.isArray(body.records)) { const t = (body.type || "profissional").trim(); const db = getDb(); const existing = await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, t))); const now = new Date().toISOString(); const stmts: any[] = []; const seen = new Set<string>(); for (const raw of body.records) { const nVal = String(raw.name || "").trim(); if (!nVal) continue; const cVal = raw.code ? String(raw.code).trim() : null; const key = (cVal || nVal).toUpperCase(); if (seen.has(key)) continue; seen.add(key); const dVal = raw.description ? String(raw.description).trim() : null; const aVal = raw.active !== false; const found = existing.find((e) => (cVal && e.code === cVal) || e.name.toUpperCase() === nVal.toUpperCase()); if (found) { await db.update(masterData).set({ code: cVal || found.code, name: nVal, description: dVal, active: aVal, updatedAt: now }).where(eq(masterData.id, found.id)); } else { stmts.push({ id: crypto.randomUUID(), companyId, type: t, code: cVal, name: nVal, description: dVal, active: aVal, createdBy: "system-seed", createdAt: now, updatedAt: now }); } } for (let i = 0; i < stmts.length; i += 8) { const chunk = stmts.slice(i, i + 8); if (chunk.length) await db.insert(masterData).values(chunk).onConflictDoNothing(); } const updatedRows = await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, t))).orderBy(asc(masterData.name)); return Response.json({ imported: stmts.length, dbTotal: updatedRows.length, records: updatedRows }, { headers: { "cache-control": "no-store, no-cache, must-revalidate", "cdn-cache-control": "no-store" } }); }
-    if (body.type === "profissional" && Array.isArray(body.records)) { const incoming = body.records.filter((row) => row.name?.trim()).slice(0, 50000); const db = getDb(); const existing = await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, "profissional"))); const now = new Date().toISOString(); const stmts: any[] = []; for (const row of incoming) { const cVal = row.code?.trim() || null; const nVal = row.name!.trim(); const dVal = row.description?.trim() || null; const aVal = row.active ?? true; const found = existing.find((ex) => (cVal && String(ex.code || "").trim().toUpperCase() === cVal.toUpperCase()) || String(ex.name || "").trim().toUpperCase() === nVal.toUpperCase()); if (found) { await db.update(masterData).set({ code: cVal || found.code, name: nVal, description: dVal, active: aVal, updatedAt: now }).where(eq(masterData.id, found.id)); } else { stmts.push({ id: crypto.randomUUID(), companyId, type: "profissional", code: cVal, name: nVal, description: dVal, active: aVal, createdBy: "system-seed", createdAt: now, updatedAt: now }); } } for (let i = 0; i < stmts.length; i += 8) { const chunk = stmts.slice(i, i + 8); if (chunk.length) await db.insert(masterData).values(chunk).onConflictDoNothing(); } return Response.json({ imported: incoming.length, ignored: body.records.length - incoming.length }); }
+    const access = await requirePermission(companyId, "master_data", "create");
+    if (Array.isArray(body.records)) {
+      const t = (body.type || "profissional").trim();
+      const db = getDb();
+      const existing = await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, t)));
+      const now = new Date().toISOString();
+      const seen = new Set<string>();
+      const ops: any[] = [];
+      let count = 0;
+      for (const raw of body.records) {
+        const nVal = String(raw.name || "").trim();
+        if (!nVal) continue;
+        const rawCode = String(raw.code || "").trim();
+        const cVal = rawCode && rawCode !== "-" && rawCode !== "0" ? rawCode : null;
+        const dedupKey = cVal ? `C:${cVal.toUpperCase()}|N:${nVal.toUpperCase()}` : `N:${nVal.toUpperCase()}`;
+        if (seen.has(dedupKey)) continue;
+        seen.add(dedupKey);
+        const dVal = raw.description ? String(raw.description).trim() : null;
+        const aVal = raw.active !== false;
+        const found = existing.find((e) => (cVal && e.code && e.code.trim().toUpperCase() === cVal.toUpperCase() && e.name.trim().toUpperCase() === nVal.toUpperCase()) || (!cVal && e.name.trim().toUpperCase() === nVal.toUpperCase()) || (cVal && e.code && e.code.trim().toUpperCase() === cVal.toUpperCase()));
+        if (found) {
+          ops.push(db.update(masterData).set({ code: cVal || found.code, name: nVal, description: dVal, active: aVal, updatedAt: now }).where(eq(masterData.id, found.id)));
+        } else {
+          ops.push(db.insert(masterData).values({ id: crypto.randomUUID(), companyId, type: t, code: cVal, name: nVal, description: dVal, active: aVal, createdBy: "system-seed", createdAt: now, updatedAt: now }));
+        }
+        count++;
+      }
+      for (let i = 0; i < ops.length; i += 25) {
+        const slice = ops.slice(i, i + 25);
+        if (slice.length === 1) await slice[0];
+        else if (slice.length > 1) await (db as any).batch(slice);
+      }
+      const updatedRows = await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, t))).orderBy(asc(masterData.name));
+      return Response.json({ imported: count, dbTotal: updatedRows.length, records: updatedRows }, { headers: { "cache-control": "no-store, no-cache, must-revalidate", "cdn-cache-control": "no-store" } });
+    }
     if (!body.type?.trim() || !body.name?.trim()) return Response.json({ error: "Tipo e nome são obrigatórios." }, { status: 400 });
     if (body.type === "checklist_item") return Response.json({ error: "O cadastro de itens de checklist foi removido do sistema." }, { status: 410 });
     const code = body.code?.trim() || "";
@@ -72,3 +105,4 @@ export async function DELETE(request: Request) {
     return Response.json({ deleted: true });
   } catch (error) { return apiError(error); }
 }
+

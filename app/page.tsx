@@ -6390,141 +6390,143 @@ function MasterDataPage() {
     );
   }
 
-  function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved: () => void }) {
-    const [rows, setRows] = useState<Array<{ code: string; name: string; job: string; phone: string; cnhNumber: string; cnhExpiry: string; professionalStatus: string }>>([]);
-    const [busy, setBusy] = useState(false);
-    const [statusMsg, setStatusMsg] = useState("");
-    const [errMsg, setErrMsg] = useState("");
+function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved: () => void }) {
+  const [rows, setRows] = useState<Array<{ code: string; name: string; job: string }>>([]);
+  const [manualCode, setManualCode] = useState("");
+  const [manualName, setManualName] = useState("");
+  const [manualJob, setManualJob] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [statusMsg, setStatusMsg] = useState("");
+  const [errMsg, setErrMsg] = useState("");
 
-    async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      setErrMsg(""); setStatusMsg("");
-      try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: "array", cellDates: false });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const matrix = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, defval: "" });
-        const norm = (v: any) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
-        let hIdx = 0;
-        for (let i = 0; i < Math.min(matrix.length, 15); i++) {
-          const r = (matrix[i] || []).map(norm);
-          if (r.some((x) => x.includes("NOME") || x.includes("COLABORADOR") || x.includes("FUNCIONARIO") || x.includes("PROFISSIONAL"))) { hIdx = i; break; }
-        }
-        const headers = (matrix[hIdx] || []).map(norm);
-        const findCol = (keys: string[]) => headers.findIndex((h) => keys.some((k) => h === k || h.includes(k)));
-        const idxMatr = findCol(["MATR", "CODIGO", "ID", "REGISTRO"]);
-        const idxNome = findCol(["NOME", "COLABORADOR", "FUNCIONARIO", "PROFISSIONAL"]);
-        const idxFunc = findCol(["FUNCAO", "CARGO", "ATIVIDADE", "ESPECIALIDADE"]);
-        const idxFone = findCol(["CONTATO", "TELEFONE", "CELULAR", "FONE"]);
-        const idxCnh = findCol(["CNH", "HABILITACAO"]);
-        const idxVal = findCol(["VALIDADE", "VENCIMENTO"]);
-        const idxStat = findCol(["STATUS", "SITUACAO"]);
-
-        const seen = new Set<string>();
-        const parsed: Array<{ code: string; name: string; job: string; phone: string; cnhNumber: string; cnhExpiry: string; professionalStatus: string }> = [];
-        for (let i = hIdx + 1; i < matrix.length; i++) {
-          const r = matrix[i] || [];
-          const fallbackName = r.map((v: any) => String(v ?? "").trim()).find((v: string) => v.length >= 4 && !/^\d+([.,]\d+)?$/.test(v) && !/^(ATIVO|APTO|INATIVO|DEMITIDO|SIM|NAO)$/i.test(v)) || ""; const name = String(idxNome >= 0 ? r[idxNome] : fallbackName).trim();
-          if (!name || norm(name) === "NOME" || norm(name).startsWith("TOTAL")) continue;
-          const rawCode = String(idxMatr >= 0 ? r[idxMatr] : "").trim();
-          const code = rawCode && rawCode !== "-" && rawCode !== "0" ? rawCode : "";
-          const key = code ? `C:${code.toUpperCase()}|N:${name.toUpperCase()}` : `N:${name.toUpperCase()}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          parsed.push({
-            code,
-            name,
-            job: String(idxFunc >= 0 ? r[idxFunc] : "").trim(),
-            phone: String(idxFone >= 0 ? r[idxFone] : "").trim(),
-            cnhNumber: String(idxCnh >= 0 ? r[idxCnh] : "").trim(),
-            cnhExpiry: String(idxVal >= 0 ? r[idxVal] : "").trim(),
-            professionalStatus: String(idxStat >= 0 ? r[idxStat] : "Apto").trim() || "Apto",
-          });
-        }
-        setRows(parsed);
-        setStatusMsg(`${parsed.length} colaborador(es) lido(s) da planilha. Clique em "Salvar Efetivo no Banco" para gravar definitivamente.`);
-      } catch (err: any) {
-        setErrMsg(err?.message || "Erro ao ler a planilha.");
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErrMsg(""); setStatusMsg("");
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array", cellDates: false });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const matrix = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, defval: "" });
+      const norm = (v: any) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+      let hIdx = 0;
+      for (let i = 0; i < Math.min(matrix.length, 15); i++) {
+        const r = (matrix[i] || []).map(norm);
+        if (r.some((x) => x.includes("NOME") || x.includes("COLABORADOR") || x.includes("FUNCIONARIO") || x.includes("PROFISSIONAL"))) { hIdx = i; break; }
       }
-    }
-
-    async function saveAll() {
-      if (!companyId || !rows.length || busy) return;
-      setBusy(true); setErrMsg("");
-      try {
-        const payload = rows.map((r) => ({
-          code: r.code || null,
-          name: r.name,
-          description: JSON.stringify({
-            job: r.job,
-            phone: r.phone,
-            cnhNumber: r.cnhNumber,
-            cnhExpiry: r.cnhExpiry,
-            professionalStatus: r.professionalStatus || "Apto",
-          }),
-          active: !/demit|inativ|deslig/i.test(r.professionalStatus || ""),
-        }));
-        const res = await fetch("/api/master-data", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ companyId, type: "efetivo", records: payload }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || "Falha ao gravar no banco.");
-        setStatusMsg(`Concluído! ${data.imported ?? rows.length} colaborador(es) gravado(s). Total no banco agora: ${data.dbTotal ?? rows.length}.`);
-        onSaved();
-      } catch (err: any) {
-        setErrMsg(err?.message || "Erro ao salvar no banco D1.");
-      } finally {
-        setBusy(false);
+      const headers = (matrix[hIdx] || []).map(norm);
+      const findCol = (keys: string[]) => headers.findIndex((h) => keys.some((k) => h === k || h.includes(k)));
+      const idxMatr = findCol(["MATR", "CODIGO", "ID", "REGISTRO"]);
+      const idxNome = findCol(["NOME", "COLABORADOR", "FUNCIONARIO", "PROFISSIONAL"]);
+      const idxFunc = findCol(["FUNCAO", "CARGO", "ATIVIDADE", "ESPECIALIDADE"]);
+      const seen = new Set<string>();
+      const parsed: Array<{ code: string; name: string; job: string }> = [];
+      for (let i = hIdx + 1; i < matrix.length; i++) {
+        const r = matrix[i] || [];
+        const code = String(idxMatr >= 0 ? r[idxMatr] : r[0] || "").trim();
+        const name = String(idxNome >= 0 ? r[idxNome] : r[1] || "").trim();
+        const job = String(idxFunc >= 0 ? r[idxFunc] : r[2] || "").trim();
+        const key = norm(code) + "|" + norm(name);
+        if (!name || norm(name) === "NOME" || seen.has(key)) continue;
+        seen.add(key);
+        parsed.push({ code, name, job });
       }
+      setRows(parsed);
+      setStatusMsg(`${parsed.length} colaborador(es) lido(s) (Matr?cula, Nome e Fun??o). Clique em "Salvar Efetivo no Banco".`);
+    } catch (err: any) {
+      setErrMsg(err?.message || "Erro ao ler a planilha.");
     }
-
-    return (
-      <section className="panel mt-4 border-2 border-emerald-200 bg-emerald-50/30 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-bold text-slate-900">Importação Direta de Efetivo / Colaboradores</h3>
-            <p className="text-sm text-slate-600">Grava todos os colaboradores diretamente no banco da empresa ativa e alimenta Encarregados, Supervisores e Condutores.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="btn-secondary cursor-pointer">
-              Selecionar Planilha (.xlsx / .csv)
-              <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFile} />
-            </label>
-            <button type="button" disabled={busy || !rows.length} onClick={saveAll} className="btn-primary bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50">
-              {busy ? "Gravando no banco..." : `Salvar Efetivo no Banco (${rows.length})`}
-            </button>
-          </div>
-        </div>
-        {statusMsg && <div className="mt-3 rounded-lg border border-emerald-300 bg-emerald-100/80 px-3 py-2 text-sm font-semibold text-emerald-900">{statusMsg}</div>}
-        {errMsg && <div className="mt-3 rounded-lg border border-red-300 bg-red-100 px-3 py-2 text-sm font-semibold text-red-800">{errMsg}</div>}
-        {rows.length > 0 && (
-          <div className="mt-4 max-h-96 overflow-auto rounded-lg border border-slate-200 bg-white">
-            <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-slate-100 text-xs uppercase text-slate-600">
-                <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Matrícula</th><th className="px-3 py-2">Nome</th><th className="px-3 py-2">Função</th><th className="px-3 py-2">CNH</th><th className="px-3 py-2">Status</th></tr>
-              </thead>
-              <tbody>
-                {rows.map((r, i) => (
-                  <tr key={i} className="border-t border-slate-100">
-                    <td className="px-3 py-1.5 text-slate-400">{i + 1}</td>
-                    <td className="px-3 py-1.5 font-mono text-xs">{r.code || "-"}</td>
-                    <td className="px-3 py-1.5 font-semibold">{r.name}</td>
-                    <td className="px-3 py-1.5">{r.job || "-"}</td>
-                    <td className="px-3 py-1.5">{r.cnhNumber || "-"}</td>
-                    <td className="px-3 py-1.5">{r.professionalStatus}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    );
   }
 
+  function addManual() {
+    if (!manualName.trim()) { setErrMsg("Informe o Nome do colaborador."); return; }
+    setErrMsg("");
+    setRows((prev) => [{ code: manualCode.trim(), name: manualName.trim(), job: manualJob.trim() }, ...prev]);
+    setManualCode(""); setManualName(""); setManualJob("");
+  }
+
+  async function saveAll() {
+    if (!companyId) { setErrMsg("Selecione uma empresa antes de salvar."); return; }
+    if (!rows.length) { setErrMsg("Adicione ou selecione uma planilha primeiro."); return; }
+    setBusy(true); setErrMsg(""); setStatusMsg("Salvando no banco...");
+    try {
+      const payload = rows.map((r) => ({
+        code: r.code,
+        name: r.name,
+        description: JSON.stringify({ job: r.job, professionalStatus: "Apto" }),
+        active: true,
+      }));
+      let totalImported = 0;
+      let dbTotal = 0;
+      const chunkSize = 100;
+      for (let i = 0; i < payload.length; i += chunkSize) {
+        const chunk = payload.slice(i, i + chunkSize);
+        const response = await fetch("/api/master-data", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ companyId, type: "efetivo", records: chunk }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data?.error || "Falha ao gravar no banco.");
+        totalImported += Number(data.imported ?? chunk.length);
+        dbTotal = Number(data.dbTotal ?? totalImported);
+      }
+      setStatusMsg(`Conclu?do! ${totalImported} colaborador(es) gravado(s) com sucesso. Total no banco: ${dbTotal}.`);
+      onSaved();
+    } catch (err: any) {
+      setErrMsg(err?.message || "Erro ao salvar no banco.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel mt-4 border-2 border-emerald-200 bg-emerald-50/30 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-lg font-bold text-slate-900">Cadastro &amp; Importa??o de Efetivo (Matr?cula, Nome e Fun??o)</h3>
+          <p className="text-sm text-slate-600">Salva diretamente no banco da empresa ativa e alimenta Condutor, Encarregado e Supervisor.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="btn-secondary cursor-pointer">
+            Selecionar Planilha (.xlsx / .csv)
+            <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFile} />
+          </label>
+          <button type="button" disabled={busy || !rows.length} onClick={saveAll} className="btn-primary bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50">
+            {busy ? "Gravando no banco..." : `Salvar Efetivo no Banco (${rows.length})`}
+          </button>
+        </div>
+      </div>
+      <div className="mt-3 grid gap-2 md:grid-cols-4">
+        <input className="input bg-white" placeholder="Matr?cula" value={manualCode} onChange={(e) => setManualCode(e.target.value)} />
+        <input className="input bg-white md:col-span-1" placeholder="Nome completo *" value={manualName} onChange={(e) => setManualName(e.target.value)} />
+        <input className="input bg-white" placeholder="Fun??o / Cargo" value={manualJob} onChange={(e) => setManualJob(e.target.value)} />
+        <button type="button" onClick={addManual} className="btn-secondary justify-center">+ Incluir na lista</button>
+      </div>
+      {statusMsg && <div className="mt-3 rounded-lg border border-emerald-300 bg-emerald-100/80 px-3 py-2 text-sm font-semibold text-emerald-900">{statusMsg}</div>}
+      {errMsg && <div className="mt-3 rounded-lg border border-red-300 bg-red-100 px-3 py-2 text-sm font-semibold text-red-800">{errMsg}</div>}
+      {rows.length > 0 && (
+        <div className="mt-4 max-h-96 overflow-auto rounded-lg border border-slate-200 bg-white">
+          <table className="w-full text-left text-sm">
+            <thead className="sticky top-0 bg-slate-100 text-xs uppercase text-slate-600">
+              <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Matr?cula</th><th className="px-3 py-2">Nome</th><th className="px-3 py-2">Fun??o</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i} className="border-t border-slate-100">
+                  <td className="px-3 py-1.5 text-slate-400">{i + 1}</td>
+                  <td className="px-3 py-1.5 font-mono text-xs">{r.code || "-"}</td>
+                  <td className="px-3 py-1.5 font-semibold">{r.name}</td>
+                  <td className="px-3 py-1.5">{r.job || "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
 function ProductCatalog({ companyId, companies, onCompany, onBack }: { companyId: string; companies: any[]; onCompany: (id: string) => void; onBack: () => void }) {
   const empty = { code: "", name: "", unit: "UN", category: "", itemType: "product", application: "", manufacturerReference: "" };
   const formRef = useRef<HTMLElement | null>(null);

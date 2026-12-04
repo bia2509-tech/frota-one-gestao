@@ -4037,8 +4037,8 @@ function Contracts({ query, setQuery, setModal: _setModal }: { query: string; se
         monthlyOperator: normalizedType === "Locação com mão de obra" ? Number(createDraft.monthlyOperator || 0) : 0,
         mobilization: Number(createDraft.mobilization || 0), demobilization: Number(createDraft.demobilization || 0), quantity: Number(createDraft.quantity || 1), billingMode: "Mensal" }]
     }) });
-    const data = await res.json(); setSaving(false);
-    if (!res.ok) return setMessage(data.error || "Não foi possível cadastrar o contrato.");
+    const data = await response.json(); setSaving(false);
+    if (!response.ok) return setMessage(data.error || "Não foi possível cadastrar o contrato.");
     setShowCreate(false);
     setCreateDraft({ number: "", object: "", contractType: "Locação sem mão de obra", documentKind: "initial", parentContractId: "", amendmentNumber: 0, supplierId: "", projectName: "", startsAt: "", endsAt: "", equipmentId: "", equipmentSearch: "", quantity: "1", monthlyEquipment: "", monthlyOperator: "", mobilization: "", demobilization: "" });
     await load(companyId); setMessage("Contrato cadastrado; valores e período individual já podem alimentar a Apropriação.");
@@ -7050,7 +7050,7 @@ function CompanyForm({ close }: { close: () => void }) {
     });
     const data = await response.json();
     setSaving(false);
-    if (!res.ok)
+    if (!response.ok)
       return setMessage(data.error || "Não foi possível cadastrar.");
     if (data.queued) {
       setMessage(data.message);
@@ -7329,7 +7329,7 @@ function ContractFormLegacy({ close }: { close: () => void }) {
     });
     const data = await response.json();
     setSaving(false);
-    if (!res.ok)
+    if (!response.ok)
       return setMessage(data.error || "Não foi possível salvar.");
     if (data.queued) {
       setMessage(data.message);

@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+﻿import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { auditLog, equipment, fiscalInvoiceItems, fiscalInvoicePayments, fiscalInvoices, maintenanceOrderItems, maintenanceOrders, masterData, products, suppliers } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     await ensureSepcoRentalPayments(companyId, access.user.userId);
     const invoiceId = url.searchParams.get("invoiceId") || "";
     if (invoiceId) {
-      const [invoice] = await getDb().select({ id: fiscalInvoices.id, supplierId: fiscalInvoices.supplierId, supplierName: suppliers.name, invoiceNumber: fiscalInvoices.invoiceNumber, accessKey: fiscalInvoices.accessKey, documentModel: fiscalInvoices.documentModel, series: fiscalInvoices.series, issueDate: fiscalInvoices.issueDate, entryDate: fiscalInvoices.entryDate, dueDate: fiscalInvoices.dueDate, purchaseOrder: fiscalInvoices.purchaseOrder, costCenter: fiscalInvoices.costCenter, observation: fiscalInvoices.observation, pickedUp: fiscalInvoices.pickedUp, stockUpdated: fiscalInvoices.stockUpdated, status: fiscalInvoices.status }).from(fiscalInvoices).innerJoin(suppliers, eq(fiscalInvoices.supplierId, suppliers.id)).where(and(eq(fiscalInvoices.id, invoiceId), eq(fiscalInvoices.companyId, companyId))).limit(1);
+      const [invoice] = await getDb().select({ id: fiscalInvoices.id, supplierId: fiscalInvoices.supplierId, supplierName: suppliers.name, supplierCnpj: suppliers.taxId, totalCents: fiscalInvoices.totalCents, invoiceNumber: fiscalInvoices.invoiceNumber, accessKey: fiscalInvoices.accessKey, documentModel: fiscalInvoices.documentModel, series: fiscalInvoices.series, issueDate: fiscalInvoices.issueDate, entryDate: fiscalInvoices.entryDate, dueDate: fiscalInvoices.dueDate, purchaseOrder: fiscalInvoices.purchaseOrder, costCenter: fiscalInvoices.costCenter, observation: fiscalInvoices.observation, pickedUp: fiscalInvoices.pickedUp, stockUpdated: fiscalInvoices.stockUpdated, status: fiscalInvoices.status }).from(fiscalInvoices).innerJoin(suppliers, eq(fiscalInvoices.supplierId, suppliers.id)).where(and(eq(fiscalInvoices.id, invoiceId), eq(fiscalInvoices.companyId, companyId))).limit(1);
       if (!invoice) return Response.json({ error: "Nota fiscal não encontrada." }, { status: 404 });
       const [itemRows, paymentRows] = await Promise.all([
         getDb().select().from(fiscalInvoiceItems).where(and(eq(fiscalInvoiceItems.invoiceId, invoiceId), eq(fiscalInvoiceItems.companyId, companyId))),

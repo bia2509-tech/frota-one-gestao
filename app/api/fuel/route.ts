@@ -205,7 +205,7 @@ export async function POST(request: Request) {
           convoyId = convoy.id; stockReceipt = true;
           if (!(convoy.capacityMilli > 0)) { await db.update(fuelConvoys).set({ capacityMilli: 6000000 }).where(eq(fuelConvoys.id, convoy.id)); convoy.capacityMilli = 6000000; }
         }
-        if (body.strict && !location) throw new Error("Local de manutenção é obrigatório.");
+        const normConv = (v: unknown) => String(v || "").trim().toUpperCase().replace(/^(COMBOIO|COMB)[\s-]*/i, "").replace(/^0+(?=\d)/, ""); if (!stockReceipt && input.originalExternalId?.trim()) { const wanted = normConv(input.originalExternalId); const allConvoys = await db.select({ id: fuelConvoys.id, convoyNumber: fuelConvoys.convoyNumber, fleetNumber: equipment.fleetNumber, serialNumber: equipment.serialNumber, description: equipment.description }).from(fuelConvoys).leftJoin(equipment, eq(fuelConvoys.equipmentId, equipment.id)).where(eq(fuelConvoys.companyId, companyId)); const hitConvoy = allConvoys.find((c) => [c.convoyNumber, c.fleetNumber, c.serialNumber, c.description].some((cand) => cand && (normConv(cand) === wanted || String(cand).trim().toUpperCase() === String(input.originalExternalId).trim().toUpperCase()))); if (hitConvoy) { convoyId = hitConvoy.id; } } if (body.strict && !location) throw new Error("Local de manutenção é obrigatório.");
         if (input.invoiceId) {
           const [invoice] = await db.select({ id: fiscalInvoices.id, supplierId: fiscalInvoices.supplierId }).from(fiscalInvoices)
             .where(and(eq(fiscalInvoices.id, input.invoiceId), eq(fiscalInvoices.companyId, companyId))).limit(1);
@@ -237,7 +237,7 @@ export async function POST(request: Request) {
           costCenter: normalizedCostCenter(input.costCenter || matched?.costCenter || matched?.projectName),
           receiptObjectKey: input.receiptObjectKey || null,
           originalExternalId: input.originalExternalId?.trim() || input.externalIdentifier?.trim() || null,
-          sourceFingerprint: fingerprint, transactionType: stockReceipt ? "stock_receipt" : "consumption",
+          sourceFingerprint: fingerprint, transactionType: stockReceipt ? "stock_receipt" : (convoyId ? "distribution" : "consumption"),
           externalIdentifier: externalAsset ? externalIdentifier : null,
           externalAssetType: externalAsset ? input.externalAssetType?.trim() || null : null,
           externalCompanyName: externalAsset ? input.externalCompanyName?.trim() || null : null,

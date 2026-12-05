@@ -1,4 +1,4 @@
-﻿import ExcelJS from "exceljs";
+import ExcelJS from "exceljs";
 ﻿import { exportMaintenanceOrderXlsx } from "@/lib/exportMaintenanceOrderXlsx";
 "use client";
 function FieldFuel({ label, children }: { label: string; children: React.ReactNode }) {
@@ -6836,10 +6836,10 @@ function PermissionsPage() {
     let cancelled = false;
     setPermissionsBusy(true);
     fetch(`/api/permissions?companyId=${encodeURIComponent(companyId)}&companyUserId=${encodeURIComponent(user)}`)
-      .then(async (response) => ({ response, data: await res.json() }))
+      .then(async (response) => ({ response, data: await response.json() }))
       .then(({ response, data }) => {
         if (cancelled) return;
-        if (!res.ok) { setUserMessage(data.error || "Não foi possível carregar as permissões."); return; }
+        if (!response.ok) { setUserMessage(data.error || "Não foi possível carregar as permissões."); return; }
         const next = Object.fromEntries(modules.map((module) => [module, [false, false, false, false, false, false, false, false]])) as Record<string, boolean[]>;
         for (const permission of data.permissions || []) {
           const indexes = permissionModuleKeys.map((key, index) => key === permission.module ? index : -1).filter((index) => index >= 0);

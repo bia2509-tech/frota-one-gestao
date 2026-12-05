@@ -159,3 +159,35 @@ export async function POST(request: Request) {
     return apiError(error);
   }
 }
+
+
+export async function DELETE(request: Request) {
+  try {
+    const url = new URL(request.url);
+    const companyId = String(url.searchParams.get("companyId") || "").trim();
+    const fileId = String(url.searchParams.get("fileId") || "").trim();
+    const access = await requirePermission(companyId, "contracts", "edit");
+    if (!fileId) return Response.json({ error: "Documento obrigat?rio." }, { status: 400 });
+
+    const db = getDb();
+    const [file] = await db.select().from(contractDocuments).where(and(
+      eq(contractDocuments.id, fileId),
+      eq(contractDocuments.companyId, companyId),
+    )).limit(1);
+    if (!file) return Response.json({ error: "Documento n?o encontrado." }, { status: 404 });
+
+    const env = (globalThis as any).__env || (process as any).env;
+    if (file.objectKey && !file.objectKey.startsWith("data:") && !/^https?:\/\//i.test(file.objectKey) && env?.BUCKET) {
+      await env.BUCKET.delete(file.objectKey).catch(() => undefined);
+    }
+
+    await db.delete(contractDocuments).where(and(
+      eq(contractDocuments.id, fileId),
+      eq(contractDocuments.companyId, companyId),
+    ));
+
+    return Response.json({ ok: true, deletedBy: access.user.userId });
+  } catch (error) {
+    return apiError(error);
+  }
+}

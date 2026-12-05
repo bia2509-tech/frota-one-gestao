@@ -5701,7 +5701,6 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set("G7", data.equipment.description || "-");
       set("K7", data.equipment.fuelType || "-");
       set("N7", `${periodStart.split("-").reverse().join("/")} a ${periodEnd.split("-").reverse().join("/")}`);
-      set("P7", { formula: "TODAY()" }, "dd/mm/yyyy");
       set("Q7", { formula: "TODAY()" }, "dd/mm/yyyy");
       set("G8", data.contract ? Number(ap.monthlyRentCents || 0) / 100 : 0, '"R$" #,##0.00'); set("J8", data.contract ? Number(ap.dailyValueCents || 0) / 100 : 0, '"R$" #,##0.00');
       set("M8", data.equipment.plate || "-"); set("O8", Number(data.totals.lessorInvoiceCents || 0) / 100, '"R$" #,##0.00');

@@ -1,6 +1,8 @@
 import ExcelJS from "exceljs";
 ﻿import { exportMaintenanceOrderXlsx } from "@/lib/exportMaintenanceOrderXlsx";
 "use client";
+const getVal = (..._keys: string[]) => '';
+
 const parseNum = (v: any) => { if (typeof v === 'number') return Number.isFinite(v) ? v : 0; const s = String(v ?? '').trim(); if (!s) return 0; const normalized = s.includes(',') && s.includes('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(',', '.'); const n = Number(normalized.replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
 
 function FieldFuel({ label, children }: { label: string; children: React.ReactNode }) {

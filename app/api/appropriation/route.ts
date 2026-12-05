@@ -88,12 +88,20 @@ export async function GET(request: Request) {
     if (br) return `${br[3]}-${br[2]}-${br[1]}`;
     return s.slice(0, 10);
   };
-  const serviceItems = serviceItemRows.filter((item) => {
-    const st = String(item.orderStatus || "").toLowerCase();
-    const mSt = String(item.maintenanceStatus || "").toLowerCase();
-    const closedIso = normalizeIsoDate(item.closedAt);
-    const isLessorDiscount = item.paymentResponsibility === "company_charge_lessor" || item.paymentResponsibility === "lessor";
-    const concluded = (st === "closed" || st === "concluida" || st === "encerrada" || mSt === "concluida" || isLessorDiscount) && Boolean(closedIso);
+  const normStr = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  const normalizeIsoDate = (raw: unknown) => {
+    if (!raw) return "";
+    const s = String(raw).trim();
+    const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+    return s.slice(0, 10);
+  };
+  const serviceItems = serviceItemRows.filter((item: any) => {
+    const st = normStr(item.orderStatus);
+    const mSt = normStr(item.maintenanceStatus);
+    const closedIso = normalizeIsoDate(item.closedAt || item.orderClosedAt || item.maintenanceClosedAt || item.completedAt);
+    const isLessor = normStr(item.paymentResponsibility).includes("lessor") || normStr(item.paymentResponsibility).includes("locador");
+    const concluded = Boolean(closedIso) && (st === "closed" || mSt.startsWith("conclu") || mSt.startsWith("encerrad") || isLessor);
     return concluded && closedIso >= periodStart && closedIso < nextDay;
   });
     const financial = serviceItems.reduce((sum, item) => {

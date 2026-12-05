@@ -5701,8 +5701,15 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set("G7", data.equipment.description || "-");
       set("K7", data.equipment.fuelType || "-");
       set("N7", `${periodStart.split("-").reverse().join("/")} a ${periodEnd.split("-").reverse().join("/")}`);
+      set("O7", "DATA:????");
+      sheet.getCell("O7").alignment = { horizontal: "center", vertical: "middle" };
       set("Q7", { formula: "TODAY()" }, "dd/mm/yyyy");
-      set("G8", data.contract ? Number(ap.monthlyRentCents || 0) / 100 : 0, '"R$" #,##0.00'); set("J8", data.contract ? Number(ap.dailyValueCents || 0) / 100 : 0, '"R$" #,##0.00');
+      sheet.getCell("Q7").alignment = { horizontal: "center", vertical: "middle" };
+      const rawMonthlyOpCents = Number(data.contract?.monthlyOperatorCents || 0);
+      const rawMonthlyRentCents = Number(ap.monthlyRentCents || 0);
+      const pureEquipMonthlyCents = (rawMonthlyOpCents > 0 && rawMonthlyRentCents > rawMonthlyOpCents) ? (rawMonthlyRentCents - rawMonthlyOpCents) : rawMonthlyRentCents;
+      const pureEquipDailyCents = Math.round(pureEquipMonthlyCents / 30);
+      set("G8", data.contract ? pureEquipMonthlyCents / 100 : 0, '"R$" #,##0.00'); set("J8", data.contract ? pureEquipDailyCents / 100 : 0, '"R$" #,##0.00');
       set("M8", data.equipment.plate || "-"); set("O8", Number(data.totals.lessorInvoiceCents || 0) / 100, '"R$" #,##0.00');
       set("E9", data.contract?.supplierName || data.equipment.lessorName || "-"); set("L9", data.equipment.fleetNumber || "-"); set("O9", data.equipment.costCenter || "-"); sheet.getCell("O9").alignment = { horizontal: "left", vertical: "middle", wrapText: true }; sheet.getRow(9).height = 28;
       const eqObsParts = String(data.equipment.observation || "").split("|").map((s: string) => s.trim());
@@ -5738,19 +5745,31 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         const countCell = sheet.getCell(`H${rowNum}`);
         countCell.value = daysCount;
         countCell.alignment = { horizontal: "center", vertical: "middle" };
-        set(`I${rowNum}`, amount, '"R$" #,##0.00');
+        const adjAmount = (rawMonthlyOpCents > 0 && pureEquipMonthlyCents !== rawMonthlyRentCents && rawMonthlyRentCents > 0) ? Number(((amount * pureEquipMonthlyCents) / rawMonthlyRentCents).toFixed(2)) : amount;
+        set(`I${rowNum}`, adjAmount, '"R$" #,##0.00');
       }
-      const doubleRows = [totalRow, r(18), r(22), r(23), r(28), r(31), r(32)];
-    for (const dRowIdx of doubleRows) {
-      const dRow = sheet.getRow(dRowIdx);
-      for (let col = 3; col <= 17; col++) {
-        const cell = dRow.getCell(col);
-        const b = cell.border ? JSON.parse(JSON.stringify(cell.border)) : {};
-        b.top = { style: "thin", color: { argb: "FF000000" } };
-        b.bottom = { style: "thin", color: { argb: "FF000000" } };
-        cell.border = b;
+      const resumoSepRows = [totalRow, r(18), r(22), r(23), r(28), r(31), r(32)];
+      for (const dRowIdx of resumoSepRows) {
+        const dRow = sheet.getRow(dRowIdx);
+        const maxCol = dRowIdx === totalRow ? 17 : 9;
+        for (let col = 3; col <= maxCol; col++) {
+          const cell = dRow.getCell(col);
+          const b = cell.border ? JSON.parse(JSON.stringify(cell.border)) : {};
+          b.top = { style: "thin", color: { argb: "FF000000" } };
+          b.bottom = { style: "thin", color: { argb: "FF000000" } };
+          cell.border = b;
+        }
       }
-    }
+      for (let rowIdx = 3; rowIdx <= r(35); rowIdx++) {
+        const rightCell = sheet.getRow(rowIdx).getCell(17);
+        const rb = rightCell.border ? JSON.parse(JSON.stringify(rightCell.border)) : {};
+        rb.right = { style: "medium", color: { argb: "FF000000" } };
+        rightCell.border = rb;
+        const leftCell = sheet.getRow(rowIdx).getCell(3);
+        const lb = leftCell.border ? JSON.parse(JSON.stringify(leftCell.border)) : {};
+        lb.left = { style: "medium", color: { argb: "FF000000" } };
+        leftCell.border = lb;
+      }
     const extraSummary = [
         ["I", 4, reimbursementCents / 100], ["I", 5, Number(financial?.companyPartsServicesCents || 0) / 100], ["I", 6, tireWashCents / 100],
         ["I", 7, data.movement?.type === "mobilization" ? Number(data.movement.valueCents || 0) / 100 : 0],
@@ -5760,8 +5779,12 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set(`H${r(29)}`, otherDiscountCents / 100, '"R$" #,##0.00');
       set(`H${r(30)}`, partsDiscountCents / 100, '"R$" #,##0.00');
       set(`H${r(31)}`, totalDiscountCents / 100, '"R$" #,##0.00');
-      set(`H${r(32)}`, totalGrossCents / 100, '"R$" #,##0.00');
-      set(`H${r(33)}`, Number(data.totals.lessorInvoiceCents || 0) / 100, '"R$" #,##0.00');
+      const equipGrossCents = (rawMonthlyOpCents > 0 && totalGrossCents > rawMonthlyOpCents) ? (totalGrossCents - rawMonthlyOpCents) : totalGrossCents;
+      const laborProportionalCents = Math.round((rawMonthlyOpCents / 30) * ((Number(data.totals?.workedDays || 0) + Number(data.totals?.standbyDays || 0) + Number(data.totals?.maintenanceDays || 0)) || 30));
+      const finalGrossCents = equipGrossCents + laborProportionalCents;
+      const finalNetCents = Math.max(0, finalGrossCents - Number(totalDiscountCents || 0));
+      set(`H${r(32)}`, finalGrossCents / 100, '"R$" #,##0.00');
+      set(`H${r(33)}`, finalNetCents / 100, '"R$" #,##0.00');
       const contractMonthlyLabor = Number(data.contract?.monthlyOperatorCents || 0) / 100;
       const totalDaysCount = Number(data.totals?.workedDays || 0) + Number(data.totals?.standbyDays || 0) + Number(data.totals?.maintenanceDays || 0);
       const laborProportional = Number(((contractMonthlyLabor / 30) * (totalDaysCount || 30)).toFixed(2));
@@ -5783,7 +5806,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         horizontalCentered: true,
         margins: { left: 0.25, right: 0.25, top: 0.25, bottom: 0.25, header: 0.1, footer: 0.1 },
       };
-      sheet.printArea = "C3:Q" + r(33);
+      sheet.printArea = "C3:Q" + r(35);
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), anchor = document.createElement("a");

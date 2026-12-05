@@ -1,6 +1,6 @@
 import { and, eq, gte, lte, ne } from "drizzle-orm";
 import { getDb } from "@/db";
-import { appropriationAdjustments, contractEquipmentItems, contracts, dailyPartEntries, equipment, fiscalInvoicePayments, fiscalInvoices, fuelEntries, maintenanceOrderItems, maintenanceOrders, quickServiceEntries, suppliers } from "@/db/schema";
+import { appropriationAdjustments, contractEquipmentItems, contracts, dailyPartEntries, equipment, fiscalInvoicePayments, fiscalInvoices, fuelEntries, maintenanceOrderItems, maintenanceOrders, quickServiceEntries, suppliers, fuelStockMovements } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
 import { calculateAppropriation } from "@/lib/appropriation";
 import { getMaintenanceGraceDays } from "@/lib/maintenance-rule";
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     await requirePermission(companyId, "reports", "report");
     const db = getDb();
 
-    const [assets, parts, fuel, quick, orderItems, rents, invoices, payments, maintenanceHistory, measurementAdjustments] = await Promise.all([
+    const [assets, parts, fuel, quick, orderItems, rents, invoices, payments, maintenanceHistory, measurementAdjustments, movements] = await Promise.all([
       db.select().from(equipment).where(and(eq(equipment.companyId, companyId), ne(equipment.status, "demo"))),
       db.select({ entryDate: dailyPartEntries.entryDate, status: dailyPartEntries.status, equipmentId: dailyPartEntries.equipmentId, fleetNumber: equipment.fleetNumber, plate: equipment.plate, description: equipment.description, equipmentType: equipment.equipmentType, costCenter: equipment.costCenter, projectName: equipment.projectName })
         .from(dailyPartEntries).innerJoin(equipment, eq(dailyPartEntries.equipmentId, equipment.id))
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
       db.select({ entryDate: dailyPartEntries.entryDate, status: dailyPartEntries.status, equipmentId: dailyPartEntries.equipmentId, maintenanceOrderId: dailyPartEntries.maintenanceOrderId, orderNumber: maintenanceOrders.orderNumber })
         .from(dailyPartEntries).leftJoin(maintenanceOrders, eq(dailyPartEntries.maintenanceOrderId, maintenanceOrders.id))
         .where(eq(dailyPartEntries.companyId, companyId)),
-      db.select().from(appropriationAdjustments).where(and(eq(appropriationAdjustments.companyId, companyId), eq(appropriationAdjustments.scope, "measurement"), eq(appropriationAdjustments.periodStart, from), eq(appropriationAdjustments.periodEnd, to))).orderBy(appropriationAdjustments.createdAt),
+      db.select().from(appropriationAdjustments).where(and(eq(appropriationAdjustments.companyId, companyId), eq(appropriationAdjustments.scope, "measurement"), eq(appropriationAdjustments.periodStart, from), eq(appropriationAdjustments.periodEnd, to))).orderBy(appropriationAdjustments.createdAt).catch(() => []), db.select().from(fuelStockMovements).where(and(eq(fuelStockMovements.companyId, companyId), gte(fuelStockMovements.movementDate, from), lte(fuelStockMovements.movementDate, to))).catch(() => []),
     ]);
 
     const directMaintenanceCents = orderItems.filter((r) => r.item.paymentResponsibility === "company").reduce((s, r) => s + r.item.totalCents, 0);
@@ -75,7 +75,14 @@ export async function GET(request: Request) {
     for (const invoice of invoiceDetails) { const row = supplierMap.get(invoice.supplierId) || { supplierId: invoice.supplierId, supplierName: invoice.supplierName, invoiceCount: 0, totalCents: 0, paidCents: 0, payableCents: 0 }; row.invoiceCount++; row.totalCents += invoice.totalCents; row.paidCents += invoice.paidCents; row.payableCents += Math.max(invoice.payableCents, invoice.totalCents - invoice.paidCents); supplierMap.set(invoice.supplierId, row); }
     const supplierSpending = [...supplierMap.values()].sort((a, b) => b.totalCents - a.totalCents);
     const contractMap = new Map<string, any>();
-    for (const row of rents.filter((r) => r.item.startsAt <= to && r.item.endsAt >= from)) { const current = contractMap.get(row.item.contractId) || { contractId: row.item.contractId, contractNumber: row.contractNumber, contractObject: row.contractObject, supplierName: row.supplierName, projectName: row.projectName, contractCents: 0, expenseCents: 0, balanceCents: 0 }; current.contractCents += row.item.monthlyEquipmentCents + row.item.monthlyOperatorCents; current.expenseCents += costMap.get(row.item.equipmentId)?.totalCents || 0; current.balanceCents = current.contractCents - current.expenseCents; contractMap.set(row.item.contractId, current); }
+    for (const row of rents.filter((r) => r.item.startsAt <= to && r.item.endsAt >= from)) {
+    const current = contractMap.get(row.item.contractId) || { contractId: row.item.contractId, contractNumber: row.contractNumber, contractObject: row.contractObject, supplierName: row.supplierName, projectName: row.projectName, contractCents: 0, expenseCents: 0, balanceCents: 0 };
+    const itemId = row.item.id, eqId = row.item.equipmentId, measuredEquipCents = measuredRentByItem.has(itemId) ? Number(measuredRentByItem.get(itemId) || 0) : Number(row.item.monthlyEquipmentCents || 0);
+    current.contractCents += measuredEquipCents + Number(mobDesmobByItem.get(itemId) || 0) + Number(row.item.monthlyOperatorCents || 0);
+    current.expenseCents += Number(contractPartsServicesByEquip.get(eqId) || 0) + Number(reimbByItem.get(itemId) || 0);
+    current.balanceCents = current.contractCents - current.expenseCents;
+    contractMap.set(row.item.contractId, current);
+  }
     const contractExpenses = [...contractMap.values()].sort((a, b) => b.expenseCents - a.expenseCents);
 
     const efficiencyMap = new Map<string, any>();

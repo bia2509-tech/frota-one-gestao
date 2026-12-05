@@ -81,14 +81,7 @@ export async function GET(request: Request) {
     const periodEndExclusive = new Date(`${periodEnd}T00:00:00Z`); periodEndExclusive.setUTCDate(periodEndExclusive.getUTCDate() + 1);
     const nextDay = periodEndExclusive.toISOString().slice(0, 10);
     const serviceItemRows = await db.select({ orderNumber: maintenanceOrders.orderNumber, orderStatus: maintenanceOrders.status, maintenanceStatus: maintenanceOrders.maintenanceStatus, startedAt: maintenanceOrders.startedAt, closedAt: maintenanceOrders.closedAt, productService: maintenanceOrderItems.productService, serviceClass: maintenanceOrderItems.serviceClass, paymentResponsibility: maintenanceOrderItems.paymentResponsibility, invoiceNumber: maintenanceOrderItems.invoiceNumber, supplierName: maintenanceOrderItems.supplierName, totalCents: maintenanceOrderItems.totalCents }).from(maintenanceOrderItems).innerJoin(maintenanceOrders, eq(maintenanceOrderItems.maintenanceOrderId, maintenanceOrders.id)).where(and(eq(maintenanceOrderItems.companyId, companyId), eq(maintenanceOrders.equipmentId, equipmentId)));
-    const normalizeIsoDate = (raw: string | null | undefined) => {
-    if (!raw) return "";
-    const s = String(raw).trim();
-    const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-    if (br) return `${br[3]}-${br[2]}-${br[1]}`;
-    return s.slice(0, 10);
-  };
-  const normStr = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+    const normStr = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
   const normalizeIsoDate = (raw: unknown) => {
     if (!raw) return "";
     const s = String(raw).trim();

@@ -7287,7 +7287,7 @@ function ContractForm({ close }: { close: () => void }) {
   const [newSupplier, setNewSupplier] = useState({ code: "", name: "", description: "" });
   async function loadOptions(companyId: string) {
     if (!companyId) return;
-    const [response, projectsResponse] = await Promise.all([fetch(`/api/contracts?companyId=${encodeURIComponent(companyId)}&options=1`), fetch(`/api/master-data?companyId=${encodeURIComponent(companyId)}&type=obra`)]), data = await res.json(), projectsData = await projectsResponse.json();
+    const [response, projectsResponse] = await Promise.all([fetch(`/api/contracts?companyId=${encodeURIComponent(companyId)}&options=1`), fetch(`/api/master-data?companyId=${encodeURIComponent(companyId)}&type=obra`)]), data = await response.json(), projectsData = await projectsResponse.json();
     if (response.ok) { setSuppliers(data.suppliers || []); setEquipmentOptions(data.equipment || []); setInitialContracts(data.initialContracts || []); } else setMessage(data.error || "Não foi possível carregar os dados do contrato.");
     if (projectsResponse.ok) setContractProjects((projectsData.records || []).filter((row: any) => row.active));
   }

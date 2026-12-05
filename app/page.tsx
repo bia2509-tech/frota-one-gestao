@@ -4707,7 +4707,7 @@ function EquipmentPage() {
   const searchTerms = normalizeEquipmentSearch(search).split(" ").filter(Boolean);
   const isEquipmentStatusMatch = (status: string) => {
     if (equipmentStatusFilter === "all") return true;
-    if (equipmentStatusFilter === "active") return ["active", "available", "mobilized"].includes(status) && Boolean(row.arrivalDate); if (equipmentStatusFilter === "waiting_mobilization") return status === "waiting_mobilization" || !row.arrivalDate;
+    if (equipmentStatusFilter === "active") return ["active", "available", "mobilized"].includes(status); if (equipmentStatusFilter === "waiting_mobilization") return status === "waiting_mobilization";
     if (equipmentStatusFilter === "maintenance") return status === "maintenance";
     if (equipmentStatusFilter === "demobilized") return status === "demobilized";
     return status === equipmentStatusFilter;

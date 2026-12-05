@@ -6529,7 +6529,7 @@ function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved
         const response = await fetch("/api/master-data", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ companyId, type: "efetivo", records: chunk }),
+          body: JSON.stringify({ companyId, type: "profissional", records: chunk }),
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data?.error || "Falha ao gravar no banco.");

@@ -3,6 +3,7 @@ import ExcelJS from "exceljs";
 "use client";
 const getVal = (..._keys: string[]) => '';
 
+const safeStr = (v: any) => (v === null || v === undefined ? '' : String(v));
 const parseNum = (v: any) => { if (typeof v === 'number') return Number.isFinite(v) ? v : 0; const s = String(v ?? '').trim(); if (!s) return 0; const normalized = s.includes(',') && s.includes('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(',', '.'); const n = Number(normalized.replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
 
 function FieldFuel({ label, children }: { label: string; children: React.ReactNode }) {
@@ -5358,6 +5359,7 @@ function QuickServicesPage() {
 
 
 
+const safeStr = (v: any) => (v === null || v === undefined ? '' : String(v));
 const parseNum = (v: unknown) => typeof v === "number" ? v : Number(String(v ?? "0").replace(/[R$\s.]/g, "").replace(",", "."));
 const parseIsoDate = (v: unknown) => {
   if (v instanceof Date && !Number.isNaN(v.getTime())) return v.toISOString().slice(0, 10);

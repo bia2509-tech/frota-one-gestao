@@ -1,6 +1,8 @@
 import ExcelJS from "exceljs";
 ﻿import { exportMaintenanceOrderXlsx } from "@/lib/exportMaintenanceOrderXlsx";
 "use client";
+const selectedType = '';
+
 const getVal = (..._keys: string[]) => '';
 
 const safeStr = (v: any) => (v === null || v === undefined ? '' : String(v));

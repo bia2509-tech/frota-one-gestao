@@ -3448,7 +3448,7 @@ function InvoicePageLegacy() {
   const [items, setItems] = useState([{ id: "1", description: "Filtro de óleo", category: "Peças de manutenção", quantity: 2, unit: 185, equipment: "208 • PDS-4E66", order: "OS-26005" }]);
   const [item, setItem] = useState({ description: "", category: "Peças de manutenção", quantity: 1, unit: 0, equipment: "", order: "" });
   const [notice, setNotice] = useState("");
-  useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const rows = data.companies || []; setCompanies(rows); if (rows[0]) setCompanyId(rows[0].id); }).catch(() => setNotice("Não foi possível carregar as empresas.")); }, []);
+  useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const rows = data.companies || []; setCompanies(rows); if (rows[0]) { setCompanyId(rows[0].id); loadEquipment(rows[0].id); } }).catch(() => setNotice("Não foi possível carregar as empresas.")); }, []);
   const total = items.reduce((sum, row) => sum + row.quantity * row.unit, 0);
   function addInvoiceItem(event: React.FormEvent) {
     event.preventDefault();
@@ -6681,7 +6681,7 @@ function BackupSyncPage() {
     fetch("/api/companies").then((r) => r.json()).then((data) => {
       const rows = data.companies || [];
       setCompanies(rows);
-      if (rows[0]) setCompanyId(rows[0].id);
+      if (rows[0]) { setCompanyId(rows[0].id); loadEquipment(rows[0].id); }
     }).catch(() => setMessage("As empresas serão carregadas quando a conexão voltar."));
     const update = () => refreshQueue();
     window.addEventListener("online", update);

@@ -1,145 +1,208 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, desc, eq, max } from "drizzle-orm";
 import { getDb } from "@/db";
-import { equipment, suppliers } from "@/db/schema";
+import { equipment, quickServiceEntries } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
-import { ensureSepcoVmeEquipment } from "@/lib/sepco-vme-bootstrap";
 
-function normalizePlate(value = "") {
-  return value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+function normalizeKey(v: unknown) {
+  return String(v ?? "").trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+}
+
+function toNumber(v: unknown, fallback = 0) {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  const s = String(v ?? "").trim().replace(/\./g, "").replace(",", ".");
+  const n = Number(s);
+  return Number.isFinite(n) ? n : fallback;
 }
 
 export async function GET(request: Request) {
   try {
-    const url = new URL(request.url);
-    const companyId = url.searchParams.get("companyId") || "";
-    const fleetNumber = url.searchParams.get("fleetNumber")?.trim() || "";
-    const plate = normalizePlate(url.searchParams.get("plate") || "");
-    const dailyList = url.searchParams.get("dailyList") === "1";
-    const access = await requirePermission(companyId, fleetNumber || plate || dailyList ? "daily_parts" : "equipment", "view");
-    try {
-      await ensureSepcoVmeEquipment(companyId, access.user.userId);
-    } catch (bootstrapError) {
-      console.error("A carga automática dos equipamentos não pôde ser concluída", bootstrapError);
-    }
-    if (!fleetNumber && !plate) {
-      const rows = await getDb().select().from(equipment).where(and(eq(equipment.companyId, companyId), ne(equipment.status, "demo")));
-      return Response.json({ equipment: dailyList ? rows.map((row) => ({ id: row.id, fleetNumber: row.fleetNumber, plate: row.plate, description: row.description, equipmentType: row.equipmentType, serialNumber: row.serialNumber, ownerName: row.ownerName, projectName: row.projectName, frontName: row.frontName, costCenter: row.costCenter, status: row.status, operatorName: row.operatorName, currentKilometer: row.currentKilometer, currentHourmeter: row.currentHourmeter })) : rows });
-    }
+    const { searchParams } = new URL(request.url);
+    const companyId = searchParams.get("companyId") || "";
+    await requirePermission(companyId, "maintenance", "view");
+    const db = getDb();
+    const rows = await db
+      .select({
+        entry: quickServiceEntries,
+        fleetNumber: equipment.fleetNumber,
+        plate: equipment.plate,
+        equipmentDescription: equipment.description,
+      })
+      .from(quickServiceEntries)
+      .leftJoin(equipment, eq(quickServiceEntries.equipmentId, equipment.id))
+      .where(eq(quickServiceEntries.companyId, companyId))
+      .orderBy(desc(quickServiceEntries.entryDate), desc(quickServiceEntries.systemNumber));
 
-    let found;
-    if (fleetNumber) {
-      [found] = await getDb().select().from(equipment).where(and(
-        eq(equipment.companyId, companyId),
-        eq(equipment.fleetNumber, fleetNumber),
-      )).limit(1);
-    } else {
-      const rows = await getDb().select().from(equipment)
-        .where(eq(equipment.companyId, companyId));
-      found = rows.find((row) => normalizePlate(row.plate || "") === plate);
-    }
-    if (!found) return Response.json({ error: "Equipamento não encontrado." }, { status: 404 });
-    return Response.json({ equipment: { id: found.id, fleetNumber: found.fleetNumber, plate: found.plate, description: found.description, operatorName: found.operatorName, currentKilometer: found.currentKilometer, currentHourmeter: found.currentHourmeter } });
-  } catch (error) { return apiError(error); }
-}
-
-type EquipmentInput = {
-  companyId?: string; id?: string; fleetNumber?: string; plate?: string;
-  description?: string; equipmentType?: string; brand?: string; model?: string;
-  manufactureYear?: number | null; chassis?: string; renavam?: string; color?: string;
-  fuelType?: string; serialNumber?: string; ownerName?: string; ownerTaxId?: string;
-  lessorId?: string | null; lessorName?: string; lessorTaxId?: string; ownershipType?: string; isCommodatum?: boolean;
-  commodatumName?: string; commodatumTaxId?: string; status?: string; monthlyRentCents?: number;
-  arrivalDate?: string; departureDate?: string; registrationDate?: string;
-  crlvExpiryDate?: string; tachographCalibrationDate?: string; tachographExpiryDate?: string;
-  tachographNumber?: string; insuranceProvider?: string; insurancePolicyNumber?: string;
-  insuranceStartDate?: string; insuranceExpiryDate?: string; projectName?: string;
-  frontName?: string; costCenter?: string; operatorName?: string; measurementType?: string;
-  currentKilometer?: number | null; currentHourmeter?: number | null;
-  entryChecklistStatus?: string; observation?: string;
-};
-
-function values(body: EquipmentInput) {
-  return {
-    fleetNumber: body.fleetNumber?.trim() || "",
-    plate: normalizePlate(body.plate || "") || null,
-    description: body.description?.trim() || "",
-    equipmentType: body.equipmentType?.trim() || null,
-    brand: body.brand?.trim() || null,
-    model: body.model?.trim() || null,
-    manufactureYear: body.manufactureYear || null,
-    chassis: body.chassis?.trim() || null,
-    renavam: body.renavam?.trim() || null,
-    color: body.color?.trim() || null,
-    fuelType: body.fuelType?.trim() || null,
-    serialNumber: body.serialNumber?.trim() || null,
-    ownerName: body.ownershipType === "owned" ? body.ownerName?.trim() || null : null,
-    ownerTaxId: body.ownershipType === "owned" ? body.ownerTaxId?.trim() || null : null,
-    lessorId: body.ownershipType !== "owned" ? body.lessorId || null : null,
-    lessorName: body.ownershipType !== "owned" ? body.lessorName?.trim() || null : null,
-    lessorTaxId: body.ownershipType !== "owned" ? body.lessorTaxId?.trim() || null : null,
-    ownershipType: body.ownershipType || null,
-    isCommodatum: Boolean(body.isCommodatum),
-    commodatumName: body.isCommodatum ? body.commodatumName?.trim() || null : null,
-    commodatumTaxId: body.isCommodatum ? body.commodatumTaxId?.trim() || null : null,
-    status: body.status || "available",
-    monthlyRentCents: Number(body.monthlyRentCents) || 0,
-    arrivalDate: body.arrivalDate || null,
-    departureDate: body.departureDate || null,
-    registrationDate: body.registrationDate || null,
-    crlvExpiryDate: body.crlvExpiryDate || null,
-    tachographCalibrationDate: body.tachographCalibrationDate || null,
-    tachographExpiryDate: body.tachographExpiryDate || null,
-    tachographNumber: body.tachographNumber?.trim() || null,
-    insuranceProvider: body.insuranceProvider?.trim() || null,
-    insurancePolicyNumber: body.insurancePolicyNumber?.trim() || null,
-    insuranceStartDate: body.insuranceStartDate || null,
-    insuranceExpiryDate: body.insuranceExpiryDate || null,
-    projectName: body.projectName?.trim() || null,
-    frontName: body.frontName?.trim() || null,
-    costCenter: body.costCenter?.trim() || null,
-    operatorName: body.operatorName?.trim() || null,
-    measurementType: body.measurementType || null,
-    currentKilometer: body.currentKilometer ?? null,
-    currentHourmeter: body.currentHourmeter ?? null,
-    entryChecklistStatus: body.entryChecklistStatus || "pending",
-    observation: body.observation?.trim() || null,
-  };
+    return Response.json({
+      entries: rows.map((r) => ({
+        ...r.entry,
+        fleetNumber: r.fleetNumber || "",
+        plate: r.plate || "",
+        equipmentDescription: r.equipmentDescription || "",
+      })),
+    });
+  } catch (error) {
+    return apiError(error);
+  }
 }
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json() as EquipmentInput;
+    const body = (await request.json()) as any;
     const companyId = body.companyId || "";
-    await requirePermission(companyId, "equipment", "create");
-    const row = values(body);
-    if (!row.fleetNumber || !row.description) return Response.json({ error: "Número da frota e descrição são obrigatórios." }, { status: 400 });
-    const [duplicate] = await getDb().select({ description: equipment.description }).from(equipment).where(and(eq(equipment.companyId, companyId), eq(equipment.fleetNumber, row.fleetNumber))).limit(1);
-    if (duplicate) return Response.json({ error: `O código/ID ${row.fleetNumber} já está cadastrado no equipamento “${duplicate.description}”. Informe um código diferente.` }, { status: 409 });
-    if (row.lessorId) {
-      const [lessor] = await getDb().select({ id: suppliers.id }).from(suppliers).where(and(eq(suppliers.id, row.lessorId), eq(suppliers.companyId, companyId))).limit(1);
-      if (!lessor) return Response.json({ error: "Locador/fornecedor não pertence à empresa selecionada." }, { status: 400 });
+    const session = await requirePermission(companyId, "maintenance", "create");
+    const db = getDb();
+
+    const equipList = await db
+      .select({
+        id: equipment.id,
+        fleetNumber: equipment.fleetNumber,
+        plate: equipment.plate,
+      })
+      .from(equipment)
+      .where(eq(equipment.companyId, companyId));
+
+    const byId = new Map<string, string>();
+    const byFleet = new Map<string, string>();
+    const byPlate = new Map<string, string>();
+    for (const eqItem of equipList) {
+      byId.set(eqItem.id, eqItem.id);
+      if (eqItem.fleetNumber) {
+        byFleet.set(String(eqItem.fleetNumber).trim().toUpperCase(), eqItem.id);
+        byFleet.set(normalizeKey(eqItem.fleetNumber), eqItem.id);
+      }
+      if (eqItem.plate) {
+        byPlate.set(normalizeKey(eqItem.plate), eqItem.id);
+      }
     }
-    const record = { id: crypto.randomUUID(), companyId, ...row };
-    await getDb().insert(equipment).values(record);
-    return Response.json({ equipment: record }, { status: 201 });
-  } catch (error) { return apiError(error); }
+
+    const [{ maxNum }] = await db
+      .select({ maxNum: max(quickServiceEntries.systemNumber) })
+      .from(quickServiceEntries)
+      .where(eq(quickServiceEntries.companyId, companyId));
+    let nextSystemNumber = Number(maxNum || 0) + 1;
+
+    const rawItems: any[] = Array.isArray(body.entries) ? body.entries : [body];
+    const isBatch = Array.isArray(body.entries);
+    const errors: Array<{ row: number; error: string }> = [];
+    let inserted = 0;
+
+    for (let i = 0; i < rawItems.length; i++) {
+      const item = rawItems[i] || {};
+      let resolvedEquipmentId = item.equipmentId ? byId.get(String(item.equipmentId)) || "" : "";
+      if (!resolvedEquipmentId && item.fleetNumber) {
+        const rawF = String(item.fleetNumber).trim().toUpperCase();
+        resolvedEquipmentId = byFleet.get(rawF) || byFleet.get(normalizeKey(rawF)) || "";
+      }
+      if (!resolvedEquipmentId && item.plate) {
+        resolvedEquipmentId = byPlate.get(normalizeKey(item.plate)) || "";
+      }
+      if (!resolvedEquipmentId && item.fleetNumber) {
+        resolvedEquipmentId = byPlate.get(normalizeKey(item.fleetNumber)) || "";
+      }
+
+      if (!resolvedEquipmentId) {
+        errors.push({
+          row: i + 1,
+          error: `Equipamento não encontrado (${item.fleetNumber || item.plate || "sem ID/placa"})`,
+        });
+        continue;
+      }
+
+      const qty = Math.max(0.001, toNumber(item.quantity ?? (item.quantityMilli ? Number(item.quantityMilli) / 1000 : 1), 1));
+      const quantityMilli = Math.round(qty * 1000);
+      const unitPriceCents =
+        item.unitPriceCents !== undefined
+          ? Math.round(toNumber(item.unitPriceCents, 0))
+          : Math.round(toNumber(item.unitPrice, 0) * 100);
+      const totalCents =
+        item.totalCents !== undefined
+          ? Math.round(toNumber(item.totalCents, 0))
+          : Math.round((quantityMilli / 1000) * unitPriceCents);
+
+      const entryDate = String(item.entryDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
+      const category = String(item.category || "borracharia").trim() || "borracharia";
+      const serviceDescription =
+        String(item.serviceDescription || item.description || "Serviço rápido").trim() || "Serviço rápido";
+
+      if (item.id && !isBatch) {
+        await db
+          .update(quickServiceEntries)
+          .set({
+            equipmentId: resolvedEquipmentId,
+            entryDate,
+            category,
+            serviceDescription,
+            supplierName: item.supplierName ? String(item.supplierName).trim() : null,
+            driverName: item.driverName ? String(item.driverName).trim() : null,
+            quantityMilli,
+            unitPriceCents,
+            totalCents,
+            kilometer: item.kilometer ? Math.round(toNumber(item.kilometer)) : null,
+            hourmeter: item.hourmeter ? Math.round(toNumber(item.hourmeter)) : null,
+            costCenter: item.costCenter ? String(item.costCenter).trim() : null,
+            requisitionNumber: item.requisitionNumber ? String(item.requisitionNumber).trim() : null,
+            paymentResponsibility: item.paymentResponsibility === "lessor" ? "lessor" : "company",
+            invoiceNumber: item.invoiceNumber ? String(item.invoiceNumber).trim() : null,
+            status: item.status === "cancelled" ? "cancelled" : item.status === "draft" ? "draft" : "confirmed",
+            observation: item.observation ? String(item.observation).trim() : null,
+          })
+          .where(and(eq(quickServiceEntries.id, String(item.id)), eq(quickServiceEntries.companyId, companyId)));
+        inserted++;
+        continue;
+      }
+
+      await db.insert(quickServiceEntries).values({
+        id: crypto.randomUUID(),
+        companyId,
+        equipmentId: resolvedEquipmentId,
+        systemNumber: nextSystemNumber++,
+        entryDate,
+        category,
+        serviceDescription,
+        supplierName: item.supplierName ? String(item.supplierName).trim() : null,
+        driverName: item.driverName ? String(item.driverName).trim() : null,
+        quantityMilli,
+        unitPriceCents,
+        totalCents,
+        kilometer: item.kilometer ? Math.round(toNumber(item.kilometer)) : null,
+        hourmeter: item.hourmeter ? Math.round(toNumber(item.hourmeter)) : null,
+        costCenter: item.costCenter ? String(item.costCenter).trim() : null,
+        requisitionNumber: item.requisitionNumber ? String(item.requisitionNumber).trim() : null,
+        paymentResponsibility: item.paymentResponsibility === "lessor" ? "lessor" : "company",
+        invoiceNumber: item.invoiceNumber ? String(item.invoiceNumber).trim() : null,
+        status: item.status === "cancelled" ? "cancelled" : item.status === "draft" ? "draft" : "confirmed",
+        source: isBatch || item.source === "spreadsheet" ? "spreadsheet" : "manual",
+        importFileName: item.importFileName ? String(item.importFileName).trim() : null,
+        observation: item.observation ? String(item.observation).trim() : null,
+        createdBy: (session as any)?.userId || (session as any)?.email || "admin",
+        createdAt: new Date().toISOString(),
+      });
+      inserted++;
+    }
+
+    if (!isBatch && inserted === 0) {
+      return Response.json({ error: errors[0]?.error || "Não foi possível salvar o serviço rápido." }, { status: 400 });
+    }
+
+    return Response.json({ inserted, errors }, { status: 201 });
+  } catch (error) {
+    return apiError(error);
+  }
 }
 
-export async function PATCH(request: Request) {
+export async function DELETE(request: Request) {
   try {
-    const body = await request.json() as EquipmentInput;
-    const companyId = body.companyId || "";
-    await requirePermission(companyId, "equipment", "update");
-    if (!body.id) return Response.json({ error: "Equipamento não informado." }, { status: 400 });
-    const row = values(body);
-    if (!row.fleetNumber || !row.description) return Response.json({ error: "Número da frota e descrição são obrigatórios." }, { status: 400 });
-    const [duplicate] = await getDb().select({ description: equipment.description }).from(equipment).where(and(eq(equipment.companyId, companyId), eq(equipment.fleetNumber, row.fleetNumber), ne(equipment.id, body.id))).limit(1);
-    if (duplicate) return Response.json({ error: `O código/ID ${row.fleetNumber} já está cadastrado no equipamento “${duplicate.description}”. Informe um código diferente.` }, { status: 409 });
-    if (row.lessorId) {
-      const [lessor] = await getDb().select({ id: suppliers.id }).from(suppliers).where(and(eq(suppliers.id, row.lessorId), eq(suppliers.companyId, companyId))).limit(1);
-      if (!lessor) return Response.json({ error: "Locador/fornecedor não pertence à empresa selecionada." }, { status: 400 });
-    }
-    await getDb().update(equipment).set(row).where(and(eq(equipment.id, body.id), eq(equipment.companyId, companyId)));
-    return Response.json({ updated: true });
-  } catch (error) { return apiError(error); }
+    const { searchParams } = new URL(request.url);
+    const companyId = searchParams.get("companyId") || "";
+    const id = searchParams.get("id") || "";
+    await requirePermission(companyId, "maintenance", "delete");
+    if (!id) return Response.json({ error: "Registro não informado." }, { status: 400 });
+    const db = getDb();
+    await db
+      .delete(quickServiceEntries)
+      .where(and(eq(quickServiceEntries.id, id), eq(quickServiceEntries.companyId, companyId)));
+    return Response.json({ deleted: true });
+  } catch (error) {
+    return apiError(error);
+  }
 }

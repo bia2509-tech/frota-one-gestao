@@ -48,7 +48,8 @@ export async function POST(request: Request) {
         if (found) {
           ops.push(db.update(masterData).set({ code: cVal || found.code, name: nVal, description: dVal, active: aVal, updatedAt: now }).where(eq(masterData.id, found.id)));
         } else {
-          ops.push(db.insert(masterData).values({ id: crypto.randomUUID(), companyId, type: t, code: cVal, name: nVal, description: dVal, active: aVal, createdBy: "system-seed", createdAt: now, updatedAt: now }));
+          const safeCode = cVal || (t === "profissional" ? `IMP-${Date.now().toString().slice(-5)}-${ops.length + 1}` : null);
+      ops.push(db.insert(masterData).values({ id: crypto.randomUUID(), companyId, type: t, code: safeCode, name: nVal, description: dVal, active: aVal, createdBy: "import", createdAt: now, updatedAt: now }));
         }
         count++;
       }
@@ -71,9 +72,20 @@ export async function POST(request: Request) {
       if (duplicate) return Response.json({ error: `O código ${code} já está cadastrado em “${duplicate.name}”. Informe um código diferente.` }, { status: 409 });
     }
     const now = new Date().toISOString();
-    const record = { id: crypto.randomUUID(), companyId, type: body.type.trim(), code: code || null, name: body.name.trim(), description: body.description?.trim() || null, active: true, createdBy: "system-seed", createdAt: now, updatedAt: now };
-    await getDb().insert(masterData).values(record).onConflictDoNothing();
-    return Response.json({ record }, { status: 201 });
+    let finalCode = code || null;
+    if (!finalCode && body.type.trim() === "profissional") {
+      const existingAll = await getDb().select({ code: masterData.code }).from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, "profissional")));
+      let maxNum = existingAll.length;
+      for (const r of existingAll) {
+        const n = parseInt(String(r.code || "").replace(/\D/g, ""), 10);
+        if (Number.isFinite(n) && n > maxNum) maxNum = n;
+      }
+      finalCode = String(maxNum + 1).padStart(4, "0");
+    }
+    const record = { id: crypto.randomUUID(), companyId, type: body.type.trim(), code: finalCode, name: body.name.trim(), description: body.description?.trim() || null, active: true, createdBy: "manual", createdAt: now, updatedAt: now };
+    await getDb().insert(masterData).values(record);
+    const updatedRows = await getDb().select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, body.type.trim()))).orderBy(asc(masterData.name));
+    return Response.json({ record, records: updatedRows }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (error) { return apiError(error); }
 }
 

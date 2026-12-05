@@ -3320,7 +3320,7 @@ function InvoicePage() {
   const [header, setHeader] = useState(emptyHeader);
   const [selectedOrderId, setSelectedOrderId] = useState(""); 
   const [items, setItems] = useState<any[]>([]);
-  const [item, setItem] = useState({ productId: "", description: "", category: "Peças de manutenção", quantity: qtyVal, unitPrice: 0, equipmentId: "", ncm: "", cfop: "", cst: "", freight: 0, discount: 0, ipi: 0, icms: 0, cbs: 0, ibs: 0, stockEntry: false });
+  const [item, setItem] = useState({ productId: "", description: "", category: "Peças de manutenção", quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), unitPrice: 0, equipmentId: "", ncm: "", cfop: "", cst: "", freight: 0, discount: 0, ipi: 0, icms: 0, cbs: 0, ibs: 0, stockEntry: false });
   const [payments, setPayments] = useState([{ amount: 0, dueDate: "", paymentMethod: "Boleto" }]);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -3352,7 +3352,7 @@ function InvoicePage() {
     event.preventDefault(); if (!item.description.trim() || item.quantity <= 0) return setNotice("Informe o produto/serviço e a quantidade.");
     const asset = equipmentOptions.find((row) => row.id === item.equipmentId);
     setItems((rows) => [...rows, { ...item, id: crypto.randomUUID(), equipmentLabel: asset ? `${asset.fleetNumber} • ${asset.plate || "Sem placa"}` : "Despesa geral da obra", maintenanceOrderId: selectedOrderId || null, orderNumber: orders.find((row) => row.id === selectedOrderId)?.orderNumber || "" }]);
-    setItem((current) => ({ ...current, productId: "", description: "", quantity: qtyVal, unitPrice: 0, freight: 0, discount: 0, ipi: 0, icms: 0, cbs: 0, ibs: 0, stockEntry: false }));
+    setItem((current) => ({ ...current, productId: "", description: "", quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), unitPrice: 0, freight: 0, discount: 0, ipi: 0, icms: 0, cbs: 0, ibs: 0, stockEntry: false }));
     setProductSummary(null);
   }
   function updatePayment(index: number, key: string, value: string | number) { setPayments((rows) => rows.map((row, i) => i === index ? { ...row, [key]: value } : row)); }
@@ -3446,7 +3446,7 @@ function InvoicePageLegacy() {
   const [companyId, setCompanyId] = useState("");
   const [selectedOrder, setSelectedOrder] = useState("OS-26005");
   const [items, setItems] = useState([{ id: "1", description: "Filtro de óleo", category: "Peças de manutenção", quantity: 2, unit: 185, equipment: "208 • PDS-4E66", order: "OS-26005" }]);
-  const [item, setItem] = useState({ description: "", category: "Peças de manutenção", quantity: qtyVal, unit: 0, equipment: "", order: "" });
+  const [item, setItem] = useState({ description: "", category: "Peças de manutenção", quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), unit: 0, equipment: "", order: "" });
   const [notice, setNotice] = useState("");
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const rows = data.companies || []; setCompanies(rows); if (rows[0]) { setCompanyId(rows[0].id); loadEquipment(rows[0].id); } }).catch(() => setNotice("Não foi possível carregar as empresas.")); }, []);
   const total = items.reduce((sum, row) => sum + row.quantity * row.unit, 0);
@@ -3454,7 +3454,7 @@ function InvoicePageLegacy() {
     event.preventDefault();
     if (!item.description || item.quantity <= 0) return setNotice("Informe a descrição e a quantidade do item.");
     setItems((rows) => [...rows, { ...item, order: selectedOrder, id: crypto.randomUUID() }]);
-    setItem((row) => ({ ...row, description: "", quantity: qtyVal, unit: 0 }));
+    setItem((row) => ({ ...row, description: "", quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), unit: 0 }));
     setNotice("Item incluído na nota fiscal.");
   }
   function selectOrder(order: string) {
@@ -3466,10 +3466,10 @@ function InvoicePageLegacy() {
     const orderItems = order === "OS-26005"
       ? [
           { id: crypto.randomUUID(), description: "Filtro de óleo", category: "Peças de manutenção", quantity: 2, unit: 185, equipment: "208 • PDS-4E66", order },
-          { id: crypto.randomUUID(), description: "Serviço de revisão preventiva", category: "Serviço terceirizado", quantity: qtyVal, unit: 740, equipment: "208 • PDS-4E66", order },
+          { id: crypto.randomUUID(), description: "Serviço de revisão preventiva", category: "Serviço terceirizado", quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), unit: 740, equipment: "208 • PDS-4E66", order },
         ]
       : [
-          { id: crypto.randomUUID(), description: "Barra de nylon", category: "Peças de manutenção", quantity: qtyVal, unit: 14.52, equipment: "372 • OUU-9I25", order },
+          { id: crypto.randomUUID(), description: "Barra de nylon", category: "Peças de manutenção", quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), unit: 14.52, equipment: "372 • OUU-9I25", order },
           { id: crypto.randomUUID(), description: "Porca 12 mm", category: "Peças de manutenção", quantity: 4, unit: 0.25, equipment: "372 • OUU-9I25", order },
           { id: crypto.randomUUID(), description: "Arruela", category: "Peças de manutenção", quantity: 4, unit: 1.30, equipment: "372 • OUU-9I25", order },
         ];
@@ -3555,10 +3555,10 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
   const [orderDetailTab, setOrderDetailTab] = useState<"order" | "items">("order");
   const [nextOrderNumber, setNextOrderNumber] = useState("0001"), [editingOrderId, setEditingOrderId] = useState("");
   const emptyOrder = { orderKind: "daily_maintenance", equipmentId: "", orderNumber: "", originMaintenanceOrderId: "", quotationMapId: "", startedAt: new Date().toISOString().slice(0, 10), maintenanceType: "Corretiva", maintenanceStatus: "Em lançamento", maintenanceFormType: "normal_repair", serviceType: "", description: "", requestedBy: "", preparedBy: "", maintenanceLocation: "", costCenter: "", kilometer: "", hourmeter: "", notifyLessor: true };
-  const emptyItem = { itemType: "part", productService: "", quantity: qtyVal, unitPrice: 0, discount: 0, supplierName: "", invoiceNumber: "", paymentResponsibility: "company", itemOrigin: "direct_purchase", serviceClass: "Corretiva", tirePreviousIdentification: "", tireCurrentIdentification: "", tireDot: "", tireCondition: "new", tireRemovedDestination: "stock", batteryCertificateNumber: "", batteryInvoiceNumber: "", observation: "" };
+  const emptyItem = { itemType: "part", productService: "", quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), unitPrice: 0, discount: 0, supplierName: "", invoiceNumber: "", paymentResponsibility: "company", itemOrigin: "direct_purchase", serviceClass: "Corretiva", tirePreviousIdentification: "", tireCurrentIdentification: "", tireDot: "", tireCondition: "new", tireRemovedDestination: "stock", batteryCertificateNumber: "", batteryInvoiceNumber: "", observation: "" };
   const [orderForm, setOrderForm] = useState<any>(emptyOrder);
   const [itemForm, setItemForm] = useState<any>(emptyItem);
-  const emptyQuotation = { number: "", needs: [{ description: "", quantity: qtyVal, unit: "UN" }], observation: "", costCenter: "", options: [{ supplierName: "", total: 0, paymentTerms: "", deliveryDays: 0, validityDate: "", selected: true }, { supplierName: "", total: 0, paymentTerms: "", deliveryDays: 0, validityDate: "", selected: false }] };
+  const emptyQuotation = { number: "", needs: [{ description: "", quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), unit: "UN" }], observation: "", costCenter: "", options: [{ supplierName: "", total: 0, paymentTerms: "", deliveryDays: 0, validityDate: "", selected: true }, { supplierName: "", total: 0, paymentTerms: "", deliveryDays: 0, validityDate: "", selected: false }] };
   const [quotationForm, setQuotationForm] = useState<any>(emptyQuotation);
   const [maintenanceSuppliers, setMaintenanceSuppliers] = useState<any[]>([]), [maintenanceProducts, setMaintenanceProducts] = useState<any[]>([]), [maintenanceProfessionals, setMaintenanceProfessionals] = useState<any[]>([]), [maintenanceCosts, setMaintenanceCosts] = useState<any[]>([]), [maintenanceTypes, setMaintenanceTypes] = useState<any[]>([]), [maintenanceServiceTypes, setMaintenanceServiceTypes] = useState<any[]>([]), [maintenanceLocations, setMaintenanceLocations] = useState<any[]>([]), [maintenanceStatuses, setMaintenanceStatuses] = useState<any[]>([]), [productCategories, setProductCategories] = useState<any[]>([]);
 
@@ -3900,15 +3900,15 @@ function MaintenancePageLegacy({ setModal }: { setModal: (s: string) => void }) 
   const [originOrder, setOriginOrder] = useState("OS-MEC-02601");
   const [message, setMessage] = useState("");
   const [items, setItems] = useState([
-    { id: "1", type: "Peça", name: "FILTRO AR APE7590", quantity: qtyVal, unit: 250, invoice: "2580", supplier: "ACN ROBERTO", payment: "SEPCO1", category: "Preventiva" },
+    { id: "1", type: "Peça", name: "FILTRO AR APE7590", quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), unit: 250, invoice: "2580", supplier: "ACN ROBERTO", payment: "SEPCO1", category: "Preventiva" },
   ]);
-  const [item, setItem] = useState({ type: "Peça", name: "", quantity: qtyVal, unit: 0, invoice: "", supplier: "", payment: "SEPCO1", category: "Preventiva" });
+  const [item, setItem] = useState({ type: "Peça", name: "", quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), unit: 0, invoice: "", supplier: "", payment: "SEPCO1", category: "Preventiva" });
   const total = items.reduce((sum, current) => sum + current.quantity * current.unit, 0);
   function addItem(event: React.FormEvent) {
     event.preventDefault();
     if (!item.name || item.quantity <= 0) return setMessage("Informe a peça ou serviço e a quantidade.");
     setItems((current) => [...current, { ...item, id: crypto.randomUUID() }]);
-    setItem((current) => ({ ...current, name: "", quantity: qtyVal, unit: 0, invoice: "" }));
+    setItem((current) => ({ ...current, name: "", quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), unit: 0, invoice: "" }));
     setMessage("Item incluído na O.S. A apropriação será atualizada somente após a conclusão.");
   }
   function finish() {
@@ -4004,7 +4004,7 @@ function Contracts({ query, setQuery, setModal: _setModal }: { query: string; se
   const [editingContract, setEditingContract] = useState(false), [contractDraft, setContractDraft] = useState<any>({});
   const [formalizationDraft, setFormalizationDraft] = useState({ status: "not_informed", note: "" });
   const [editingItemId, setEditingItemId] = useState(""), [itemDraft, setItemDraft] = useState<any>({});
-  const emptyItem = { equipmentId: "", startsAt: "", endsAt: "", billingMode: "Mensal", monthlyEquipment: 0, monthlyOperator: 0, mobilization: 0, demobilization: 0, quantity: qtyVal, status: "mobilized" };
+  const emptyItem = { equipmentId: "", startsAt: "", endsAt: "", billingMode: "Mensal", monthlyEquipment: 0, monthlyOperator: 0, mobilization: 0, demobilization: 0, quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), status: "mobilized" };
   const [item, setItem] = useState<any>(emptyItem);
   async function load(id = companyId) {
     if (!id) return;
@@ -5383,8 +5383,8 @@ let minD = "", maxD = "";
     serviceDescription: rawDesc || (code ? `LAVAGEM (CÓD. ${code})` : "SERVIÇO RÁPIDO"),
     supplierName: String(getVal("FORNECEDOR", "Posto") || "").trim(),
     driverName: String(getVal("MOTORISTA", "Motorista/Operador") || "").trim(),
-    quantity: qtyVal,
-    unitPrice: unitVal > 0 ? unitVal : (totalVal > 0 ? totalVal / qtyVal : 0),
+    quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1),
+    unitPrice: unitVal > 0 ? unitVal : totalVal,
     kilometer: String(getVal("KM", "Km Atual") || ""),
     hourmeter: String(getVal("HORIMETRO", "Horimetro Atual2") || ""),
     costCenter: String(getVal("CENTRO_CUSTO", "Centro de Custo") || ""),
@@ -7279,7 +7279,7 @@ function ContractForm({ close }: { close: () => void }) {
   const [initialContracts, setInitialContracts] = useState<any[]>([]);
   const [contractProjects, setContractProjects] = useState<any[]>([]);
   const [form, setForm] = useState({ companyId: "", number: "", object: "", contractType: "Locação de equipamento sem operador", documentKind: "initial", parentContractId: "", amendmentNumber: "1", supplierName: "", projectName: "", startsAt: "", endsAt: "" });
-  const newItem = () => ({ id: crypto.randomUUID(), equipmentId: "", startsAt: "", endsAt: "", billingMode: "Mensal", monthlyEquipment: 0, monthlyOperator: 0, mobilization: 0, demobilization: 0, quantity: qtyVal, status: "mobilized" });
+  const newItem = () => ({ id: crypto.randomUUID(), equipmentId: "", startsAt: "", endsAt: "", billingMode: "Mensal", monthlyEquipment: 0, monthlyOperator: 0, mobilization: 0, demobilization: 0, quantity: Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1), status: "mobilized" });
   const [items, setItems] = useState<any[]>([newItem()]);
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);

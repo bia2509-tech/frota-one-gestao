@@ -4576,7 +4576,7 @@ function EquipmentPage() {
       fetch(`/api/master-data?companyId=${encodeURIComponent(id)}&type=centro_custo`),
       fetch(`/api/master-data?companyId=${encodeURIComponent(id)}&type=profissional`),
     ]);
-    const data = await res.json();
+    const data = await response.json();
     if (response.ok) setRecords(data.equipment || []); else setMessage(data.error || "Não foi possível carregar os equipamentos.");
     const [typeData, brandData, modelData, supplierData, projectData, frontData, costData, professionalData] = await Promise.all([typeResponse.json(), brandResponse.json(), modelResponse.json(), supplierResponse.json(), projectResponse.json(), frontResponse.json(), costResponse.json(), professionalResponse.json()]);
     if (typeResponse.ok) setEquipmentTypes((typeData.records || []).filter((row: any) => row.active));

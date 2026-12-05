@@ -5786,9 +5786,18 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         fitToWidth: 1,
         fitToHeight: 1,
         horizontalCentered: true,
-        margins: { left: 0.25, right: 0.25, top: 0.25, bottom: 0.25, header: 0.1, footer: 0.1 },
+        verticalCentered: true,
+        showGridLines: false,
+        margins: {
+          left: 0.2362204724409449,
+          right: 0.15748031496062992,
+          top: 0.11811023622047245,
+          bottom: 0.3937007874015748,
+          header: 0,
+          footer: 0
+        },
       };
-      sheet.printArea = "C3:Q" + r(33);
+      sheet.printArea = "A2:Q" + r(35);
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), anchor = document.createElement("a");

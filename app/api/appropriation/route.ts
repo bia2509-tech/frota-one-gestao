@@ -81,10 +81,21 @@ export async function GET(request: Request) {
     const periodEndExclusive = new Date(`${periodEnd}T00:00:00Z`); periodEndExclusive.setUTCDate(periodEndExclusive.getUTCDate() + 1);
     const nextDay = periodEndExclusive.toISOString().slice(0, 10);
     const serviceItemRows = await db.select({ orderNumber: maintenanceOrders.orderNumber, orderStatus: maintenanceOrders.status, maintenanceStatus: maintenanceOrders.maintenanceStatus, startedAt: maintenanceOrders.startedAt, closedAt: maintenanceOrders.closedAt, productService: maintenanceOrderItems.productService, serviceClass: maintenanceOrderItems.serviceClass, paymentResponsibility: maintenanceOrderItems.paymentResponsibility, invoiceNumber: maintenanceOrderItems.invoiceNumber, supplierName: maintenanceOrderItems.supplierName, totalCents: maintenanceOrderItems.totalCents }).from(maintenanceOrderItems).innerJoin(maintenanceOrders, eq(maintenanceOrderItems.maintenanceOrderId, maintenanceOrders.id)).where(and(eq(maintenanceOrderItems.companyId, companyId), eq(maintenanceOrders.equipmentId, equipmentId)));
-    const serviceItems = serviceItemRows.filter((item) => {
-      const concluded = item.orderStatus === "closed" && Boolean(item.closedAt);
-      return concluded && item.closedAt! >= periodStart && item.closedAt! < nextDay;
-    });
+    const normalizeIsoDate = (raw: string | null | undefined) => {
+    if (!raw) return "";
+    const s = String(raw).trim();
+    const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+    return s.slice(0, 10);
+  };
+  const serviceItems = serviceItemRows.filter((item) => {
+    const st = String(item.orderStatus || "").toLowerCase();
+    const mSt = String(item.maintenanceStatus || "").toLowerCase();
+    const closedIso = normalizeIsoDate(item.closedAt);
+    const isLessorDiscount = item.paymentResponsibility === "company_charge_lessor" || item.paymentResponsibility === "lessor";
+    const concluded = (st === "closed" || st === "concluida" || st === "encerrada" || mSt === "concluida" || isLessorDiscount) && Boolean(closedIso);
+    return concluded && closedIso >= periodStart && closedIso < nextDay;
+  });
     const financial = serviceItems.reduce((sum, item) => {
       if (item.paymentResponsibility === "lessor") sum.reimbursementCents += item.totalCents;
       else if (item.paymentResponsibility === "company_charge_lessor") sum.lessorChargeCents += item.totalCents;

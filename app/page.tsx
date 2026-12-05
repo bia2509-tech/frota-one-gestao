@@ -5343,9 +5343,59 @@ function QuickServicesPage() {
   async function selectCompany(id: string) { setCompanyId(id); setClosingSupplier(""); const [assets, services, suppliersResponse, productsResponse, professionalsResponse, costsResponse] = await Promise.all([fetch(`/api/equipment?companyId=${encodeURIComponent(id)}`), fetch(`/api/quick-services?companyId=${encodeURIComponent(id)}`), fetch(`/api/suppliers?companyId=${encodeURIComponent(id)}`), fetch(`/api/products?companyId=${encodeURIComponent(id)}`), fetch(`/api/master-data?companyId=${encodeURIComponent(id)}&type=profissional`), fetch(`/api/master-data?companyId=${encodeURIComponent(id)}&type=centro_custo`)]); const a = await assets.json(), s = await services.json(), suppliersData = await suppliersResponse.json(), productsData = await productsResponse.json(), professionalsData = await professionalsResponse.json(), costsData = await costsResponse.json(); setEquipmentRows(a.equipment || []); setEntries(s.entries || []); setServiceSuppliers(suppliersData.suppliers || []); setServiceProducts(productsData.products || []); setServiceProfessionals((professionalsData.records || []).filter((r: any) => ["profissional", "motorista", "condutor", "funcionario", "funcion?rio", "operador", "colaborador"].includes(String(r.type || "").toLowerCase().trim()))); setServiceCosts(costsData.records || []); }
   function selectAsset(id: string, lookup = "") { const asset = equipmentRows.find((row) => row.id === id); setEquipmentLookup(lookup || (asset ? `${asset.fleetNumber}${asset.plate ? ` / ${asset.plate}` : ""}` : "")); setForm({ ...form, equipmentId: id, fleetNumber: asset?.fleetNumber || "", plate: asset?.plate || "", driverName: asset?.operatorName || "", costCenter: asset?.costCenter || asset?.projectName || "", kilometer: asset?.currentKilometer ?? "", hourmeter: asset?.currentHourmeter ?? "" }); }
   function lookupAsset(value: string) { setEquipmentLookup(value); const normalized = value.trim().toLocaleUpperCase("pt-BR"); const compact = normalized.replace(/[^A-Z0-9]/g, ""); const found = equipmentRows.find((row) => String(row.fleetNumber || "").trim().toLocaleUpperCase("pt-BR") === normalized || String(row.plate || "").trim().toLocaleUpperCase("pt-BR") === normalized || String(row.plate || "").replace(/[^A-Z0-9]/gi, "").toLocaleUpperCase("pt-BR") === compact); if (found) return selectAsset(found.id, value); setForm({ ...form, equipmentId: "", fleetNumber: "", plate: "", driverName: "", costCenter: "", kilometer: "", hourmeter: "" }); }
-  async function save(event: React.FormEvent) { event.preventDefault(); if (duplicateSupplier) { setMessage("Atenção: já existe um fornecedor cadastrado com este CNPJ/CPF ou Razão Social. Cadastro duplicado bloqueado."); return; } if (!form.equipmentId) return setMessage("Digite e selecione um ID/frota ou uma placa cadastrada para o equipamento."); setBusy(true); const response = await offlineRequest("/api/quick-services", { method: editingQuickId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingQuickId || undefined, source: "manual", ...form }) }); const data = await response.json(); setBusy(false); if (!response.ok) return setMessage(data.error || data.errors?.[0]?.error || "Não foi possível salvar."); const generated = data.entries?.[0]?.systemNumber; setMessage(editingQuickId ? "Serviço corrigido e concluído novamente." : `O.S. ${String(generated || 0).padStart(6, "0")} criada e enviada para a apropriação.`); setForm(empty); setEquipmentLookup(""); setEditingQuickId(""); setMode("list"); await selectCompany(companyId); }
+  async function save(event: React.FormEvent) { event.preventDefault(); if (!form.equipmentId) return setMessage("Digite e selecione um ID/frota ou uma placa cadastrada para o equipamento."); setBusy(true); const response = await offlineRequest("/api/quick-services", { method: editingQuickId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, id: editingQuickId || undefined, source: "manual", ...form }) }); const data = await response.json(); setBusy(false); if (!response.ok) return setMessage(data.error || data.errors?.[0]?.error || "Não foi possível salvar."); const generated = data.entries?.[0]?.systemNumber; setMessage(editingQuickId ? "Serviço corrigido e concluído novamente." : `O.S. ${String(generated || 0).padStart(6, "0")} criada e enviada para a apropriação.`); setForm(empty); setEquipmentLookup(""); setEditingQuickId(""); setMode("list"); await selectCompany(companyId); }
   function editQuick(row: any) { setEditingQuickId(row.id); setEquipmentLookup(`${row.fleetNumber}${row.plate ? ` / ${row.plate}` : ""}`); setForm({ entryDate: row.entryDate, equipmentId: row.equipmentId, fleetNumber: row.fleetNumber, plate: row.plate || "", category: row.category, serviceDescription: row.serviceDescription, supplierName: row.supplierName || "", driverName: row.driverName || "", quantity: row.quantityMilli / 1000, unitPrice: row.unitPriceCents / 100, kilometer: row.kilometer ?? "", hourmeter: row.hourmeter ?? "", costCenter: row.costCenter || "", requisitionNumber: row.requisitionNumber || "", paymentResponsibility: row.paymentResponsibility, invoiceNumber: row.invoiceNumber || "", observation: row.observation || "" }); setMode("manual"); }
-  async function importFile(file?: File) { if (!file) return; setBusy(true); const XLSX = await import("xlsx"), book = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true }); const rows = XLSX.utils.sheet_to_json<any>(book.Sheets[book.SheetNames[0]], { defval: "" }).map((row: any) => ({ entryDate: row.DATA instanceof Date ? row.DATA.toISOString().slice(0,10) : String(row.DATA || row.Data || "").split("/").reverse().join("-"), fleetNumber: String(row.ID || row.FROTA || ""), plate: String(row.PLACA || ""), category: row.CATEGORIA || "Borracharia", serviceDescription: row.SERVICO || row.DESCRICAO || "", supplierName: row.FORNECEDOR || "", driverName: row.MOTORISTA || "", quantity: Number(row.QUANTIDADE || 1), unitPrice: Number(row.VALOR_UNITARIO || row.VALOR || 0), kilometer: row.KM || "", hourmeter: row.HORIMETRO || "", costCenter: row.CENTRO_CUSTO || "", requisitionNumber: row.REQUISICAO || "", paymentResponsibility: String(row.PAGAMENTO || "").toLowerCase().includes("locador") ? "lessor" : "company", invoiceNumber: row.NF || "", observation: row.OBSERVACAO || "" })); const response = await offlineRequest("/api/quick-services", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, source: "spreadsheet", fileName: file.name, entries: rows }) }); const data = await response.json(); setBusy(false); setMessage(`${data.inserted || 0} registro(s) importado(s). ${data.errors?.length || 0} divergência(s).`); await selectCompany(companyId); setMode("list"); }
+  async function importFile(file?: File) { if (!file) return; setBusy(true); const XLSX = await import("xlsx"), book = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true }); const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+let chosenSheet = book.Sheets[book.SheetNames[0]];
+for (const sName of book.SheetNames) {
+  const ws = book.Sheets[sName];
+  const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "" });
+  if (matrix.some((r) => Array.isArray(r) && r.some((c) => norm(c) === "data") && r.some((c) => ["placa", "id", "custo total r$", "fornecedor", "posto", "valor_unitario"].includes(norm(c))))) {
+    chosenSheet = ws; break;
+  }
+}
+const parseNum = (v: unknown) => typeof v === "number" ? v : Number(String(v ?? "0").replace(/[R$\s.]/g, "").replace(",", "."));
+const parseIsoDate = (v: unknown) => {
+  if (v instanceof Date && !Number.isNaN(v.getTime())) return v.toISOString().slice(0, 10);
+  const s = String(v ?? "").trim();
+  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : "";
+};
+let minD = "", maxD = "";
+const rows = XLSX.utils.sheet_to_json<any>(chosenSheet, { defval: "" }).map((row: any) => {
+  const getVal = (...keys: string[]) => {
+    for (const k of keys) for (const rk of Object.keys(row)) if (norm(rk) === norm(k) && String(row[rk] ?? "").trim() !== "") return row[rk];
+    return "";
+  };
+  const entryDate = parseIsoDate(getVal("DATA", "Data"));
+  const fleetNumber = String(getVal("ID", "FROTA") || "").trim();
+  const plate = String(getVal("PLACA", "Placa") || "").trim();
+  const totalVal = parseNum(getVal("Custo total R$", "Custo total", "TOTAL", "Valor"));
+  const unitVal = parseNum(getVal("VALOR_UNITARIO", "VALOR", "Preço por litro"));
+  const code = String(getVal("Código", "Codigo") || "").trim();
+  const rawDesc = String(getVal("SERVICO", "DESCRICAO", "Produto") || "").trim();
+  const rawCat = String(getVal("CATEGORIA", "Categoria") || "").trim();
+  if (entryDate) { if (!minD || entryDate < minD) minD = entryDate; if (!maxD || entryDate > maxD) maxD = entryDate; }
+  return {
+    entryDate, fleetNumber, plate,
+    category: rawCat || (code || getVal("Posto") ? "Lava-jato" : "Borracharia"),
+    serviceDescription: rawDesc || (code ? `LAVAGEM (CÓD. ${code})` : "SERVIÇO RÁPIDO"),
+    supplierName: String(getVal("FORNECEDOR", "Posto") || "").trim(),
+    driverName: String(getVal("MOTORISTA", "Motorista/Operador") || "").trim(),
+    quantity: 1,
+    unitPrice: totalVal > 0 ? totalVal : unitVal,
+    kilometer: String(getVal("KM", "Km Atual") || ""),
+    hourmeter: String(getVal("HORIMETRO", "Horimetro Atual2") || ""),
+    costCenter: String(getVal("CENTRO_CUSTO", "Centro de Custo") || ""),
+    requisitionNumber: String(getVal("REQUISICAO") || ""),
+    paymentResponsibility: String(getVal("PAGAMENTO") || "").toLowerCase().includes("locador") ? "lessor" : "company",
+    invoiceNumber: String(getVal("NF") || ""),
+    observation: String(getVal("OBSERVACAO") || (code ? `Código: ${code}` : ""))
+  };
+}).filter((e: any) => e.entryDate && (e.fleetNumber || e.plate) && e.unitPrice > 0);
+if (minD) setClosingFrom(minD);
+if (maxD) setClosingTo(maxD); const response = await offlineRequest("/api/quick-services", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, source: "spreadsheet", fileName: file.name, entries: rows }) }); const data = await response.json(); setBusy(false); setMessage(`${data.inserted || 0} registro(s) importado(s). ${data.errors?.length || 0} divergência(s).`); await selectCompany(companyId); setMode("list"); }
   function downloadModel() { const headers = [["DATA","ID","PLACA","CATEGORIA","SERVICO","FORNECEDOR","MOTORISTA","QUANTIDADE","VALOR_UNITARIO","KM","HORIMETRO","CENTRO_CUSTO","REQUISICAO","PAGAMENTO","NF","OBSERVACAO"]]; import("xlsx").then((XLSX) => { const book = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(headers), "SERVICOS_RAPIDOS"); XLSX.writeFile(book, "MODELO_SERVICOS_RAPIDOS.xlsx"); }); }
   function printQuickServiceClosing() {
     if (!closingRows.length) { setMessage("Não há serviços confirmados para este fornecedor e período."); return; }

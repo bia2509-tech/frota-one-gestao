@@ -5559,6 +5559,14 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await templateResponse.arrayBuffer());
       const sheet = workbook.getWorksheet("MEDIÇÃO") || workbook.worksheets[0];
+      const origBordersMap: Record<number, Record<number, any>> = {};
+      for (let br = 16; br <= 35; br++) {
+        origBordersMap[br] = {};
+        for (let bc = 1; bc <= 17; bc++) {
+          const bVal = sheet.getRow(br).getCell(bc).border;
+          if (bVal) origBordersMap[br][bc] = JSON.parse(JSON.stringify(bVal));
+        }
+      }
       if (!sheet) throw new Error("A planilha MEDIÇÃO não foi encontrada no modelo de apropriação.");
       // Clear the #VALUE! placeholder present in the official template.
       for (const address of ["A1", "C3"]) sheet.getCell(address).value = null;      const logoResponse = await fetch("/assets/sepco1-logo-template.png");
@@ -5778,6 +5786,33 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set(`N${r(24)}`, allFuelLiters ? Number(data.fuel?.totalCents || 0) / 100 / allFuelLiters : 0, '"R$" #,##0.00'); set(`N${r(25)}`, totalGrossCents / 100 / 30, '"R$" #,##0.00');
       set(`K${r(29)}`, generalObservation || "");
       for (let extraRow = r(36) + 1; extraRow <= Math.max(sheet.rowCount, r(36) + 40); extraRow++) { const rowObj = sheet.getRow(extraRow); rowObj.hidden = false; for (let col = 1; col <= 20; col++) { const cell = rowObj.getCell(col); cell.value = null; cell.border = {}; cell.fill = { type: "pattern", pattern: "none" }; } } for (let extraRow = r(36) + 1; extraRow <= Math.max(sheet.rowCount, r(36) + 40); extraRow++) { const rowObj = sheet.getRow(extraRow); rowObj.hidden = false; for (let col = 1; col <= 20; col++) { const cell = rowObj.getCell(col); cell.value = null; cell.border = {}; cell.fill = { type: "pattern", pattern: "none" }; } } const { scale: _templateScale, ...templatePageSetup } = sheet.pageSetup;
+      // Restaura 100% das bordas originais do molde nas linhas deslocadas do Resumo (r(16)..r(35))
+      for (let br = 16; br <= 35; br++) {
+        const targetRowIdx = br === 16 ? totalRow : r(br);
+        const targetRow = sheet.getRow(targetRowIdx);
+        for (let bc = 1; bc <= 17; bc++) {
+          if (origBordersMap[br] && origBordersMap[br][bc]) {
+            targetRow.getCell(bc).border = JSON.parse(JSON.stringify(origBordersMap[br][bc]));
+          }
+        }
+      }
+      // Garante a moldura externa cont?nua da p?gina em A3:Q{r(35)} e margem dupla interna em B3:B{r(35)}
+      const pageOuterBorder = { style: "thin" as const, color: { argb: "FF000000" } };
+      for (let rowIdx = 3; rowIdx <= r(35); rowIdx++) {
+        const aCell = sheet.getRow(rowIdx).getCell(1);
+        aCell.border = { ...(aCell.border || {}), left: pageOuterBorder };
+        const bCell = sheet.getRow(rowIdx).getCell(2);
+        bCell.border = { ...(bCell.border || {}), left: pageOuterBorder };
+        const qCell = sheet.getRow(rowIdx).getCell(17);
+        qCell.border = { ...(qCell.border || {}), right: pageOuterBorder };
+      }
+      for (let colIdx = 1; colIdx <= 17; colIdx++) {
+        const topCell = sheet.getRow(3).getCell(colIdx);
+        topCell.border = { ...(topCell.border || {}), top: pageOuterBorder };
+        const botCell = sheet.getRow(r(35)).getCell(colIdx);
+        botCell.border = { ...(botCell.border || {}), bottom: pageOuterBorder };
+      }
+
       sheet.pageSetup = {
         ...templatePageSetup,
         paperSize: 9,

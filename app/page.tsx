@@ -5701,9 +5701,9 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set("G7", data.equipment.description || "-");
       set("K7", data.equipment.fuelType || "-");
       set("N7", `${periodStart.split("-").reverse().join("/")} a ${periodEnd.split("-").reverse().join("/")}`);
-      set("O7", "DATA:????");
+      set("O7", "DATA:\u6253\u5370\u65e5\u671f");
       sheet.getCell("O7").alignment = { horizontal: "center", vertical: "middle" };
-      set("Q7", { formula: "TODAY()" }, "dd/mm/yyyy");
+      set("Q7", { formula: "TODAY()", result: new Date() }, "dd/mm/yyyy");
       sheet.getCell("Q7").alignment = { horizontal: "center", vertical: "middle" };
       const rawMonthlyOpCents = Number(data.contract?.monthlyOperatorCents || 0);
       const rawMonthlyRentCents = Number(ap.monthlyRentCents || 0);
@@ -5748,27 +5748,68 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         const adjAmount = (rawMonthlyOpCents > 0 && pureEquipMonthlyCents !== rawMonthlyRentCents && rawMonthlyRentCents > 0) ? Number(((amount * pureEquipMonthlyCents) / rawMonthlyRentCents).toFixed(2)) : amount;
         set(`I${rowNum}`, adjAmount, '"R$" #,##0.00');
       }
-      const resumoSepRows = [totalRow, r(18), r(22), r(23), r(28), r(31), r(32)];
-      for (const dRowIdx of resumoSepRows) {
-        const dRow = sheet.getRow(dRowIdx);
-        const maxCol = dRowIdx === totalRow ? 17 : 9;
-        for (let col = 3; col <= maxCol; col++) {
-          const cell = dRow.getCell(col);
-          const b = cell.border ? JSON.parse(JSON.stringify(cell.border)) : {};
-          b.top = { style: "thin", color: { argb: "FF000000" } };
-          b.bottom = { style: "thin", color: { argb: "FF000000" } };
-          cell.border = b;
-        }
-      }
+      const thin = { style: "thin" as const, color: { argb: "FF000000" } };
+      const med = { style: "medium" as const, color: { argb: "FF000000" } };
+      const setB = (row: number, col: number, patch: any) => {
+        const c = sheet.getRow(row).getCell(col);
+        const cur = c.border ? JSON.parse(JSON.stringify(c.border)) : {};
+        c.border = { ...cur, ...patch };
+      };
+
+      // Caixa externa do formul?rio (C3:Q{r(35)})
       for (let rowIdx = 3; rowIdx <= r(35); rowIdx++) {
-        const rightCell = sheet.getRow(rowIdx).getCell(17);
-        const rb = rightCell.border ? JSON.parse(JSON.stringify(rightCell.border)) : {};
-        rb.right = { style: "medium", color: { argb: "FF000000" } };
-        rightCell.border = rb;
-        const leftCell = sheet.getRow(rowIdx).getCell(3);
-        const lb = leftCell.border ? JSON.parse(JSON.stringify(leftCell.border)) : {};
-        lb.left = { style: "medium", color: { argb: "FF000000" } };
-        leftCell.border = lb;
+        setB(rowIdx, 3, { left: med });
+        setB(rowIdx, 17, { right: med });
+      }
+      for (let col = 3; col <= 17; col++) {
+        setB(3, col, { top: med });
+        setB(r(35), col, { bottom: med });
+      }
+
+      // Caixa do Resumo da Medi??o (colunas C=3 at? I=9, linhas r(17) at? r(33))
+      for (let rowIdx = r(17); rowIdx <= r(33); rowIdx++) {
+        setB(rowIdx, 3, { left: med });
+        setB(rowIdx, 9, { right: thin });
+        // Limpa borda da coluna separadora J (col=10)
+        sheet.getRow(rowIdx).getCell(10).border = {};
+      }
+      for (let col = 3; col <= 9; col++) {
+        setB(r(17), col, { top: thin, bottom: thin });
+        setB(r(22), col, { top: thin, bottom: thin });
+        setB(r(28), col, { top: thin, bottom: thin });
+        setB(r(31), col, { top: thin });
+        setB(r(32), col, { top: thin, bottom: thin });
+        setB(r(33), col, { bottom: med });
+      }
+
+      // Caixa do Resumo de Consumo (colunas K=11 at? Q=17, linhas r(18) at? r(25))
+      for (let rowIdx = r(18); rowIdx <= r(25); rowIdx++) {
+        setB(rowIdx, 11, { left: thin });
+        setB(rowIdx, 17, { right: med });
+      }
+      for (let col = 11; col <= 17; col++) {
+        setB(r(18), col, { top: thin, bottom: thin });
+        setB(r(25), col, { bottom: thin });
+      }
+
+      // Caixa de Observa??es Gerais (colunas K=11 at? Q=17, linhas r(27) at? r(33))
+      for (let rowIdx = r(27); rowIdx <= r(33); rowIdx++) {
+        setB(rowIdx, 11, { left: thin });
+        setB(rowIdx, 17, { right: med });
+      }
+      for (let col = 11; col <= 17; col++) {
+        setB(r(27), col, { top: thin, bottom: thin });
+        setB(r(33), col, { bottom: med });
+      }
+
+      // Linha divis?ria e caixas de Assinaturas (linhas r(34) e r(35))
+      for (let col = 3; col <= 17; col++) {
+        setB(r(34), col, { top: med, bottom: thin });
+        setB(r(35), col, { top: thin, bottom: med });
+      }
+      for (const divCol of new Array(6, 11, 14)) {
+        setB(r(34), divCol, { right: thin });
+        setB(r(35), divCol, { right: thin });
       }
     const extraSummary = [
         ["I", 4, reimbursementCents / 100], ["I", 5, Number(financial?.companyPartsServicesCents || 0) / 100], ["I", 6, tireWashCents / 100],

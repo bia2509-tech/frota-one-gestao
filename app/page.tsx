@@ -5963,9 +5963,9 @@ function MeasurementReport() {
           )}
         </div>
         <div className="grid gap-3 md:grid-cols-[1fr_auto]">
-          <Field label="Justificativa obrigatória">
+          <div><label className="text-xs font-semibold text-slate-700">Justificativa obrigatória</label>
             <textarea className="input mt-1 min-h-20" value={justification} onChange={(e) => setJustification(e.target.value)} placeholder="Informe a justificativa para correção ou regeração após aprovado..."/>
-          </Field>
+          </div>
           <div className="flex flex-col justify-end gap-2">
             <button type="button" onClick={saveCorrections} className="btn-primary">
               <CheckCircle2 size={17}/>Salvar correções

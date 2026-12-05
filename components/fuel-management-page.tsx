@@ -115,12 +115,12 @@ export default function FuelManagementPage() {
     const map = new Map<string, number>();
     filteredHistory.filter((x) => x.transactionType !== "stock_receipt").forEach((x) => { const name = normalizeCostCenterName(x.costCenter || x.maintenanceLocation || "Sem canteiro"); map.set(name, (map.get(name) || 0) + entryCostCents(x)); });
     return [...map].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  }, [filteredHistory]);
+  }, [filteredHistory, totalValue, totalLiters]);
   const equipmentRows = useMemo(() => {
     const map = new Map<string, { label: string; total: number }>();
-    filteredHistory.filter((x) => x.transactionType !== "stock_receipt").forEach((x) => { const key = x.equipmentId || `external:${x.externalIdentifier || x.id}`; const current = map.get(key); map.set(key, { label: x.equipmentId ? `${x.fleetNumber} ${x.plate || x.description}` : `${x.externalIdentifier || x.fleetNumber} · ${x.externalAssetType || x.externalDescription || "Externo"}`, total: (current?.total || 0) + entryCostCents(x) }); });
+    filteredHistory.filter((x) => x.transactionType !== "stock_receipt").forEach((x) => { const key = x.equipmentId || `external:${x.externalIdentifier || x.id}`; const current = map.get(key); map.set(key, { label: x.equipmentId ? `${x.fleetNumber} ${x.plate || x.description}` : `${x.externalIdentifier || x.fleetNumber} ${x.externalAssetType || x.externalDescription || "Externo"}`, total: (current?.total || 0) + entryCostCents(x) }); });
     return [...map.values()].sort((a, b) => b.total - a.total).slice(0, 5);
-  }, [filteredHistory]);
+  }, [filteredHistory, totalValue, totalLiters]);
   const monthlyRows = useMemo(() => {
     const map = new Map<string, { value: number; volume: number }>();
     purchases.forEach((x) => { const key = x.entryDate.slice(0, 7); const old = map.get(key) || { value: 0, volume: 0 }; map.set(key, { value: old.value + x.totalCents, volume: old.volume + x.litersMilli }); });

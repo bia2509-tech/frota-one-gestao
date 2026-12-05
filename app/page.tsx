@@ -5811,6 +5811,84 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         setB(r(34), divCol, { right: thin });
         setB(r(35), divCol, { right: thin });
       }
+
+      // 1. Limpa mesclagens residuais abaixo da linha de cabe?alho da tabela (linha 12) e reaplica exatamente nas posi??es deslocadas
+      const existingMerges = Object.keys((sheet as any)._merges || {});
+      for (const mKey of existingMerges) {
+        const startRowMatch = mKey.match(/^[A-Z]+(\d+):/);
+        if (startRowMatch && Number(startRowMatch[1]) >= 12) {
+          try { sheet.unMergeCells(mKey); } catch {}
+        }
+      }
+
+      const safeMerge = (range: string) => {
+        try { sheet.unMergeCells(range); } catch {}
+        try { sheet.mergeCells(range); } catch {}
+      };
+
+      // Linha de totais da tabela de dias
+      safeMerge(`C${totalRow}:D${totalRow}`);
+      safeMerge(`E${totalRow}:F${totalRow}`);
+      safeMerge(`J${totalRow}:K${totalRow}`);
+      safeMerge(`L${totalRow}:N${totalRow}`);
+      safeMerge(`P${totalRow}:Q${totalRow}`);
+
+      // Resumo da Medi??o (colunas C..G mescladas para r?tulos, H para qtd, I para valor)
+      safeMerge(`C${r(17)}:I${r(17)}`);
+      for (const baseR of new Array(19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31)) {
+        safeMerge(`C${r(baseR)}:G${r(baseR)}`);
+      }
+      safeMerge(`C${r(32)}:G${r(32)}`);
+      safeMerge(`H${r(32)}:I${r(32)}`);
+      safeMerge(`C${r(33)}:G${r(33)}`);
+      safeMerge(`H${r(33)}:I${r(33)}`);
+
+      // Resumo de Consumo (colunas K..N mescladas para r?tulos, O..Q para valores)
+      safeMerge(`K${r(18)}:Q${r(18)}`);
+      for (const consR of new Array(19, 20, 21, 22, 23, 24, 25)) {
+        safeMerge(`K${r(consR)}:N${r(consR)}`);
+        safeMerge(`O${r(consR)}:Q${r(consR)}`);
+      }
+
+      // Caixa de Observa??es Gerais (K..Q)
+      safeMerge(`K${r(27)}:Q${r(27)}`);
+      safeMerge(`K${r(28)}:Q${r(33)}`);
+
+      // Blocos de Assinaturas (linhas r(34) e r(35))
+      safeMerge(`C${r(34)}:F${r(34)}`);
+      safeMerge(`G${r(34)}:K${r(34)}`);
+      safeMerge(`L${r(34)}:N${r(34)}`);
+      safeMerge(`O${r(34)}:Q${r(34)}`);
+      safeMerge(`C${r(35)}:G${r(35)}`);
+      safeMerge(`H${r(35)}:M${r(35)}`);
+      safeMerge(`N${r(35)}:Q${r(35)}`);
+
+      // 2. Garante larguras equilibradas das colunas C..Q para nenhuma coluna cortar texto ou n?mero
+      const colWidths: Record<number, number> = {
+        1: 2, 2: 2,
+        3: 13, 4: 11, 5: 10, 6: 12, 7: 12, 8: 12,
+        9: 13, 10: 11, 11: 14, 12: 13, 13: 24,
+        14: 34, 15: 14, 16: 13, 17: 16
+      };
+      for (const [colStr, w] of Object.entries(colWidths)) {
+        sheet.getColumn(Number(colStr)).width = w;
+      }
+
+      // 3. Ajusta altura das linhas do Resumo e Assinaturas e ativa ajuste autom?tico de p?gina na impress?o
+      for (let rr = r(17); rr <= r(33); rr++) {
+        sheet.getRow(rr).height = 20;
+      }
+      sheet.getRow(r(34)).height = 28;
+      sheet.getRow(r(35)).height = 28;
+      sheet.pageSetup = {
+        ...sheet.pageSetup,
+        orientation: "landscape",
+        paperSize: 9,
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 1,
+        margins: { left: 0.25, right: 0.25, top: 0.25, bottom: 0.25, header: 0.1, footer: 0.1 }
+      };
     const extraSummary = [
         ["I", 4, reimbursementCents / 100], ["I", 5, Number(financial?.companyPartsServicesCents || 0) / 100], ["I", 6, tireWashCents / 100],
         ["I", 7, data.movement?.type === "mobilization" ? Number(data.movement.valueCents || 0) / 100 : 0],

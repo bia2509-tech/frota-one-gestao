@@ -6473,7 +6473,7 @@ function MasterDataPage() {
     <div className="grid gap-6 xl:grid-cols-[280px_1fr]">
       <aside className="panel h-fit overflow-hidden">
         <div className="border-b border-slate-200 p-4"><button onClick={() => setType("menu")} className="font-bold text-blue-800">← Todos os cadastros</button><div className="mt-1 text-xs text-slate-500">Selecione para consultar ou incluir</div></div>
-        <div className="max-h-[650px] overflow-y-auto p-2">{masterTypes.map(([value, label]) => <button key={value} onClick={() => { setType(value); reset(); setMessage(""); }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold ${type === value ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-50"}`}><Tags size={16} />{label}<ChevronRight size={15} className="ml-auto" /></button>)}</div>
+        <div className="max-h-[650px] overflow-y-auto p-2">{masterTypes.map(([value, label]) => <button key={value} onClick={() => { setType(value); reset(); setMessage(""); if (companyId && value !== "menu") load(companyId, value); }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold ${type === value ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-50"}`}><Tags size={16} />{label}<ChevronRight size={15} className="ml-auto" /></button>)}</div>
       </aside>
       <div className="space-y-5">
         <section className="panel p-5">

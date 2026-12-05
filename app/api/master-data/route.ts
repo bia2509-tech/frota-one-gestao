@@ -26,7 +26,8 @@ export async function POST(request: Request) {
     const companyId = body.companyId || "";
     const access = await requirePermission(companyId, "master_data", "create");
     if (Array.isArray(body.records)) {
-      const t = (body.type || "profissional").trim();
+      const rawBatchType = (body.type || "profissional").trim();
+      const t = rawBatchType === "efetivo" ? "profissional" : rawBatchType;
       const db = getDb();
       const existing = await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, t)));
       const now = new Date().toISOString();
@@ -59,6 +60,8 @@ export async function POST(request: Request) {
       const updatedRows = await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, t))).orderBy(asc(masterData.name));
       return Response.json({ imported: count, dbTotal: updatedRows.length, records: updatedRows }, { headers: { "cache-control": "no-store, no-cache, must-revalidate", "cdn-cache-control": "no-store" } });
     }
+    const normalizedSingleType = (body.type || "").trim() === "efetivo" ? "profissional" : (body.type || "").trim();
+    body.type = normalizedSingleType;
     if (!body.type?.trim() || !body.name?.trim()) return Response.json({ error: "Tipo e nome são obrigatórios." }, { status: 400 });
     if (body.type === "checklist_item") return Response.json({ error: "O cadastro de itens de checklist foi removido do sistema." }, { status: 410 });
     const code = body.code?.trim() || "";

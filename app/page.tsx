@@ -1,6 +1,8 @@
 import ExcelJS from "exceljs";
 ﻿import { exportMaintenanceOrderXlsx } from "@/lib/exportMaintenanceOrderXlsx";
 "use client";
+const parseNum = (v: any) => { if (typeof v === 'number') return Number.isFinite(v) ? v : 0; const s = String(v ?? '').trim(); if (!s) return 0; const normalized = s.includes(',') && s.includes('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(',', '.'); const n = Number(normalized.replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
+
 function FieldFuel({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="block text-sm font-medium text-slate-700"><span>{label}</span>{children}</label>;
 }
@@ -5372,7 +5374,7 @@ let minD = "", maxD = "";
   const fleetNumber = String(getVal("ID", "Id", "FROTA", "Frota", "EQUIPAMENTO", "Equipamento", "PREFIXO", "Prefixo", "ID/PLACA", "ID / Placa", "VEICULO", "Veículo") || "").trim();
   const plate = String(getVal("PLACA", "Placa", "PLACA VEICULO", "Placa Veículo") || "").trim();
   const totalVal = parseNum(getVal("Custo total R$", "Custo total", "TOTAL", "Valor"));
-  const parseNum = (v: any) => { const n = Number(String(v ?? '').replace(/[^\d,.-]/g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; }; const qtyVal = Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1); const unitVal = parseNum(getVal("VALOR_UNITARIO", "Valor Unitário", "Valor Unitario", "VALOR", "Valor", "Preço por litro"));
+  const qtyVal = Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1); const unitVal = parseNum(getVal("VALOR_UNITARIO", "Valor Unitário", "Valor Unitario", "VALOR", "Valor", "Preço por litro"));
   const code = String(getVal("Código", "Codigo") || "").trim();
   const rawDesc = String(getVal("SERVICO", "DESCRICAO", "Produto") || "").trim();
   const rawCat = String(getVal("CATEGORIA", "Categoria") || "").trim();

@@ -5327,7 +5327,7 @@ function MobileChecklistPage() {
 }
 
 function QuickServicesPage() {
-  const empty = { entryDate: new Date().toISOString().slice(0,10), equipmentId: "", fleetNumber: "", plate: "", category: "Borracharia", serviceDescription: "", supplierName: "", driverName: "", quantity: qtyVal, unitPrice: 0, kilometer: "", hourmeter: "", costCenter: "", requisitionNumber: "", paymentResponsibility: "company", invoiceNumber: "", observation: "" };
+  const empty = { entryDate: new Date().toISOString().slice(0,10), equipmentId: "", fleetNumber: "", plate: "", category: "Borracharia", serviceDescription: "", supplierName: "", driverName: "", quantity: 1, unitPrice: 0, kilometer: "", hourmeter: "", costCenter: "", requisitionNumber: "", paymentResponsibility: "company", invoiceNumber: "", observation: "" };
   const [companies, setCompanies] = useState<any[]>([]), [companyId, setCompanyId] = useState(""); const [equipmentRows, setEquipmentRows] = useState<any[]>([]), [entries, setEntries] = useState<any[]>([]);
   const [serviceSuppliers, setServiceSuppliers] = useState<any[]>([]), [serviceProducts, setServiceProducts] = useState<any[]>([]), [serviceProfessionals, setServiceProfessionals] = useState<any[]>([]), [serviceCosts, setServiceCosts] = useState<any[]>([]);
   const [form, setForm] = useState<any>(empty), [mode, setMode] = useState<"list"|"manual"|"import">("list"), [message, setMessage] = useState(""), [busy, setBusy] = useState(false), [editingQuickId, setEditingQuickId] = useState("");

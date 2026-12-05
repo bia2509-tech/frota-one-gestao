@@ -5701,6 +5701,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set("G7", data.equipment.description || "-");
       set("K7", data.equipment.fuelType || "-");
       set("N7", `${periodStart.split("-").reverse().join("/")} a ${periodEnd.split("-").reverse().join("/")}`);
+      set("P7", { formula: "TODAY()" }, "dd/mm/yyyy");
       set("Q7", { formula: "TODAY()" }, "dd/mm/yyyy");
       set("G8", data.contract ? Number(ap.monthlyRentCents || 0) / 100 : 0, '"R$" #,##0.00'); set("J8", data.contract ? Number(ap.dailyValueCents || 0) / 100 : 0, '"R$" #,##0.00');
       set("M8", data.equipment.plate || "-"); set("O8", Number(data.totals.lessorInvoiceCents || 0) / 100, '"R$" #,##0.00');
@@ -5709,11 +5710,14 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const eqEnc = eqObsParts.find((s: string) => /^Encarregado:/i.test(s))?.replace(/^Encarregado:\s*/i, "") || "";
       const eqSup = eqObsParts.find((s: string) => /^Supervisor:/i.test(s))?.replace(/^Supervisor:\s*/i, "") || "";
       set("N5", eqSup || "-");
+      set("O5", eqSup || "-");
       set("N6", eqEnc || "-");
+      set("O6", eqEnc || "-");
       set("E10", [data.equipment.operatorName, eqEnc ? "Enc.: " + eqEnc : "", eqSup ? "Sup.: " + eqSup : ""].filter(Boolean).join(" | ") || "-");
       set("L10", data.contract?.itemStartsAt?.split("-").reverse().join("/") || "-");
       const rawEqStatus = String(data.equipment.status || "").toLowerCase();
       const rescStatus = (rawEqStatus.includes("desmob") || rawEqStatus === "demobilized" || rawEqStatus === "inactive" || rawEqStatus === "terminated") ? "Desmobilizado" : "Ativo";
+      set("P10", rescStatus);
       set("Q10", rescStatus);
       set(`C${totalRow}`, `CÓD: ${data.equipment.fleetNumber}`); set(`E${totalRow}`, "TOTAL:"); set(`H${totalRow}`, totalDistance, "General");
       set(`I${totalRow}`, totalLiters, "#,##0.000"); set(`K${totalRow}`, totalFuelCents / 100, '"R$" #,##0.00'); set(`N${totalRow}`, "TOTAL"); set(`O${totalRow}`, totalServiceCents / 100, '"R$" #,##0.00');
@@ -5760,9 +5764,11 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set(`H${r(32)}`, totalGrossCents / 100, '"R$" #,##0.00');
       set(`H${r(33)}`, Number(data.totals.lessorInvoiceCents || 0) / 100, '"R$" #,##0.00');
       const contractMonthlyLabor = Number(data.contract?.monthlyOperatorCents || 0) / 100;
+      const totalDaysCount = Number(data.totals?.workedDays || 0) + Number(data.totals?.standbyDays || 0) + Number(data.totals?.maintenanceDays || 0);
+      const laborProportional = Number(((contractMonthlyLabor / 30) * (totalDaysCount || 30)).toFixed(2));
       set("N1", contractMonthlyLabor, '"R$" #,##0.00');
-      set(`H${r(24)}`, { formula: `H${r(22)}` }, "General");
-      set(`I${r(24)}`, { formula: `$N$1/30*H${r(24)}` }, '"R$" #,##0.00');
+      set(`H${r(24)}`, { formula: `H${r(22)}`, result: totalDaysCount || 30 }, "General");
+      set(`I${r(24)}`, { formula: `$N$1/30*H${r(24)}`, result: laborProportional }, '"R$" #,##0.00');
       set(`N${r(20)}`, totalDistance, "General"); set(`N${r(21)}`, allFuelLiters, "#,##0.000");
       set(`N${r(22)}`, allFuelLiters ? totalDistance / allFuelLiters : 0, "General"); set(`N${r(23)}`, Number(data.fuel?.totalCents || 0) / 100, '"R$" #,##0.00');
       set(`N${r(24)}`, allFuelLiters ? Number(data.fuel?.totalCents || 0) / 100 / allFuelLiters : 0, '"R$" #,##0.00'); set(`N${r(25)}`, totalGrossCents / 100 / 30, '"R$" #,##0.00');

@@ -100,7 +100,7 @@ export async function PATCH(request: Request) {
       const current = await db.select().from(contracts).where(and(eq(contracts.id, body.contractId), eq(contracts.companyId, companyId))).limit(1);
       if (!current[0]) return Response.json({ error: "Contrato não encontrado." }, { status: 404 });
       const next = body.contract || {};
-      const allowedFormalizationStatuses = ["not_informed", "in_preparation", "pending_legal", "pending_documents", "pending_signature", "completed"];
+      const allowedFormalizationStatuses = ["not_informed", "pending_request", "in_preparation", "pending_legal", "pending_documents", "pending_signature", "completed"];
       if (next.formalizationStatus !== undefined && !allowedFormalizationStatuses.includes(next.formalizationStatus)) return Response.json({ error: "Situação de formalização inválida." }, { status: 400 });
       await db.update(contracts).set({ number: next.number?.trim() || current[0].number, object: next.object?.trim() || current[0].object, supplierName: next.supplierName?.trim() || current[0].supplierName, projectName: next.projectName?.trim() || null, status: next.status || current[0].status, formalizationStatus: next.formalizationStatus ?? current[0].formalizationStatus, formalizationNote: next.formalizationNote !== undefined ? (next.formalizationNote.trim() || null) : current[0].formalizationNote }).where(and(eq(contracts.id, body.contractId), eq(contracts.companyId, companyId)));
       await log(`Contrato editado | antes=${JSON.stringify({ number: current[0].number, object: current[0].object, supplierName: current[0].supplierName, projectName: current[0].projectName, status: current[0].status })} | depois=${JSON.stringify(next)}`);

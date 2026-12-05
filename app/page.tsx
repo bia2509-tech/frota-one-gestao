@@ -5702,29 +5702,24 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set("K7", data.equipment.fuelType || "-");
       set("N7", `${periodStart.split("-").reverse().join("/")} a ${periodEnd.split("-").reverse().join("/")}`);
       set("O7", "DATA:\u6253\u5370\u65e5\u671f");
-      sheet.getCell("O7").alignment = { horizontal: "center", vertical: "middle" };
       set("Q7", { formula: "TODAY()", result: new Date() }, "dd/mm/yyyy");
-      sheet.getCell("Q7").alignment = { horizontal: "center", vertical: "middle" };
       const rawMonthlyOpCents = Number(data.contract?.monthlyOperatorCents || 0);
       const rawMonthlyRentCents = Number(ap.monthlyRentCents || 0);
       const pureEquipMonthlyCents = (rawMonthlyOpCents > 0 && rawMonthlyRentCents > rawMonthlyOpCents) ? (rawMonthlyRentCents - rawMonthlyOpCents) : rawMonthlyRentCents;
       const pureEquipDailyCents = Math.round(pureEquipMonthlyCents / 30);
       set("G8", data.contract ? pureEquipMonthlyCents / 100 : 0, '"R$" #,##0.00'); set("J8", data.contract ? pureEquipDailyCents / 100 : 0, '"R$" #,##0.00');
       set("M8", data.equipment.plate || "-"); set("O8", Number(data.totals.lessorInvoiceCents || 0) / 100, '"R$" #,##0.00');
-      set("E9", data.contract?.supplierName || data.equipment.lessorName || "-"); set("L9", data.equipment.fleetNumber || "-"); set("O9", data.equipment.costCenter || "-"); sheet.getCell("O9").alignment = { horizontal: "left", vertical: "middle", wrapText: true }; sheet.getRow(9).height = 28;
+      set("E9", data.contract?.supplierName || data.equipment.lessorName || "-"); set("L9", data.equipment.fleetNumber || "-"); set("O9", data.equipment.costCenter || "-");
       const eqObsParts = String(data.equipment.observation || "").split("|").map((s: string) => s.trim());
       const eqEnc = eqObsParts.find((s: string) => /^Encarregado:/i.test(s))?.replace(/^Encarregado:\s*/i, "") || "";
       const eqSup = eqObsParts.find((s: string) => /^Supervisor:/i.test(s))?.replace(/^Supervisor:\s*/i, "") || "";
       set("N5", eqSup || "-");
-      set("O5", eqSup || "-");
       set("N6", eqEnc || "-");
-      set("O6", eqEnc || "-");
       set("E10", [data.equipment.operatorName, eqEnc ? "Enc.: " + eqEnc : "", eqSup ? "Sup.: " + eqSup : ""].filter(Boolean).join(" | ") || "-");
       set("L10", data.contract?.itemStartsAt?.split("-").reverse().join("/") || "-");
       const rawEqStatus = String(data.equipment.status || "").toLowerCase();
       const rescStatus = (rawEqStatus.includes("desmob") || rawEqStatus === "demobilized" || rawEqStatus === "inactive" || rawEqStatus === "terminated") ? "Desmobilizado" : "Ativo";
       set("P10", rescStatus);
-      set("Q10", rescStatus);
       set(`C${totalRow}`, `CÓD: ${data.equipment.fleetNumber}`); set(`E${totalRow}`, "TOTAL:"); set(`H${totalRow}`, totalDistance, "General");
       set(`I${totalRow}`, totalLiters, "#,##0.000"); set(`K${totalRow}`, totalFuelCents / 100, '"R$" #,##0.00'); set(`N${totalRow}`, "TOTAL"); set(`O${totalRow}`, totalServiceCents / 100, '"R$" #,##0.00');
       const r = (baseRow: number) => summaryRow(baseRow);
@@ -5748,147 +5743,17 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         const adjAmount = (rawMonthlyOpCents > 0 && pureEquipMonthlyCents !== rawMonthlyRentCents && rawMonthlyRentCents > 0) ? Number(((amount * pureEquipMonthlyCents) / rawMonthlyRentCents).toFixed(2)) : amount;
         set(`I${rowNum}`, adjAmount, '"R$" #,##0.00');
       }
-      const thin = { style: "thin" as const, color: { argb: "FF000000" } };
-      const med = { style: "medium" as const, color: { argb: "FF000000" } };
-      const setB = (row: number, col: number, patch: any) => {
-        const c = sheet.getRow(row).getCell(col);
-        const cur = c.border ? JSON.parse(JSON.stringify(c.border)) : {};
-        c.border = { ...cur, ...patch };
-      };
-
-      // Caixa externa do formul?rio (C3:Q{r(35)})
-      for (let rowIdx = 3; rowIdx <= r(35); rowIdx++) {
-        setB(rowIdx, 3, { left: med });
-        setB(rowIdx, 17, { right: med });
-      }
+      const doubleRows = [totalRow, r(18), r(22), r(23), r(28), r(31), r(32)];
+    for (const dRowIdx of doubleRows) {
+      const dRow = sheet.getRow(dRowIdx);
       for (let col = 3; col <= 17; col++) {
-        setB(3, col, { top: med });
-        setB(r(35), col, { bottom: med });
+        const cell = dRow.getCell(col);
+        const b = cell.border ? JSON.parse(JSON.stringify(cell.border)) : {};
+        b.top = { style: "thin", color: { argb: "FF000000" } };
+        b.bottom = { style: "thin", color: { argb: "FF000000" } };
+        cell.border = b;
       }
-
-      // Caixa do Resumo da Medi??o (colunas C=3 at? I=9, linhas r(17) at? r(33))
-      for (let rowIdx = r(17); rowIdx <= r(33); rowIdx++) {
-        setB(rowIdx, 3, { left: med });
-        setB(rowIdx, 9, { right: thin });
-        // Limpa borda da coluna separadora J (col=10)
-        sheet.getRow(rowIdx).getCell(10).border = {};
-      }
-      for (let col = 3; col <= 9; col++) {
-        setB(r(17), col, { top: thin, bottom: thin });
-        setB(r(22), col, { top: thin, bottom: thin });
-        setB(r(28), col, { top: thin, bottom: thin });
-        setB(r(31), col, { top: thin });
-        setB(r(32), col, { top: thin, bottom: thin });
-        setB(r(33), col, { bottom: med });
-      }
-
-      // Caixa do Resumo de Consumo (colunas K=11 at? Q=17, linhas r(18) at? r(25))
-      for (let rowIdx = r(18); rowIdx <= r(25); rowIdx++) {
-        setB(rowIdx, 11, { left: thin });
-        setB(rowIdx, 17, { right: med });
-      }
-      for (let col = 11; col <= 17; col++) {
-        setB(r(18), col, { top: thin, bottom: thin });
-        setB(r(25), col, { bottom: thin });
-      }
-
-      // Caixa de Observa??es Gerais (colunas K=11 at? Q=17, linhas r(27) at? r(33))
-      for (let rowIdx = r(27); rowIdx <= r(33); rowIdx++) {
-        setB(rowIdx, 11, { left: thin });
-        setB(rowIdx, 17, { right: med });
-      }
-      for (let col = 11; col <= 17; col++) {
-        setB(r(27), col, { top: thin, bottom: thin });
-        setB(r(33), col, { bottom: med });
-      }
-
-      // Linha divis?ria e caixas de Assinaturas (linhas r(34) e r(35))
-      for (let col = 3; col <= 17; col++) {
-        setB(r(34), col, { top: med, bottom: thin });
-        setB(r(35), col, { top: thin, bottom: med });
-      }
-      for (const divCol of new Array(6, 11, 14)) {
-        setB(r(34), divCol, { right: thin });
-        setB(r(35), divCol, { right: thin });
-      }
-
-      // 1. Limpa mesclagens residuais abaixo da linha de cabe?alho da tabela (linha 12) e reaplica exatamente nas posi??es deslocadas
-      const existingMerges = Object.keys((sheet as any)._merges || {});
-      for (const mKey of existingMerges) {
-        const startRowMatch = mKey.match(/^[A-Z]+(\d+):/);
-        if (startRowMatch && Number(startRowMatch[1]) >= 12) {
-          try { sheet.unMergeCells(mKey); } catch {}
-        }
-      }
-
-      const safeMerge = (range: string) => {
-        try { sheet.unMergeCells(range); } catch {}
-        try { sheet.mergeCells(range); } catch {}
-      };
-
-      // Linha de totais da tabela de dias
-      safeMerge(`C${totalRow}:D${totalRow}`);
-      safeMerge(`E${totalRow}:F${totalRow}`);
-      safeMerge(`J${totalRow}:K${totalRow}`);
-      safeMerge(`L${totalRow}:N${totalRow}`);
-      safeMerge(`P${totalRow}:Q${totalRow}`);
-
-      // Resumo da Medi??o (colunas C..G mescladas para r?tulos, H para qtd, I para valor)
-      safeMerge(`C${r(17)}:I${r(17)}`);
-      for (const baseR of new Array(19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31)) {
-        safeMerge(`C${r(baseR)}:G${r(baseR)}`);
-      }
-      safeMerge(`C${r(32)}:G${r(32)}`);
-      safeMerge(`H${r(32)}:I${r(32)}`);
-      safeMerge(`C${r(33)}:G${r(33)}`);
-      safeMerge(`H${r(33)}:I${r(33)}`);
-
-      // Resumo de Consumo (colunas K..N mescladas para r?tulos, O..Q para valores)
-      safeMerge(`K${r(18)}:Q${r(18)}`);
-      for (const consR of new Array(19, 20, 21, 22, 23, 24, 25)) {
-        safeMerge(`K${r(consR)}:N${r(consR)}`);
-        safeMerge(`O${r(consR)}:Q${r(consR)}`);
-      }
-
-      // Caixa de Observa??es Gerais (K..Q)
-      safeMerge(`K${r(27)}:Q${r(27)}`);
-      safeMerge(`K${r(28)}:Q${r(33)}`);
-
-      // Blocos de Assinaturas (linhas r(34) e r(35))
-      safeMerge(`C${r(34)}:F${r(34)}`);
-      safeMerge(`G${r(34)}:K${r(34)}`);
-      safeMerge(`L${r(34)}:N${r(34)}`);
-      safeMerge(`O${r(34)}:Q${r(34)}`);
-      safeMerge(`C${r(35)}:G${r(35)}`);
-      safeMerge(`H${r(35)}:M${r(35)}`);
-      safeMerge(`N${r(35)}:Q${r(35)}`);
-
-      // 2. Garante larguras equilibradas das colunas C..Q para nenhuma coluna cortar texto ou n?mero
-      const colWidths: Record<number, number> = {
-        1: 2, 2: 2,
-        3: 13, 4: 11, 5: 10, 6: 12, 7: 12, 8: 12,
-        9: 13, 10: 11, 11: 14, 12: 13, 13: 24,
-        14: 34, 15: 14, 16: 13, 17: 16
-      };
-      for (const [colStr, w] of Object.entries(colWidths)) {
-        sheet.getColumn(Number(colStr)).width = w;
-      }
-
-      // 3. Ajusta altura das linhas do Resumo e Assinaturas e ativa ajuste autom?tico de p?gina na impress?o
-      for (let rr = r(17); rr <= r(33); rr++) {
-        sheet.getRow(rr).height = 20;
-      }
-      sheet.getRow(r(34)).height = 28;
-      sheet.getRow(r(35)).height = 28;
-      sheet.pageSetup = {
-        ...sheet.pageSetup,
-        orientation: "landscape",
-        paperSize: 9,
-        fitToPage: true,
-        fitToWidth: 1,
-        fitToHeight: 1,
-        margins: { left: 0.25, right: 0.25, top: 0.25, bottom: 0.25, header: 0.1, footer: 0.1 }
-      };
+    }
     const extraSummary = [
         ["I", 4, reimbursementCents / 100], ["I", 5, Number(financial?.companyPartsServicesCents || 0) / 100], ["I", 6, tireWashCents / 100],
         ["I", 7, data.movement?.type === "mobilization" ? Number(data.movement.valueCents || 0) / 100 : 0],
@@ -5905,11 +5770,9 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set(`H${r(32)}`, finalGrossCents / 100, '"R$" #,##0.00');
       set(`H${r(33)}`, finalNetCents / 100, '"R$" #,##0.00');
       const contractMonthlyLabor = Number(data.contract?.monthlyOperatorCents || 0) / 100;
-      const totalDaysCount = Number(data.totals?.workedDays || 0) + Number(data.totals?.standbyDays || 0) + Number(data.totals?.maintenanceDays || 0);
-      const laborProportional = Number(((contractMonthlyLabor / 30) * (totalDaysCount || 30)).toFixed(2));
       set("N1", contractMonthlyLabor, '"R$" #,##0.00');
-      set(`H${r(24)}`, { formula: `H${r(22)}`, result: totalDaysCount || 30 }, "General");
-      set(`I${r(24)}`, { formula: `$N$1/30*H${r(24)}`, result: laborProportional }, '"R$" #,##0.00');
+      set(`H${r(24)}`, { formula: `H${r(22)}` }, "General");
+      set(`I${r(24)}`, { formula: `$N$1/30*H${r(24)}` }, '"R$" #,##0.00');
       set(`N${r(20)}`, totalDistance, "General"); set(`N${r(21)}`, allFuelLiters, "#,##0.000");
       set(`N${r(22)}`, allFuelLiters ? totalDistance / allFuelLiters : 0, "General"); set(`N${r(23)}`, Number(data.fuel?.totalCents || 0) / 100, '"R$" #,##0.00');
       set(`N${r(24)}`, allFuelLiters ? Number(data.fuel?.totalCents || 0) / 100 / allFuelLiters : 0, '"R$" #,##0.00'); set(`N${r(25)}`, totalGrossCents / 100 / 30, '"R$" #,##0.00');
@@ -5925,7 +5788,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         horizontalCentered: true,
         margins: { left: 0.25, right: 0.25, top: 0.25, bottom: 0.25, header: 0.1, footer: 0.1 },
       };
-      sheet.printArea = "C3:Q" + r(35);
+      sheet.printArea = "C3:Q" + r(33);
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), anchor = document.createElement("a");
@@ -6509,8 +6372,7 @@ function MasterDataPage() {
   const professionalFile = useRef<HTMLInputElement>(null);
 
   async function load(selectedCompany = companyId, selectedType = type) {
-    const targetCompany = selectedCompany || companies.find((c) => /SEPCO/i.test(c.tradeName))?.id || companies[0]?.id || "";
-    if (!targetCompany || selectedType === "menu") return;
+    if (!selectedCompany || !navigator.onLine || selectedType === "menu") return;
     const response = await fetch(`/api/master-data?companyId=${encodeURIComponent(selectedCompany)}&type=${encodeURIComponent(selectedType)}&_t=${Date.now()}`, { cache: "no-store" });
     const data = await response.json();
     if (response.ok) setRecords(data.records || []); else setMessage(data.error || "Não foi possível carregar os cadastros.");
@@ -6593,7 +6455,7 @@ function MasterDataPage() {
     <div className="grid gap-6 xl:grid-cols-[280px_1fr]">
       <aside className="panel h-fit overflow-hidden">
         <div className="border-b border-slate-200 p-4"><button onClick={() => setType("menu")} className="font-bold text-blue-800">← Todos os cadastros</button><div className="mt-1 text-xs text-slate-500">Selecione para consultar ou incluir</div></div>
-        <div className="max-h-[650px] overflow-y-auto p-2">{masterTypes.map(([value, label]) => <button key={value} onClick={() => { setType(value); reset(); setMessage(""); if (companyId && value !== "menu") load(companyId, value); }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold ${type === value ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-50"}`}><Tags size={16} />{label}<ChevronRight size={15} className="ml-auto" /></button>)}</div>
+        <div className="max-h-[650px] overflow-y-auto p-2">{masterTypes.map(([value, label]) => <button key={value} onClick={() => { setType(value); reset(); setMessage(""); }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold ${type === value ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-50"}`}><Tags size={16} />{label}<ChevronRight size={15} className="ml-auto" /></button>)}</div>
       </aside>
       <div className="space-y-5">
         <section className="panel p-5">

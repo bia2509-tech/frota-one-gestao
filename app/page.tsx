@@ -5372,7 +5372,7 @@ let minD = "", maxD = "";
   const fleetNumber = String(getVal("ID", "Id", "FROTA", "Frota", "EQUIPAMENTO", "Equipamento", "PREFIXO", "Prefixo", "ID/PLACA", "ID / Placa", "VEICULO", "Veículo") || "").trim();
   const plate = String(getVal("PLACA", "Placa", "PLACA VEICULO", "Placa Veículo") || "").trim();
   const totalVal = parseNum(getVal("Custo total R$", "Custo total", "TOTAL", "Valor"));
-  const qtyVal = Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1); const unitVal = parseNum(getVal("VALOR_UNITARIO", "Valor Unitário", "Valor Unitario", "VALOR", "Valor", "Preço por litro"));
+  const getVal = (...keys: string[]) => { for (const k of keys) { if (row && row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') return row[k]; } return ''; }; const parseNum = (v: any) => { const n = Number(String(v ?? '').replace(/[^\d,.-]/g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; }; const qtyVal = Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1); const unitVal = parseNum(getVal("VALOR_UNITARIO", "Valor Unitário", "Valor Unitario", "VALOR", "Valor", "Preço por litro"));
   const code = String(getVal("Código", "Codigo") || "").trim();
   const rawDesc = String(getVal("SERVICO", "DESCRICAO", "Produto") || "").trim();
   const rawCat = String(getVal("CATEGORIA", "Categoria") || "").trim();

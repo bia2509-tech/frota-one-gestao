@@ -51,7 +51,7 @@ export async function GET(request: Request) {
         entryDate: dailyPartEntries.entryDate,
         status: dailyPartEntries.status,
         maintenanceOrderId: dailyPartEntries.maintenanceOrderId,
-        orderNumber: maintenanceOrders.orderNumber,
+        orderNumber: maintenanceOrders.orderNumber, orderDescription: maintenanceOrders.description,
         hourmeterStart: dailyPartEntries.hourmeterStart,
         hourmeterEnd: dailyPartEntries.hourmeterEnd,
         kilometerStart: dailyPartEntries.kilometerStart,

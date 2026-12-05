@@ -5690,7 +5690,30 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         set(`F${rowNumber}`, start ?? "", "General"); set(`G${rowNumber}`, end ?? "", "General"); set(`H${rowNumber}`, distance || "", "General");
         set(`I${rowNumber}`, liters || "", "#,##0.000"); set(`J${rowNumber}`, liters ? fuelCents / 100 / liters : "", '"R$" #,##0.00'); set(`K${rowNumber}`, fuelCents ? fuelCents / 100 : "", '"R$" #,##0.00');
         set(`L${rowNumber}`, joinPresent(fuel?.invoices || [])); set(`M${rowNumber}`, joinPresent(fuel?.stations || []));
-        set(`N${rowNumber}`, services.map((item: any) => [item.orderNumber, item.productService].filter(Boolean).join(" ")).join("; ")); sheet.getCell(`N${rowNumber}`).alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+        const groupedDesc: string[] = [];
+        const byOrder = new Map<string, { header: string; items: string[] }>();
+        for (const item of services) {
+          const ordKey = String(item.orderNumber || item.id || Math.random());
+          const headerText = [item.orderNumber, item.orderDescription].filter(Boolean).join(" - ").trim();
+          const prodText = String(item.productService || item.description || "").trim();
+          if (!byOrder.has(ordKey)) byOrder.set(ordKey, { header: headerText, items: [] });
+          const entryGrp = byOrder.get(ordKey)!;
+          if (prodText && !entryGrp.items.includes(prodText) && prodText.toLowerCase() !== headerText.toLowerCase()) {
+            entryGrp.items.push(prodText);
+          }
+        }
+        for (const grp of byOrder.values()) {
+          if (grp.header && grp.items.length) groupedDesc.push(`${grp.header}: ${grp.items.join("; ")}`);
+          else if (grp.header) groupedDesc.push(grp.header);
+          else if (grp.items.length) groupedDesc.push(grp.items.join("; "));
+        }
+        const finalDiscrimText = groupedDesc.join(" | ");
+        set(`N${rowNumber}`, finalDiscrimText);
+        sheet.getCell(`N${rowNumber}`).alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+        if (finalDiscrimText.length > 32) {
+          const lineLines = Math.min(4, Math.ceil(finalDiscrimText.length / 30));
+          sheet.getRow(rowNumber).height = Math.max(Number(sheet.getRow(rowNumber).height || 18), lineLines * 14);
+        }
         set(`O${rowNumber}`, serviceCents ? serviceCents / 100 : "", '"R$" #,##0.00');
         set(`P${rowNumber}`, joinPresent(services.map((item: any) => item.invoiceNumber)));
         set(`Q${rowNumber}`, services.some((item: any) => item.paymentResponsibility === "lessor") ? "LOCADOR" : services.some((item: any) => item.paymentResponsibility === "company_charge_lessor") ? "DESCONTO LOCADOR" : services.length ? "SEPCO1" : "");

@@ -5372,7 +5372,7 @@ let minD = "", maxD = "";
   const fleetNumber = String(getVal("ID", "Id", "FROTA", "Frota", "EQUIPAMENTO", "Equipamento", "PREFIXO", "Prefixo", "ID/PLACA", "ID / Placa", "VEICULO", "Veículo") || "").trim();
   const plate = String(getVal("PLACA", "Placa", "PLACA VEICULO", "Placa Veículo") || "").trim();
   const totalVal = parseNum(getVal("Custo total R$", "Custo total", "TOTAL", "Valor"));
-  const qtyVal = Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1); const unitVal = parseNum(getVal("VALOR_UNITARIO", "Valor Unitário", "Valor Unitario", "VALOR", "Valor", "Preço por litro"));
+  const 1 = Math.max(0.001, parseNum(getVal("QUANTIDADE", "Quantidade", "QTD", "Qtd")) || 1); const unitVal = parseNum(getVal("VALOR_UNITARIO", "Valor Unitário", "Valor Unitario", "VALOR", "Valor", "Preço por litro"));
   const code = String(getVal("Código", "Codigo") || "").trim();
   const rawDesc = String(getVal("SERVICO", "DESCRICAO", "Produto") || "").trim();
   const rawCat = String(getVal("CATEGORIA", "Categoria") || "").trim();

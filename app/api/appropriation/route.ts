@@ -128,6 +128,8 @@ export async function GET(request: Request) {
         costCenter: asset.costCenter,
         operatorName: asset.operatorName,
         lessorName: asset.lessorName,
+      status: asset.status,
+      observation: asset.observation,
       },
       period: { referenceMonth, start: periodStart, end: periodEnd },
       movement: { type: movementType, valueCents: movementCents },

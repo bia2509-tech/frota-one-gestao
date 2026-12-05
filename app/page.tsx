@@ -5946,111 +5946,423 @@ function MeasurementReport() {
   }
   const auditValue = (field:string,value:any) => field === "observation" ? (value || "—") : field === "workedDays" ? String(value || 0) : number(Number(value || 0));
   async function printReport() { try { await fetch("/api/appropriation-adjustments", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ companyId, scope:"measurement", referenceMonth, periodStart, periodEnd, supplierName, justification:"Relatório de medição impresso/emitido", changes:[{ itemId:"report", fieldName:"print_status", oldValue:"nao_impresso", newValue:"impresso" }] }) }); await generateReport(); } catch {} document.body.classList.add("printing-measurement"); const cleanup = () => document.body.classList.remove("printing-measurement"); window.addEventListener("afterprint", cleanup, { once: true }); window.print(); setTimeout(cleanup, 1200); }
-  return <section className="panel overflow-hidden"><div className="panel-head"><div><h3>Relatório de medição por locadora</h3><p>Faça os ajustes finais e emita no padrão oficial SEPCO1.</p></div></div><div className="grid gap-3 p-5 md:grid-cols-3 xl:grid-cols-6"><FuelField label="Empresa"><select className="input mt-1" value={companyId} onChange={(e) => selectCompany(e.target.value)}>{companies.map((row) => <option key={row.id} value={row.id}>{row.tradeName}</option>)}</select></FuelField><FuelField label="Locador / fornecedor"><select className="input mt-1" value={supplierName} onChange={(e) => setSupplierName(e.target.value)}>{suppliersList.map((name) => <option key={name}>{name}</option>)}</select></FuelField><FuelField label="Competência"><input type="month" className="input mt-1" value={referenceMonth} onChange={(e) => { const value=e.target.value,p=periodFor(value); setReferenceMonth(value); setPeriodStart(p.start); setPeriodEnd(p.end); }}/></FuelField><FuelField label="Período inicial"><input type="date" className="input mt-1" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)}/></FuelField><FuelField label="Período final"><input type="date" className="input mt-1" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)}/></FuelField><div className="flex items-end"><button onClick={() => isApproved ? setMessage("Medição APROVADA. Informe a justificativa abaixo para gerar novamente.") : generateReport()} className="btn-primary w-full justify-center"><BarChart3 size={17}/>{isApproved ? "Aprovado" : "Gerar"}</button></div></div>{message && <div className="px-5 pb-4 text-sm font-semibold text-blue-800">{message}</div>}{report && (
-      <>
-        <div className="measurement-print p-5">
-          <div className="measurement-title">RELATÓRIO DE MEDIÇÃO - {report.supplier?.name || supplierName}</div>
-          <div className="measurement-header">
-            <div><strong>FORNECEDOR</strong>&nbsp; {report.supplier?.name || supplierName}</div>
-            <div><strong>CNPJ_Medicao</strong>&nbsp; {report.supplier?.taxId || "Não informado"}</div>
-            <div><strong>Período</strong>&nbsp; De {periodStart.split("-").reverse().join("/")} até {periodEnd.split("-").reverse().join("/")}</div>
-            <div><img src="/assets/sepcol-logo-template.png" alt="SEPCO1 Construções do Brasil Ltda"/></div>
+  return <section className="panel overflow-hidden"><div className="panel-head"><div><h3>Relatório de medição por locadora</h3><p>Faça os ajustes finais e emita no padrão oficial SEPCO1.</p></div></div><div className="grid gap-3 p-5 md:grid-cols-3 xl:grid-cols-6"><FuelField label="Empresa"><select className="input mt-1" value={companyId} onChange={(e) => selectCompany(e.target.value)}>{companies.map((row) => <option key={row.id} value={row.id}>{row.tradeName}</option>)}</select></FuelField><FuelField label="Locador / fornecedor"><select className="input mt-1" value={supplierName} onChange={(e) => setSupplierName(e.target.value)}>{suppliersList.map((name) => <option key={name}>{name}</option>)}</select></FuelField><FuelField label="Competência"><input type="month" className="input mt-1" value={referenceMonth} onChange={(e) => { const value=e.target.value,p=periodFor(value); setReferenceMonth(value); setPeriodStart(p.start); setPeriodEnd(p.end); }}/></FuelField><FuelField label="Período inicial"><input type="date" className="input mt-1" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)}/></FuelField><FuelField label="Período final"><input type="date" className="input mt-1" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)}/></FuelField><div className="flex items-end"><button onClick={() => isApproved ? setMessage("Medição APROVADA. Informe a justificativa abaixo para gerar novamente.") : generateReport()} className="btn-primary w-full justify-center"><BarChart3 size={17}/>{isApproved ? "Aprovado" : "Gerar"}</button></div></div>{message && <div className="px-5 pb-4 text-sm font-semibold text-blue-800">{message}</div>}{report && <div className="measurement-print p-5"><div className="measurement-title">RELATÓRIO DE MEDIÇÃO - {report.supplier.name}</div><div className="measurement-header"><div><div><strong>FORNECEDOR</strong> &nbsp; {report.supplier.name}</div><div><strong>CNPJ_Medicao</strong> &nbsp; {report.supplier.taxId || "Não informado"}</div><div><strong>Período:</strong> &nbsp; De {periodStart.split("-").reverse().join("/")} até {periodEnd.split("-").reverse().join("/")}</div></div><img src="/assets/sepco1-logo-template.png" alt="SEPCO1 SEPCO1 Construções do Brasil Ltda"/></div><div className="overflow-x-auto"><table className="measurement-table"><thead><tr><th>ITEM</th><th>TIPO EQUIPAMENTO</th><th>ID</th><th>PLACA</th><th>PREÇO UNITÁRIO</th><th>DIAS TRAB</th><th>VALOR MEDIDO</th><th>MOB/DESMOB</th><th>REEMBOLSO</th><th>DESCONTO</th><th>TOTAL</th><th>OBSERVAÇÃO</th></tr></thead><tbody>{rows.map((row,index) => <tr key={row.id}><td>{index+1}</td><td><div>{row.description}</div></td><td>{row.fleetNumber}</td><td>{row.plate || "—"}</td><td><input value={number(row.monthlyCents)} onChange={(e) => updateRow(row.id,"monthlyCents",e.target.value.replace(/\./g,"").replace(",","."))}/></td><td><input value={row.workedDays} onChange={(e) => updateRow(row.id,"workedDays",e.target.value)}/></td><td><input value={number(row.measuredCents)} onChange={(e) => updateRow(row.id,"measuredCents",e.target.value.replace(/\./g,"").replace(",","."))}/></td><td><input value={number(row.mobilizationCents + row.demobilizationCents)} onChange={(e) => updateRow(row.id,"mobDesmobCents",e.target.value.replace(/\./g,"").replace(",","."))}/></td><td><input value={number(row.reimbursementCents)} onChange={(e) => updateRow(row.id,"reimbursementCents",e.target.value.replace(/\./g,"").replace(",","."))}/></td><td><input value={number(row.discountCents)} onChange={(e) => updateRow(row.id,"discountCents",e.target.value.replace(/\./g,"").replace(",","."))}/></td><td className="font-semibold">{number(row.totalCents)}</td><td><input value={row.observation} onChange={(e) => updateRow(row.id,"observation",e.target.value)}/></td></tr>)}</tbody><tfoot><tr><td></td><td colSpan={4}>Totais</td><td></td><td>{number(totals.measured)}</td><td>{number(totals.mob)}</td><td>{number(totals.reimbursement)}</td><td>{number(totals.discount)}</td><td>{number(totals.total)}</td><td></td></tr></tfoot></table></div><div className="measurement-total"><strong>VALOR A SER FATURADO</strong><strong>{number(totals.total)}</strong></div><div className="measurement-date">{new Date().toLocaleDateString("pt-BR", { weekday:"long", day:"numeric", month:"long", year:"numeric" })}</div><div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 print:hidden">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2 text-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800">
+              Status: {isApproved ? "APROVADO" : "PENDENTE"}
+            </span>
+            <span className="font-semibold text-slate-700">
+              Situação: {history.some((h: any) => h.fieldName === "print_status") ? "JÁ IMPRESSO / EMITIDO" : "NÃO IMPRESSO"}
+            </span>
           </div>
-          <div className="overflow-x-auto">
-            <table className="measurement-table">
-              <thead>
-                <tr><th>ITEM</th><th>TIPO EQUIPAMENTO</th><th>ID</th><th>PLACA</th><th>PREÇO UNITÁRIO</th><th>DIAS TRAB</th><th>VALOR MEDIDO</th><th>MOB/DESMOB</th><th>REEMBOLSO</th><th>DESCONTO</th><th>TOTAL</th><th>OBSERVAÇÃO</th></tr>
-              </thead>
-              <tbody>
-                {rows.map((row, index) => (
-                  <tr key={row.id}>
-                    <td>{index + 1}</td>
-                    <td><div className="row-description">{row.description}</div></td>
-                    <td>{row.fleetNumber}</td>
-                    <td>{row.plate || "-"}</td>
-                    <td><input value={number(row.monthlyCredits)} onChange={(e) => updateRow(row.id, "monthlyCredits", e.target.value.replace(/./g, "").replace(",", "."))} /></td>
-                    <td><input value={row.workedDays} onChange={(e) => updateRow(row.id, "workedDays", e.target.value)} /></td>
-                    <td><input value={number(row.measuredCents)} onChange={(e) => updateRow(row.id, "measuredCents", e.target.value.replace(/./g, "").replace(",", "."))} /></td>
-                    <td><input value={number((row.mobilizationCents || 0) + (row.demobilizationCents || 0))} onChange={(e) => updateRow(row.id, "mobDesmobCents", e.target.value.replace(/./g, "").replace(",", "."))} /></td>
-                    <td><input value={number(row.reimbursementCents)} onChange={(e) => updateRow(row.id, "reimbursementCents", e.target.value.replace(/./g, "").replace(",", "."))} /></td>
-                    <td><input value={number(row.discountCents)} onChange={(e) => updateRow(row.id, "discountCents", e.target.value.replace(/./g, "").replace(",", "."))} /></td>
-                    <td className="font-semibold">{number(row.totalCents)}</td>
-                    <td><input value={row.observation || ""} onChange={(e) => updateRow(row.id, "observation", e.target.value)} /></td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr><td colSpan={4}>Totais</td><td></td><td></td><td>{number(totals.measured)}</td><td>{number(totals.mob)}</td><td>{number(totals.reimbursement)}</td><td>{number(totals.discount)}</td><td>{number(totals.total)}</td><td></td></tr>
-              </tfoot>
-            </table>
-          </div>
-          <div className="measurement-total"><strong>VALOR A SER FATURADO</strong><strong>{number(totals.total)}</strong></div>
-          <div className="measurement-date">{new Date().toLocaleDateString("pt-BR")}</div>
+          {!isApproved && (
+            <button type="button" onClick={approveMeasurement} className="btn-primary">
+              <CheckCircle2 size={15}/>Aprovar Medição
+            </button>
+          )}
         </div>
-
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 print:hidden">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2 text-sm">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800">
-                Status: {isApproved ? "APROVADO" : "PENDENTE"}
-              </span>
-              <span className="font-semibold text-slate-700">
-                Situação: {history.some((h: any) => h.fieldName === "print_status") ? "JÁ IMPRESSO / EMITIDO" : "NÃO IMPRESSO"}
-              </span>
-            </div>
-            {!isApproved && (
-              <button type="button" onClick={approveMeasurement} className="btn-primary">
-                <CheckCircle2 size={15}/>Aprovar Medição
+        <div className="grid gap-3 md:grid-cols-[1fr_auto]">
+          <Field label="Justificativa obrigatória">
+            <textarea className="input mt-1 min-h-20" value={justification} onChange={(e) => setJustification(e.target.value)} placeholder="Informe a justificativa para correção ou regeração após aprovado..."/>
+          </Field>
+          <div className="flex flex-col justify-end gap-2">
+            <button type="button" onClick={saveCorrections} className="btn-primary">
+              <CheckCircle2 size={17}/>Salvar correções
+            </button>
+            {isApproved && (
+              <button type="button" onClick={regenerateWithJustification} className="btn-secondary">
+                <BarChart3 size={15}/>Gerar novamente com justificativa
               </button>
             )}
           </div>
-          <div className="grid gap-3 md:grid-cols-[1fr_auto]">
-            <Field label="Justificativa obrigatória">
-              <textarea className="input mt-1 min-h-20" value={justification} onChange={(e) => setJustification(e.target.value)} placeholder="Informe a justificativa para correção ou regeração após aprovado..."/>
-            </Field>
-            <div className="flex flex-col justify-end gap-2">
-              <button type="button" onClick={saveCorrections} className="btn-primary">
-                <CheckCircle2 size={17}/>Salvar correções
-              </button>
-              {isApproved && (
-                <button type="button" onClick={regenerateWithJustification} className="btn-secondary">
-                  <BarChart3 size={15}/>Gerar novamente com justificativa
-                </button>
-              )}
-            </div>
-          </div>
         </div>
+      </div><div className="mt-4 flex justify-end print:hidden"><button onClick={printReport} className="btn-primary"><Printer size={17}/>Imprimir / Salvar PDF</button></div>{history.length>0&&<div className="mt-6 rounded-xl border border-slate-200 print:hidden"><div className="border-b border-slate-200 p-4"><h4 className="font-black">Histórico de correções para auditoria</h4><p className="text-sm text-slate-500">Registros permanentes da competência, com responsável e justificativa.</p></div><div className="overflow-x-auto"><table><thead><tr><th>Data e hora</th><th>Responsável</th><th>Equipamento</th><th>Campo</th><th>Antes</th><th>Depois</th><th>Justificativa</th></tr></thead><tbody>{[...history].reverse().map((entry:any)=><tr key={entry.id}><td>{new Date(entry.createdAt).toLocaleString("pt-BR")}</td><td>{entry.createdByName}</td><td>{rows.find((row)=>row.id===entry.itemId)?.fleetNumber||entry.equipmentId||"—"}</td><td>{auditFields[entry.fieldName]||entry.fieldName}</td><td>{auditValue(entry.fieldName,entry.oldValue)}</td><td className="font-semibold">{auditValue(entry.fieldName,entry.newValue)}</td><td>{entry.justification}</td></tr>)}</tbody></table></div></div>}</div>}</section>;
+}
 
-        <div className="mt-4 flex justify-end print:hidden">
-          <button type="button" onClick={printReport} className="btn-primary"><Printer size={17}/>Imprimir / Salvar PDF</button>
-        </div>
+type ReportSearchOption = { value: string; label: string; search?: string };
 
-        {history.length > 0 && (
-          <div className="mt-6 rounded-xl border border-slate-200 print:hidden">
-            <div className="border-b border-slate-200 p-4"><h4 className="font-black">Histórico de correções para auditoria</h4><p className="text-sm text-slate-500">Registros permanentes da competência, com responsável e justificativa.</p></div>
-            <div className="overflow-x-auto">
-              <table className="table">
-                <thead><tr><th>Data e hora</th><th>Responsável</th><th>Equipamento</th><th>Campo</th><th>Antes</th><th>Depois</th><th>Justificativa</th></tr></thead>
-                <tbody>
-                  {[...history].reverse().map((entry: any) => (
-                    <tr key={entry.id}>
-                      <td>{new Date(entry.createdAt).toLocaleString("pt-BR")}</td>
-                      <td>{entry.createdByName}</td>
-                      <td>{rows.find((row) => row.id === entry.itemId)?.fleetNumber || entry.equipmentId || "-"}</td>
-                      <td>{auditFields[entry.fieldName] || entry.fieldName}</td>
-                      <td>{auditValue(entry.fieldName, entry.oldValue)}</td>
-                      <td className="font-semibold">{auditValue(entry.fieldName, entry.newValue)}</td>
-                      <td>{entry.justification}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </>
-    )}
-  </section>
+function ReportSearchSelect({ id, value, options, onChange, emptyLabel, placeholder = "Digite para pesquisar" }: { id: string; value: string; options: ReportSearchOption[]; onChange: (value: string) => void; emptyLabel: string; placeholder?: string }) {
+  const selected = options.find((option) => option.value === value);
+  const [query, setQuery] = useState(selected?.label || "");
+  const [open, setOpen] = useState(false);
+  const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  const matches = options.filter((option) => normalize(`${option.label} ${option.search || ""}`).includes(normalize(query.trim()))).slice(0, 100);
+  useEffect(() => { if (!open) setQuery(selected?.label || ""); }, [value, selected?.label, open]);
+  return <div className="relative">
+    <div className="flex gap-1"><input id={id} className="input mt-1" value={query} placeholder={placeholder} autoComplete="off" onFocus={() => setOpen(true)} onBlur={() => window.setTimeout(() => setOpen(false), 140)} onChange={(event) => { setQuery(event.target.value); setOpen(true); }}/>{value && <button type="button" className="btn-secondary mt-1 px-2" onMouseDown={(event) => event.preventDefault()} onClick={() => { onChange(""); setQuery(""); setOpen(false); }}>×</button>}</div>
+    {open && <div className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl"><button type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-blue-50" onMouseDown={(event) => event.preventDefault()} onClick={() => { onChange(""); setQuery(""); setOpen(false); }}>{emptyLabel}</button>{matches.map((option) => <button type="button" key={option.value} className="block w-full px-3 py-2 text-left text-sm hover:bg-blue-50" onMouseDown={(event) => event.preventDefault()} onClick={() => { onChange(option.value); setQuery(option.label); setOpen(false); }}>{option.label}</button>)}{!matches.length && <div className="px-3 py-2 text-sm text-slate-500">Nenhum cadastro encontrado.</div>}</div>}
+  </div>;
+}
+
+function ReportsPage() {
+  const [companies, setCompanies] = useState<any[]>([]);
+  const [companyId, setCompanyId] = useState("");
+  const [from, setFrom] = useState("2026-10-21");
+  const [to, setTo] = useState("2026-11-20");
+  const [periodMode, setPeriodMode] = useState("21-20");
+  const [referenceMonth, setReferenceMonth] = useState("2026-11");
+  const [report, setReport] = useState("Gastos por fornecedor e notas pagas");
+  const [dailyPartEntries, setDailyPartEntries] = useState<any[]>([]);
+  const [dailyEquipmentFilter, setDailyEquipmentFilter] = useState("");
+  const [dailyEquipmentTypeFilter, setDailyEquipmentTypeFilter] = useState("");
+  const [reportEquipmentOptions, setReportEquipmentOptions] = useState<any[]>([]);
+  const [productivityView, setProductivityView] = useState("type");
+  const [productivityTypeFilter, setProductivityTypeFilter] = useState("");
+  const [productivityEquipmentFilter, setProductivityEquipmentFilter] = useState("");
+  const [dailyWorksiteFilter, setDailyWorksiteFilter] = useState("");
+  const [registeredCostCenters, setRegisteredCostCenters] = useState<any[]>([]);
+  const [supplierFilter, setSupplierFilter] = useState("");
+  const [data, setData] = useState<any>(null);
+  const [rows, setRows] = useState<any[]>([]);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const money = (cents: any = 0) => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const dailyReadingTotal = (start: any, end: any): number | null => start == null || end == null || start === "" || end === "" ? null : Math.round((Number(end) - Number(start) + Number.EPSILON) * 100) / 100;
+  const dailyReadingLabel = (value: number | null) => value == null ? "-" : value.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  function applyPeriod(mode: string, month = referenceMonth) { setPeriodMode(mode); setReferenceMonth(month); setData(null); setRows([]); if (mode === "custom") return; const [year, number] = month.split("-").map(Number); if (mode === "calendar") { const last = new Date(Date.UTC(year, number, 0)).getUTCDate(); setFrom(`${month}-01`); setTo(`${month}-${String(last).padStart(2,"0")}`); } else { const previous = new Date(Date.UTC(year, number - 2, 21)); setFrom(previous.toISOString().slice(0,10)); setTo(`${month}-20`); } }
+  const reportOptions = [
+    ["Produtivo x Improdutivo", "Visão por tipo e equipamento; eficiência = trabalhado + à disposição; improdutivo = disposição + manutenção"],
+    ["Composição da frota", "Frota completa (Ativos e Desmobilizados separados) em Excel e PDF"],
+    ["Composição da frota", "Frota completa (Ativos e Desmobilizados separados) em Excel e PDF"],
+    ["Dashboard mensal de frota", "Frota, locadores, custos e manutenção no período"],
+    ["Painel mensal de gestão", "Resumo executivo bilíngue de custos e desempenho"],
+    ["Gastos por fornecedor e notas pagas", "Notas fiscais pagas, parciais e pendentes"],
+    ["Controle de pneus", "Identificação, DOT, condição, estoque e descarte"],
+    ["Controle de baterias", "Certificado, nota fiscal e aplicação"],
+    ["Custo de veículos", "Locação, combustível, serviços e manutenção"],
+    ["Contrato x despesas", "Valor contratual, despesas vinculadas e saldo"],
+    ["Partes Di\u00e1rias Lan\u00e7adas - Simplificado", "Resumo por data, equipamento, situa\u00e7\u00e3o e centro de custo"],
+    ["Partes Di\u00e1rias Lan\u00e7adas - Anal\u00edtico", "Detalhamento com hor\u00edmetro, KM, O.S. e observa\u00e7\u00f5es"],
+  ];
+  useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((payload) => { const list = payload.companies || []; setCompanies(list); if (list[0]) setCompanyId(list[0].id); }).catch(() => setMessage("Não foi possível carregar as empresas.")); }, []);
+  useEffect(() => { if (!companyId) return; fetch(`/api/master-data?companyId=${encodeURIComponent(companyId)}&type=centro_custo`).then((r) => r.json()).then((payload) => setRegisteredCostCenters((payload.records || []).filter((row: any) => row.active !== false))).catch(() => setRegisteredCostCenters([])); fetch(`/api/equipment?companyId=${encodeURIComponent(companyId)}&dailyList=1&consumer=reports`).then((r) => r.json()).then((payload) => setReportEquipmentOptions(payload.equipment || [])).catch(() => setReportEquipmentOptions([])); setSupplierFilter(""); }, [companyId]);
+  function displayRows(payload: any, selected = report, entries = dailyPartEntries) {
+    if (selected === "Composição da frota") { fetch(`/api/equipment?companyId=${encodeURIComponent(companyId)}`).then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Erro"); setRows((d.equipment || []).map((eq: any, idx: number) => { const isDemob = eq.status === "demobilized" || Boolean(eq.departureDate); const obs: Record<string, string> = {}; String(eq.observation || "").split("|").forEach((pt: string) => { const [k, ...rest] = pt.split(":"); if (k && rest.length) obs[k.trim()] = rest.join(":").trim(); }); return { "Situação": isDemob ? "DESMOBILIZADO" : "ATIVO", "Item": obs["Item"] || String(idx + 1), "Canteiro / Centro de Custo": eq.costCenter || eq.projectName || "—", "Placa": eq.plate || "—", "ID / Frota": eq.fleetNumber || "—", "Tipo Equipamento": eq.equipmentType || "—", "Marca": eq.brand || "—", "Modelo": eq.model || "—", "Ano": eq.manufactureYear || "—", "Tipo Frota": eq.ownershipType === "leased" ? "LOCADA" : "PRÓPRIA", "Motorista / Operador": eq.operatorName || "—", "Função": obs["Função"] || "—", "Matrícula": obs["Matrícula"] || "—", "Encarregado": obs["Encarregado"] || eq.supervisorName || "—", "Supervisor": obs["Supervisor"] || "—", "Frente de Serviço": eq.workFront || "—", "Disciplina": obs["Disciplina"] || "—", "Locador": eq.lessorName || eq.ownerName || "—", "Data Chegada": eq.arrivalDate || "—", "Data Início": obs["Data Início"] || eq.arrivalDate || "—", "Data Final": obs["Data Final"] || eq.departureDate || "—", "Mês Início": obs["Mês Início"] || "—", "Vlr. Locação": money(eq.monthlyRentCents || 0), "Vlr. Mob/Desmob.": obs["Vlr. Mob/Desmob."] || "—", "Limite Hora Mês": obs["Limite Hora Mês"] || "—", "Dt. Prev. Desmob.": obs["Dt. Prev. Desmob."] || "—", "Dt. Desmob.": eq.departureDate || "—", "Reg. CNH": obs["Reg. CNH"] || "—", "Val. CNH": obs["Val. CNH"] || "—", "Nº Contrato": eq.contractNumber || "—", "Tipo Faturamento": obs["Tipo Faturamento"] || "—", "Observação": obs["Obs."] || eq.observation || "—" }; })); }).catch((e: any) => setMessage(e?.message || "Erro")); return []; } if (selected.includes("Partes")) {
+      const filtered = entries
+        .filter((r: any) => !dailyEquipmentTypeFilter || r.equipmentType === dailyEquipmentTypeFilter)
+        .filter((r: any) => !dailyEquipmentFilter || r.equipmentId === dailyEquipmentFilter)
+        .filter((r: any) => !dailyWorksiteFilter || (r.costCenter || r.projectName || "") === dailyWorksiteFilter);
+      const detailedRows = filtered.map((r: any) => ({
+        Data: r.entryDate?.split("-").reverse().join("/"), Frota: r.fleetNumber, Placa: r.plate || "-",
+        Equipamento: r.description, "Centro de custo": r.costCenter || r.projectName || "-", Situação: r.status,
+        "Total de partes lançadas no dia": filtered.filter((x: any) => x.entryDate === r.entryDate).length,
+        "Horímetro inicial": r.hourmeterStart ?? "-", "Horímetro final": r.hourmeterEnd ?? "-",
+        "Total horímetro": dailyReadingTotal(r.hourmeterStart, r.hourmeterEnd) == null ? "-" : dailyReadingLabel(dailyReadingTotal(r.hourmeterStart, r.hourmeterEnd)),
+        "KM inicial": r.kilometerStart ?? "-", "KM final": r.kilometerEnd ?? "-",
+        "Total KM": dailyReadingTotal(r.kilometerStart, r.kilometerEnd) == null ? "-" : dailyReadingLabel(dailyReadingTotal(r.kilometerStart, r.kilometerEnd)),
+        "Nº O.S.": r.maintenanceOrderNumber || "-", Observação: r.observation || "-",
+      }));
+      if (!selected.includes("Simplificado")) return detailedRows;
+      const dates: string[] = [];
+      const cursor = new Date(`${from}T00:00:00Z`), last = new Date(`${to}T00:00:00Z`);
+      while (cursor <= last) { dates.push(cursor.toISOString().slice(0, 10)); cursor.setUTCDate(cursor.getUTCDate() + 1); }
+      const format = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(2, 4)}`;
+      const dayLabels = dates.map(format), grouped = new Map<string, Record<string, any>>();
+      for (const item of filtered) {
+        const worksite = item.costCenter || item.projectName || "";
+        const id = item.equipmentId || `${item.fleetNumber || ""}:${item.plate || ""}`;
+        const key = `${worksite}\u0000${id}`;
+        if (!grouped.has(key)) {
+          const row: Record<string, any> = { Canteiro: worksite, "Equipto ID-PLACA": `${item.fleetNumber || ""} / ${item.plate || "-"}` };
+          for (const label of dayLabels) row[label] = "";
+          row.TOTAL = 0; grouped.set(key, row);
+        }
+        const row = grouped.get(key)!;
+        const status = String(item.status || "").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const shortStatus = /^(AB|ABONO)/.test(status) ? "AB" : /^(T|TRABALHANDO)/.test(status) ? "T" : /^(D|A DISPOSICAO|DISPOSICAO)/.test(status) ? "D" : /^(M|MANUTENCAO)/.test(status) ? "M" : status;
+        row[format(item.entryDate)] = shortStatus;
+      }
+      return [...grouped.values()].map((row) => { row.TOTAL = dayLabels.filter((label) => row[label] !== "").length; return row; })
+        .sort((a, b) => String(a.Canteiro).localeCompare(String(b.Canteiro), "pt-BR", { numeric: true, sensitivity: "base" }) || String(a["Equipto ID-PLACA"]).localeCompare(String(b["Equipto ID-PLACA"]), "pt-BR", { numeric: true, sensitivity: "base" }));
+    }
+    if (selected === "Produtivo x Improdutivo") {
+      if (productivityView === "type") return (payload.productivityByType || []).filter((r: any) => !productivityTypeFilter || r.equipmentType === productivityTypeFilter).map((r: any, index: number) => ({ Visão: "Por tipo de equipamento", Ranking: index + 1, "Tipo de equipamento": r.equipmentType, Equipamento: "Todos", Trabalhado: r.worked, "À disposição": r.idle, Manutenção: r.maintenance, Abono: r.allowance, Improdutivo: r.unproductive, "Eficiência": r.worked + r.idle, Total: r.total, "% Eficiência": `${(((r.worked + r.idle) / Math.max(1, r.total)) * 100).toFixed(1)}%`, "% Improdutivo": `${(r.unproductiveRate * 100).toFixed(1)}%` }));
+      return (payload.productivityByEquipment || []).filter((r: any) => (!productivityTypeFilter || r.equipmentType === productivityTypeFilter) && (!productivityEquipmentFilter || r.equipmentId === productivityEquipmentFilter)).map((r: any, index: number) => ({ Visão: "Por equipamento", Ranking: index + 1, "Tipo de equipamento": r.equipmentType, "ID / placa": `${r.fleetNumber} / ${r.plate || "-"}`, Equipamento: r.description, Trabalhado: r.worked, "À disposição": r.idle, Manutenção: r.maintenance, Abono: r.allowance, Improdutivo: r.unproductive, "Eficiência": r.efficiencyDays, Total: r.total, "% Eficiência": `${(r.efficiency * 100).toFixed(1)}%`, "% Improdutivo": `${(r.unproductiveRate * 100).toFixed(1)}%` }));
+    }
+    if (selected === "Dashboard mensal de frota") return [];
+    if (selected === "Painel mensal de gestão") return [];
+    if (selected === "Gastos por fornecedor e notas pagas") return (payload.invoiceDetails || []).filter((r: any) => !supplierFilter || r.supplierId === supplierFilter).map((r: any) => ({ Fornecedor: r.supplierName, "Nota fiscal": r.invoiceNumber, Emissão: r.issueDate, Vencimento: r.dueDate || "-", "Centro de custo": r.costCenter, "Valor da NF": money(r.totalCents), Pago: money(r.paidCents), "A pagar": money(Math.max(r.payableCents || 0, r.totalCents - r.paidCents)), Situação: r.paymentStatus }));
+    if (selected === "Controle de pneus") return (payload.tires || []).map((r: any) => ({ "O.S.": r.orderNumber, Data: r.date, Frota: r.fleetNumber, Placa: r.plate, "Pneu anterior": r.previousIdentification || "—", "Pneu atual": r.currentIdentification || "—", DOT: r.dot || "—", Condição: r.condition || "—", Destino: r.destination || "—", Fornecedor: r.supplier || "—", Valor: money(r.valueCents) }));
+    if (selected === "Controle de baterias") return (payload.batteries || []).map((r: any) => ({ "O.S.": r.orderNumber, Data: r.date, Frota: r.fleetNumber, Placa: r.plate, Certificado: r.certificate || "—", "Nota fiscal": r.invoice || "—", Fornecedor: r.supplier || "—", Valor: money(r.valueCents), Observação: r.observation || "—" }));
+    if (selected === "Custo de veículos") return (payload.vehicleCosts || []).map((r: any) => ({ Frota: r.fleetNumber, Placa: r.plate || "—", Equipamento: r.description, Locação: money(r.rentCents), Combustível: money(r.fuelCents), "Serviços rápidos": money(r.quickCents), "Manutenção direta": money(r.directMaintenanceCents), Total: money(r.totalCents) }));
+    return (payload.contractExpenses || []).map((r: any) => ({ Contrato: r.contractNumber, Objeto: r.contractObject, Locador: r.supplierName || "—", Obra: r.projectName || "—", "Valor contratual": money(r.contractCents), Despesas: money(r.expenseCents), Saldo: money(r.balanceCents) }));
+  }
+  useEffect(() => { if (report.includes("Partes") && dailyPartEntries.length) setRows(displayRows({}, report)); }, [dailyPartEntries, dailyEquipmentFilter, dailyEquipmentTypeFilter, dailyWorksiteFilter, report]);
+  useEffect(() => { if (report === "Gastos por fornecedor e notas pagas" && data) setRows(displayRows(data, report)); }, [supplierFilter, data, report]);
+  useEffect(() => { if (report === "Produtivo x Improdutivo" && data) setRows(displayRows(data, report)); }, [data, report, productivityView, productivityTypeFilter, productivityEquipmentFilter]);
+  async function generate(selected = report) { if (!companyId) return setMessage("Selecione uma empresa."); setLoading(true); setMessage(""); try { if (selected.includes("Partes")) { const response = await fetch(`/api/daily-parts?companyId=${encodeURIComponent(companyId)}&from=${from}&to=${to}`); const payload = await response.json(); if (!response.ok) throw new Error(payload.error || "Não foi possível gerar o relatório de Partes Diárias."); const entries = payload.entries || []; setDailyPartEntries(entries); setRows(displayRows({}, selected, entries)); return; } const response = await fetch(`/api/reports?companyId=${encodeURIComponent(companyId)}&from=${from}&to=${to}`); const payload = await response.json(); if (!response.ok) throw new Error(payload.error || "Não foi possível gerar o relatório."); setData(payload); setRows(displayRows(payload, selected)); } catch (error: any) { setRows([]); setMessage(error.message || "Não foi possível gerar o relatório."); } finally { setLoading(false); } }
+  function printSelectedReport() { if (report === "Composição da frota" && rows.length) { const ativos = rows.filter((r: any) => r["Situação"] === "ATIVO"), desmob = rows.filter((r: any) => r["Situação"] === "DESMOBILIZADO"), cols = ["Item","Canteiro / Centro de Custo","Placa","ID / Frota","Tipo Equipamento","Marca","Modelo","Ano","Tipo Frota","Motorista / Operador","Função","Encarregado","Frente de Serviço","Locador","Data Chegada","Dt. Desmob.","Vlr. Locação","Nº Contrato"], companyName = companies.find((row) => row.id === companyId)?.tradeName || "SEPCO1", logo = `${window.location.origin}/assets/sepco1-logo-template.png`, mk = (t: string, rs: any[]) => `<h2>${t} (${rs.length})</h2><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${rs.map(r=>`<tr>${cols.map(c=>`<td>${r[c]||"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`, w = window.open("", "_blank", "width=1200,height=800"); if (w) { w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>COMPOSIÇÃO DA FROTA</title><style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial,sans-serif;font-size:9px;margin:0}header{height:56px;display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid #555;margin-bottom:8px}header img{position:absolute;left:0;top:4px;width:120px;height:44px;object-fit:contain}h1{font-size:16px;margin:0}h2{font-size:12px;margin:14px 0 4px;color:#0b1930}table{width:100%;border-collapse:collapse}th,td{border:1px solid #64748b;padding:3px 4px;text-align:left}th{background:#f1f5f9}</style></head><body><header><img src="${logo}"><h1>COMPOSIÇÃO DA FROTA</h1></header><div>${companyName} · Emissão: ${new Date().toLocaleDateString("pt-BR")} · Total: ${rows.length} (Ativos: ${ativos.length} | Desmobilizados: ${desmob.length})</div>${mk("1. EQUIPAMENTOS ATIVOS", ativos)}${mk("2. EQUIPAMENTOS DESMOBILIZADOS", desmob)}<script>window.onload=()=>{window.print();window.onafterprint=()=>window.close()}</script></body></html>`); w.document.close(); return; } } if (report === "Composição da frota" && rows.length) { const ativos = rows.filter((r: any) => r["Situação"] === "ATIVO"), desmob = rows.filter((r: any) => r["Situação"] === "DESMOBILIZADO"), cols = ["Item","Canteiro / Centro de Custo","Placa","ID / Frota","Tipo Equipamento","Marca","Modelo","Ano","Tipo Frota","Motorista / Operador","Função","Encarregado","Frente de Serviço","Locador","Data Chegada","Dt. Desmob.","Vlr. Locação","Nº Contrato"], companyName = companies.find((row) => row.id === companyId)?.tradeName || "SEPCO1", logo = `${window.location.origin}/assets/sepco1-logo-template.png`, mk = (t: string, rs: any[]) => `<h2>${t} (${rs.length})</h2><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${rs.map(r=>`<tr>${cols.map(c=>`<td>${r[c]||"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`, w = window.open("", "_blank", "width=1200,height=800"); if (w) { w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>COMPOSIÇÃO DA FROTA</title><style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial,sans-serif;font-size:9px;margin:0}header{height:56px;display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid #555;margin-bottom:8px}header img{position:absolute;left:0;top:4px;width:120px;height:44px;object-fit:contain}h1{font-size:16px;margin:0}h2{font-size:12px;margin:14px 0 4px;color:#0b1930}table{width:100%;border-collapse:collapse}th,td{border:1px solid #64748b;padding:3px 4px;text-align:left}th{background:#f1f5f9}</style></head><body><header><img src="${logo}"><h1>COMPOSIÇÃO DA FROTA</h1></header><div>${companyName} · Emissão: ${new Date().toLocaleDateString("pt-BR")} · Total: ${rows.length} (Ativos: ${ativos.length} | Desmobilizados: ${desmob.length})</div>${mk("1. EQUIPAMENTOS ATIVOS", ativos)}${mk("2. EQUIPAMENTOS DESMOBILIZADOS", desmob)}<script>window.onload=()=>{window.print();window.onafterprint=()=>window.close()}</script></body></html>`); w.document.close(); return; } }
+    if (report.includes("Partes") && report.includes("Simplificado") && rows.length) {
+      const headers = Object.keys(rows[0]);
+      const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
+      const companyName = companies.find((row) => row.id === companyId)?.tradeName || "SEPCO1";
+      const logo = `${window.location.origin}/assets/sepco1-logo-template.png`;
+      const tableHead = headers.map((header) => `<th>${escapeHtml(header)}</th>`).join("");
+      const tableRows = rows.map((record) => `<tr>${headers.map((header) => `<td>${escapeHtml(record[header] ?? "")}</td>`).join("")}</tr>`).join("");
+      const printWindow = window.open("", "_blank", "width=1200,height=800");
+      if (!printWindow) return setMessage("Permita a abertura da janela para imprimir o relatório.");
+      printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>LANÇAMENTO DE PARTE DIÁRIA</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0}header{height:62px;display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid #555;margin-bottom:8px}header img{position:absolute;left:0;top:5px;width:130px;height:48px;object-fit:contain}h1{font-size:16px;margin:0;text-align:center}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px}th,td{border:1px solid #555;padding:4px 3px;text-align:center;overflow-wrap:anywhere}th{font-weight:bold;background:#eee}th:first-child,td:first-child{text-align:left;width:18%}th:nth-child(2),td:nth-child(2){text-align:left;width:18%}th:last-child,td:last-child{width:6%;font-weight:bold}thead{display:table-header-group}tr{break-inside:avoid}footer{margin-top:5px;font-size:9px;color:#444}</style></head><body><header><img src="${logo}" alt="SEPCO1"><h1>LANÇAMENTO DE PARTE DIÁRIA</h1></header><table><thead><tr>${tableHead}</tr></thead><tbody>${tableRows}</tbody></table><footer>${escapeHtml(companyName)} • Período: ${escapeHtml(from.split("-").reverse().join("/"))} a ${escapeHtml(to.split("-").reverse().join("/"))}</footer><script>window.onload=()=>{window.print();window.onafterprint=()=>window.close()}</script></body></html>`);
+      printWindow.document.close();
+      return;
+    }
+    document.body.classList.add("printing-measurement"); const cleanup = () => document.body.classList.remove("printing-measurement"); window.addEventListener("afterprint", cleanup, { once: true }); window.print(); setTimeout(cleanup, 1000);
+  }
+  function selectReport(name: string) { setReport(name); if (name.includes("Partes")) { setRows([]); setDailyPartEntries([]); return; } if (data) setRows(displayRows(data, name)); setProductivityEquipmentFilter(""); setProductivityTypeFilter(""); setProductivityView("type"); }
+  async function exportExcel() { if (report === "Composição da frota" && rows.length) { const ExcelJS = (await import("exceljs")).default, wb = new ExcelJS.Workbook(), companyName = companies.find((row) => row.id === companyId)?.tradeName || "SEPCO1", ativos = rows.filter((r: any) => r["Situação"] === "ATIVO"), desmob = rows.filter((r: any) => r["Situação"] === "DESMOBILIZADO"); for (const [sName, sTitle, list] of [["01_ATIVOS","COMPOSIÇÃO DA FROTA — ATIVOS",ativos],["02_DESMOBILIZADOS","COMPOSIÇÃO DA FROTA — DESMOBILIZADOS",desmob]] as any) { const ws = wb.addWorksheet(sName, { pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } }), hs = Object.keys(rows[0]).filter(k => k !== "Situação"); ws.columns = hs.map(h => ({ key: h, width: Math.min(32, Math.max(12, h.length + 3)) })); ws.getCell("A1").value = sTitle; ws.getCell("A2").value = `${companyName} · Total: ${list.length}`; ws.getCell("A1").font = { bold: true, size: 14, color: { argb: "FF0B3B70" } }; const hr = ws.getRow(4); hr.values = hs; hr.eachCell(c => { c.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 9 }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B3B70" } }; }); list.forEach((rec: any) => ws.addRow(hs.map(h => rec[h] ?? ""))); if (!list.length) ws.addRow(["Nenhum equipamento nesta situação."]); } const buf = await wb.xlsx.writeBuffer(), blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Composicao_da_Frota.xlsx"; a.click(); return; } if (report === "Composição da frota" && rows.length) { const ExcelJS = (await import("exceljs")).default, wb = new ExcelJS.Workbook(), companyName = companies.find((row) => row.id === companyId)?.tradeName || "SEPCO1", ativos = rows.filter((r: any) => r["Situação"] === "ATIVO"), desmob = rows.filter((r: any) => r["Situação"] === "DESMOBILIZADO"); for (const [sName, sTitle, list] of [["01_ATIVOS","COMPOSIÇÃO DA FROTA — ATIVOS",ativos],["02_DESMOBILIZADOS","COMPOSIÇÃO DA FROTA — DESMOBILIZADOS",desmob]] as any) { const ws = wb.addWorksheet(sName, { pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } }), hs = Object.keys(rows[0]).filter(k => k !== "Situação"); ws.columns = hs.map(h => ({ key: h, width: Math.min(32, Math.max(12, h.length + 3)) })); ws.getCell("A1").value = sTitle; ws.getCell("A2").value = `${companyName} · Total: ${list.length}`; ws.getCell("A1").font = { bold: true, size: 14, color: { argb: "FF0B3B70" } }; const hr = ws.getRow(4); hr.values = hs; hr.eachCell(c => { c.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 9 }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B3B70" } }; }); list.forEach((rec: any) => ws.addRow(hs.map(h => rec[h] ?? ""))); if (!list.length) ws.addRow(["Nenhum equipamento nesta situação."]); } const buf = await wb.xlsx.writeBuffer(), blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Composicao_da_Frota.xlsx"; a.click(); return; }
+    if ((report === "Dashboard mensal de frota" || report === "Painel mensal de gestão") && data) {
+      try {
+        
+        const workbook = new ExcelJS.Workbook(); workbook.creator = "Frota One | SEPCO1";
+        const companyName = companies.find((row: any) => row.id === companyId)?.tradeName || "SEPCO1";
+        const periodLabel = `${from.split("-").reverse().join("/")} a ${to.split("-").reverse().join("/")}`;
+        const summary = data.summary || {}, cents = (value: any) => Number(value || 0) / 100;
+        const costs = [
+          { Grupo: "Locação", Valor: cents(summary.rentCents) }, { Grupo: "Abastecimento", Valor: cents(summary.fuelCents) },
+          { Grupo: "Manutenção direta", Valor: cents(summary.directMaintenanceCents) }, { Grupo: "Serviços rápidos", Valor: cents(summary.quickCompanyCents) },
+          { Grupo: "Total", Valor: cents(summary.totalCompanyCostCents) },
+        ];
+        const operations = (data.productivityByEquipment || []).map((row: any) => ({
+          Tipo: row.equipmentType || "Não informado", Frota: row.fleetNumber, Placa: row.plate || "-", Equipamento: row.description || "-",
+          Trabalhado: row.worked, "À disposição": row.idle, Manutenção: row.maintenance, Abono: row.allowance,
+          Improdutivo: row.unproductive, Eficiência: row.efficiencyDays, Total: row.total,
+          "% Eficiência": row.efficiency, "% Produtivo": row.productiveRate, "% Improdutivo": row.unproductiveRate,
+        }));
+        const vehicleRows = (data.vehicleCosts || []).map((row: any) => ({
+          Frota: row.fleetNumber, Placa: row.plate || "-", Tipo: row.equipmentType || "Não informado", Equipamento: row.description || "-",
+          Locação: cents(row.rentCents), Abastecimento: cents(row.fuelCents), "Serviços rápidos": cents(row.quickCents),
+          "Manutenção direta": cents(row.directMaintenanceCents), "Custo total": cents(row.totalCents),
+        }));
+        const camioneteRows = vehicleRows.filter((row: any) => /caminh|camionete|cam\b|truck|pick.?up/i.test(`${row.Tipo} ${row.Equipamento}`));
+        const summaryRows = [
+          { Indicador: "Equipamentos cadastrados", Valor: summary.equipmentTotal || 0, Unidade: "equipamentos" },
+          { Indicador: "Equipamentos ativos", Valor: summary.activeEquipment || 0, Unidade: "equipamentos" },
+          { Indicador: "Desmobilizados", Valor: summary.demobilizedEquipment || 0, Unidade: "equipamentos" },
+          { Indicador: "Produtividade", Valor: Number(summary.worked || 0) / Math.max(1, Number(summary.worked || 0) + Number(summary.idle || 0) + Number(summary.maintenance || 0)), Unidade: "%" },
+          { Indicador: "Eficiência", Valor: Number(summary.efficiency || 0), Unidade: "%" },
+          { Indicador: "Eficiência entre 91% e 100%", Valor: data.monthlyPanel?.efficiency91to100 || 0, Unidade: "equipamentos" },
+          { Indicador: "Custo total da empresa", Valor: cents(summary.totalCompanyCostCents), Unidade: "R$" },
+        ];
+        const maintenanceRows = (data.maintenanceEntries || []).map((row: any) => ({ Data: row.date || "", "Nº O.S.": row.orderNumber || "", Frota: row.fleetNumber || "", Placa: row.plate || "", Equipamento: row.equipment || "-", Serviço: row.service || "-", Categoria: row.serviceClass || "", Fornecedor: row.supplier || "", Pagamento: row.paymentResponsibility || "", Valor: cents(row.totalCents) }));
+        const topRows = (data.monthlyPanel?.topEquipment || []).map((row: any, index: number) => ({ Ranking: index + 1, Frota: row.fleetNumber, Placa: row.plate || "-", Tipo: row.equipmentType || "", Equipamento: row.description || "", "Custo total": cents(row.totalCents) }));
+        const efficiencyBands = Array.from({ length: 10 }, (_, index) => { const lower = index * 10, upper = index === 9 ? 100 : lower + 10; const total = (data.productivityByEquipment || []).filter((row: any) => { const rate = Number(row.efficiency || 0) * 100; return index === 0 ? rate <= 10 : rate > lower && rate <= upper; }).length; return { "Faixa de eficiência": `${lower === 0 ? 0 : lower + 1}% a ${upper}%`, Equipamentos: total }; });
+        const specs: any[] = [
+          { name: "01_CAPA", title: "PAINEL MENSAL DE GESTÃO", rows: summaryRows },
+          { name: "02_FROTA", title: "QUANTIDADE DE EQUIPAMENTOS POR TIPO", rows: (data.monthlyPanel?.equipmentByType || []).map((row: any) => ({ "Tipo de equipamento": row.name, Quantidade: row.total })) },
+          { name: "03_CUSTOS", title: "CUSTOS DO PERÍODO", rows: costs },
+          { name: "04_PRODUTIVIDADE", title: "PRODUTIVIDADE E EFICIÊNCIA POR EQUIPAMENTO", rows: operations },
+          { name: "05_MANUTENÇÃO", title: "ITENS DE MANUTENÇÃO DO PERÍODO", rows: maintenanceRows },
+          { name: "06_TOP_EQUIPAMENTOS", title: "EQUIPAMENTOS COM MAIOR CUSTO", rows: topRows },
+          { name: "07_CAMINHONETES", title: "CUSTOS DE CAMINHÕES E CAMINHONETES", rows: camioneteRows },
+          { name: "08_TIPOS_MANUTENÇÃO", title: "DESPESAS POR TIPO DE MANUTENÇÃO", rows: (data.monthlyPanel?.maintenanceByType || []).map((row: any) => ({ "Tipo de manutenção": row.name, Despesa: cents(row.totalCents) })) },
+          { name: "09_EFICIENCIA", title: "ÍNDICE DE EFICIÊNCIA POR FAIXA", rows: efficiencyBands },
+        ];
+        let logoId: number | undefined;
+        try { const response = await fetch("/assets/sepco1-logo-template.png"); if (response.ok) { const bytes = new Uint8Array(await response.arrayBuffer()); let binary = ""; for (const byte of bytes) binary += String.fromCharCode(byte); logoId = workbook.addImage({ base64: `data:image/png;base64,${btoa(binary)}`, extension: "png" }); } } catch { /* Mantém cabeçalho textual. */ }
+        for (const spec of specs) {
+          const sheet = workbook.addWorksheet(spec.name, { pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.25, right: 0.25, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 } } });
+          const headers = spec.rows.length ? Object.keys(spec.rows[0]) : ["Resultado"];
+          sheet.columns = headers.map((header: string) => ({ key: header, width: Math.min(36, Math.max(13, header.length + 3)) }));
+          const lastCol = Math.max(3, headers.length); sheet.mergeCells(1, 3, 1, lastCol); sheet.mergeCells(2, 3, 2, lastCol); sheet.mergeCells(3, 3, 3, lastCol);
+          sheet.getCell("C1").value = spec.title; sheet.getCell("C2").value = companyName; sheet.getCell("C3").value = `Período: ${periodLabel} · Dados dos lançamentos do sistema`;
+          sheet.getRow(1).height = 28; sheet.getRow(2).height = 21; sheet.getRow(3).height = 21; sheet.getRow(4).height = 8;
+          sheet.getCell("C1").font = { name: "Aptos Display", size: 16, bold: true, color: { argb: "FF0B3B70" } }; sheet.getCell("C2").font = { name: "Aptos", size: 11, bold: true, color: { argb: "FF475569" } }; sheet.getCell("C3").font = { name: "Aptos", size: 10, color: { argb: "FF64748B" } };
+          for (const ref of ["C1", "C2", "C3"]) sheet.getCell(ref).alignment = { vertical: "middle", horizontal: "left" };
+          if (logoId !== undefined) sheet.addImage(logoId, { tl: { col: 0, row: 0 }, br: { col: 2, row: 3 } });
+          const header = sheet.getRow(5); header.values = headers; header.height = 32; header.eachCell((cell) => { cell.font = { name: "Aptos", bold: true, color: { argb: "FFFFFFFF" }, size: 9 }; cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B3B70" } }; cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; });
+          spec.rows.forEach((record: any, index: number) => { const row = sheet.addRow(headers.map((header: string) => record[header] ?? "")); row.height = 22; row.eachCell((cell, column) => { const name = headers[column - 1] || ""; cell.font = { name: "Aptos", size: 9, color: { argb: "FF172554" } }; cell.alignment = { vertical: "middle", wrapText: true }; cell.border = { bottom: { style: "hair", color: { argb: "FFCBD5E1" } } }; if (index % 2) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } }; if (name.includes("%")) cell.numFmt = "0.0%"; else if (/Valor|Despesa|Locação|Abastecimento|Serviços rápidos|Manutenção direta|Custo total/.test(name)) cell.numFmt = '"R$" #,##0.00'; }); });
+          if (!spec.rows.length) sheet.addRow(["Sem lançamentos encontrados no período selecionado."]);
+          sheet.views = [{ state: "frozen", ySplit: 5 }]; sheet.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5 + Math.max(1, spec.rows.length), column: headers.length } }; sheet.pageSetup.printTitlesRow = "1:5"; sheet.pageSetup.horizontalCentered = true; sheet.pageSetup.printArea = `A1:${sheet.getColumn(headers.length).letter}${5 + Math.max(1, spec.rows.length)}`;
+        }
+        const buffer = await workbook.xlsx.writeBuffer(); const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `Dashboard_Frota_${from}_${to}.xlsx`; anchor.click(); URL.revokeObjectURL(url);
+      } catch (error) { console.error(error); setMessage("Não foi possível criar o dashboard XLSX com os dados do sistema. Tente novamente."); }
+      return;
+    }
+    if (!rows.length) return setMessage("Gere o relat\u00f3rio antes de exportar.");
+    if (report.includes("Partes")) {
+      try {
+        
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = "Frota One | SEPCO1";
+        const simplified = report.includes("Simplificado");
+    const sheet = workbook.addWorksheet(simplified ? "Simplificado" : "Analítico", { pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.25, right: 0.25, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 } } });
+        const headers = Object.keys(rows[0]);
+        const lastColumn = headers.length;
+        const companyName = companies.find((row) => row.id === companyId)?.tradeName || "SEPCO1";
+        if (simplified) {
+          sheet.columns = headers.map((header, index) => ({ key: header, width: index < 2 ? 24 : index === headers.length - 1 ? 9 : 8 }));
+          sheet.mergeCells(1, 1, 1, lastColumn);
+          sheet.getCell("A1").value = "LANÇAMENTO DE PARTE DIÁRIA";
+          sheet.getCell("A1").font = { name: "Arial", size: 16, bold: true, color: { argb: "FF000000" } };
+          sheet.getCell("A1").alignment = { vertical: "middle", horizontal: "center" };
+          sheet.getRow(1).height = 38;
+          try {
+            const logoResponse = await fetch("/assets/sepco1-logo-template.png");
+            if (logoResponse.ok) {
+              const bytes = new Uint8Array(await logoResponse.arrayBuffer()); let binary = "";
+              for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+              const imageId = workbook.addImage({ base64: `data:image/png;base64,${btoa(binary)}`, extension: "png" });
+              sheet.addImage(imageId, { tl: { col: 0, row: 0 }, ext: { width: 130, height: 44 } });
+            }
+          } catch { /* Mantém o relatório mesmo se o logotipo não carregar. */ }
+          const heading = sheet.getRow(2); heading.values = headers; heading.height = 32;
+          heading.eachCell((cell) => { cell.font = { name: "Arial", bold: true, size: 9, color: { argb: "FF000000" } }; cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; cell.border = { top: { style: "thin" }, bottom: { style: "thin" }, left: { style: "thin" }, right: { style: "thin" } }; });
+          rows.forEach((record) => { const row = sheet.addRow(headers.map((header) => record[header] ?? "")); row.height = 20; row.eachCell((cell) => { cell.font = { name: "Arial", size: 9, color: { argb: "FF000000" } }; cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; cell.border = { top: { style: "hair" }, bottom: { style: "hair" }, left: { style: "hair" }, right: { style: "hair" } }; }); });
+          sheet.getColumn(1).alignment = { horizontal: "left", vertical: "middle" }; sheet.getColumn(2).alignment = { horizontal: "left", vertical: "middle" };
+          sheet.views = [{ state: "frozen", ySplit: 2 }]; sheet.pageSetup.printTitlesRow = "1:2"; sheet.pageSetup.horizontalCentered = true; sheet.pageSetup.printArea = `A1:${sheet.getColumn(lastColumn).letter}${sheet.lastRow?.number || 2}`;
+          const buffer = await workbook.xlsx.writeBuffer();
+          const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+          const anchor = document.createElement("a"); anchor.href = url; anchor.download = `Simplificado_Partes_Diarias_${from}_${to}.xlsx`; anchor.click(); URL.revokeObjectURL(url);
+          return;
+        }
+        sheet.columns = headers.map((header) => ({ key: header, width: Math.min(34, Math.max(12, header.length + 3)) }));
+        sheet.mergeCells(1, 3, 1, lastColumn); sheet.mergeCells(2, 3, 2, lastColumn); sheet.mergeCells(3, 3, 3, lastColumn);
+        sheet.getCell("C1").value = report.toLocaleUpperCase("pt-BR");
+        sheet.getCell("C2").value = companyName;
+        sheet.getCell("C3").value = `Per\u00edodo: ${from.split("-").reverse().join("/")} a ${to.split("-").reverse().join("/")}`;
+        sheet.getRow(1).height = 26; sheet.getRow(2).height = 20; sheet.getRow(3).height = 20; sheet.getRow(4).height = 8;
+        sheet.getCell("C1").font = { name: "Aptos Display", size: 16, bold: true, color: { argb: "FF0B3B70" } };
+        sheet.getCell("C2").font = { name: "Aptos", size: 11, bold: true, color: { argb: "FF475569" } };
+        sheet.getCell("C3").font = { name: "Aptos", size: 10, color: { argb: "FF64748B" } };
+        for (const address of ["C1", "C2", "C3"]) sheet.getCell(address).alignment = { vertical: "middle", horizontal: "left" };
+        try {
+          const logoResponse = await fetch("/assets/sepco1-logo-template.png");
+          if (logoResponse.ok) {
+            const bytes = new Uint8Array(await logoResponse.arrayBuffer()); let binary = "";
+            for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+            const imageId = workbook.addImage({ base64: `data:image/png;base64,${btoa(binary)}`, extension: "png" });
+            sheet.addImage(imageId, { tl: { col: 0, row: 0 }, br: { col: 2, row: 3 } });
+          }
+        } catch { /* Continua com o cabe\u00e7alho mesmo se o logotipo n\u00e3o carregar. */ }
+        const heading = sheet.getRow(5); heading.values = headers; heading.height = 32;
+        heading.eachCell((cell) => { cell.font = { name: "Aptos", bold: true, color: { argb: "FFFFFFFF" }, size: 9 }; cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B3B70" } }; cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; cell.border = { bottom: { style: "medium", color: { argb: "FF082F5B" } } }; });
+        rows.forEach((record, index) => { const row = sheet.addRow(headers.map((header) => record[header] ?? "")); row.height = 22; row.eachCell((cell) => { cell.font = { name: "Aptos", size: 9, color: { argb: "FF172554" } }; cell.alignment = { vertical: "middle", wrapText: true }; cell.border = { bottom: { style: "hair", color: { argb: "FFCBD5E1" } } }; if (index % 2) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } }; }); });
+        const footer = sheet.addRow([]); footer.getCell(1).value = `Total de partes di\u00e1rias: ${rows.length}`; footer.height = 24; footer.getCell(1).font = { name: "Aptos", bold: true, color: { argb: "FF0B3B70" } };
+        sheet.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5 + rows.length, column: lastColumn } };
+        sheet.views = [{ state: "frozen", ySplit: 5 }]; sheet.pageSetup.printTitlesRow = "1:5"; sheet.pageSetup.horizontalCentered = true; sheet.pageSetup.printArea = `A1:${sheet.getColumn(lastColumn).letter}${footer.number}`;
+        const buffer = await workbook.xlsx.writeBuffer();
+        const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+        const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${simplified ? "Simplificado" : "Analitico"}_Partes_Diarias_${from}_${to}.xlsx`; anchor.click(); URL.revokeObjectURL(url);
+      } catch (error) { console.error(error); setMessage("N\u00e3o foi poss\u00edvel criar o arquivo XLSX. Tente novamente."); }
+      return;
+    }
+    try {
+      
+      const workbook = new ExcelJS.Workbook(); workbook.creator = "Frota One | SEPCO1";
+      const sheet = workbook.addWorksheet("Relatório", { pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.25, right: 0.25, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 } } });
+      const headers = Object.keys(rows[0]); const lastColumn = headers.length; const companyName = companies.find((row) => row.id === companyId)?.tradeName || "SEPCO1";
+      sheet.columns = headers.map((header) => ({ key: header, width: Math.min(36, Math.max(12, header.length + 3)) }));
+      sheet.mergeCells(1, 3, 1, lastColumn); sheet.mergeCells(2, 3, 2, lastColumn); sheet.mergeCells(3, 3, 3, lastColumn);
+      sheet.getCell("C1").value = report.toLocaleUpperCase("pt-BR"); sheet.getCell("C2").value = companyName; sheet.getCell("C3").value = `Período: ${from.split("-").reverse().join("/")} a ${to.split("-").reverse().join("/")}`;
+      sheet.getRow(1).height = 26; sheet.getRow(2).height = 20; sheet.getRow(3).height = 20; sheet.getRow(4).height = 8;
+      sheet.getCell("C1").font = { name: "Aptos Display", size: 15, bold: true, color: { argb: "FF0B3B70" } }; sheet.getCell("C2").font = { name: "Aptos", size: 11, bold: true, color: { argb: "FF475569" } }; sheet.getCell("C3").font = { name: "Aptos", size: 10, color: { argb: "FF64748B" } };
+      for (const address of ["C1", "C2", "C3"]) sheet.getCell(address).alignment = { vertical: "middle", horizontal: "left" };
+      try { const logoResponse = await fetch("/assets/sepco1-logo-template.png"); if (logoResponse.ok) { const bytes = new Uint8Array(await logoResponse.arrayBuffer()); let binary = ""; for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]); const imageId = workbook.addImage({ base64: `data:image/png;base64,${btoa(binary)}`, extension: "png" }); sheet.addImage(imageId, { tl: { col: 0, row: 0 }, br: { col: 2, row: 3 } }); } } catch { /* Cabeçalho continua legível sem imagem. */ }
+      const heading = sheet.getRow(5); heading.values = headers; heading.height = 32; heading.eachCell((cell) => { cell.font = { name: "Aptos", bold: true, color: { argb: "FFFFFFFF" }, size: 9 }; cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B3B70" } }; cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; cell.border = { bottom: { style: "medium", color: { argb: "FF082F5B" } } }; });
+      rows.forEach((record, index) => { const row = sheet.addRow(headers.map((header) => record[header] ?? "")); row.height = 22; row.eachCell((cell) => { cell.font = { name: "Aptos", size: 9, color: { argb: "FF172554" } }; cell.alignment = { vertical: "middle", wrapText: true }; cell.border = { bottom: { style: "hair", color: { argb: "FFCBD5E1" } } }; if (index % 2) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } }; }); });
+      sheet.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5 + rows.length, column: lastColumn } }; sheet.views = [{ state: "frozen", ySplit: 5 }]; sheet.pageSetup.printTitlesRow = "1:5"; sheet.pageSetup.horizontalCentered = true; sheet.pageSetup.printArea = `A1:${sheet.getColumn(lastColumn).letter}${5 + rows.length}`;
+      const buffer = await workbook.xlsx.writeBuffer(); const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${report.replace(/\s+/g, "_")}_${from}_${to}.xlsx`; anchor.click(); URL.revokeObjectURL(url);
+    } catch (error) { console.error(error); setMessage("Não foi possível criar o arquivo XLSX. Tente novamente."); }
+  }
+  const reportLabel = (name: string) => name.includes("Partes") ? name.replace(" - ", " | ") : name;
+  const summary = data?.summary || {};
+  const dailyEquipmentTypeOptions = Array.from(new Set([...reportEquipmentOptions, ...dailyPartEntries].map((row: any) => row.equipmentType).filter(Boolean))).sort((a: any, b: any) => String(a).localeCompare(String(b), "pt-BR", { numeric: true, sensitivity: "base" }));
+  const dailyEquipmentOptions = Array.from(new Map([...reportEquipmentOptions, ...dailyPartEntries].filter((row: any) => !dailyEquipmentTypeFilter || row.equipmentType === dailyEquipmentTypeFilter).map((row: any) => [row.id || row.equipmentId, { ...row, equipmentId: row.id || row.equipmentId }])).values()).sort((a: any, b: any) => String(a.fleetNumber || "").localeCompare(String(b.fleetNumber || ""), "pt-BR", { numeric: true, sensitivity: "base" }));
+  const productivityTypeOptions = Array.from(new Set((data?.productivityByType || []).map((row: any) => row.equipmentType).filter(Boolean))).sort((a: any, b: any) => String(a).localeCompare(String(b), "pt-BR", { numeric: true, sensitivity: "base" }));
+  const productivityEquipmentOptions = [...reportEquipmentOptions].sort((a: any, b: any) => String(a.fleetNumber || "").localeCompare(String(b.fleetNumber || ""), "pt-BR", { numeric: true, sensitivity: "base" }));
+  const dailyWorksiteOptions = Array.from(new Set([...registeredCostCenters.map((row: any) => row.name), ...dailyPartEntries.map((row: any) => row.costCenter || row.projectName)].filter(Boolean))).sort((a: any, b: any) => String(a).localeCompare(String(b), "pt-BR", { numeric: true, sensitivity: "base" }));
+  const supplierOptions = data?.invoiceDetails ? Array.from(new Map(data.invoiceDetails.filter((row: any) => row.supplierId && row.supplierName).map((row: any) => [row.supplierId, { id: row.supplierId, name: row.supplierName }])).values()).sort((a: any, b: any) => String(a.name).localeCompare(String(b.name), "pt-BR", { numeric: true, sensitivity: "base" })) : [];
+  return <div className="space-y-5">
+    <section className="panel p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-2xl font-black">Central de relatórios</h2><p className="text-slate-500">Relatórios financeiros e operacionais formados pelos lançamentos reais do sistema.</p></div><img src="/assets/sepco1-logo-template.png" alt="SEPCO1" className="h-12 max-w-48 object-contain"/></div><div className="mt-5 grid gap-3 md:grid-cols-3 xl:grid-cols-6"><FuelField label="Empresa"><select className="input mt-1" value={companyId} onChange={(e) => { setCompanyId(e.target.value); setData(null); setRows([]); }}>{companies.map((row) => <option key={row.id} value={row.id}>{row.tradeName}</option>)}</select></FuelField><FuelField label="Tipo de período"><select className="input mt-1" value={periodMode} onChange={(e)=>applyPeriod(e.target.value)}><option value="21-20">Medição — dia 21 ao dia 20</option><option value="calendar">Mês civil — dia 01 ao último dia</option><option value="custom">Personalizado</option></select></FuelField><FuelField label="Mês de referência"><input type="month" className="input mt-1" value={referenceMonth} onChange={(e)=>applyPeriod(periodMode,e.target.value)}/></FuelField><FuelField label="Período inicial"><input type="date" className="input mt-1" value={from} onChange={(e) => {setFrom(e.target.value);setPeriodMode("custom");setData(null);setRows([]);}}/></FuelField><FuelField label="Período final"><input type="date" className="input mt-1" value={to} onChange={(e) => {setTo(e.target.value);setPeriodMode("custom");setData(null);setRows([]);}}/></FuelField><div className="flex items-end"><button onClick={() => generate()} disabled={loading} className="btn-primary w-full justify-center"><Search size={17}/>{loading ? "Gerando..." : "Gerar relatório"}</button></div></div>{message && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">{message}</div>}</section>
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Mini label="Notas fiscais no período" value={money(summary.invoiceTotalCents || 0)}/><Mini label="Notas pagas" value={money(summary.invoicePaidCents || 0)}/><Mini label="Custo operacional" value={money(summary.companyOperatingCostCents || 0)}/><Mini label="Custo total da empresa" value={money(summary.totalCompanyCostCents || 0)}/></section>
+    <section className="panel overflow-hidden"><div className="panel-head"><div><h3>Selecione o relatório</h3><p>Clique em uma opção e depois em Gerar relatório.</p></div></div><div className="grid gap-px bg-slate-200 md:grid-cols-2 xl:grid-cols-3">{reportOptions.map(([name, description]) => <button key={name} onClick={() => selectReport(name)} className={`bg-white p-4 text-left hover:bg-slate-50 ${report === name ? "ring-2 ring-inset ring-blue-500 bg-blue-50" : ""}`}><div className="flex items-center gap-3"><div className="iconbox blue"><FileSpreadsheet size={19}/></div><div><div className="font-bold">{reportLabel(name)}</div><div className="text-sm text-slate-500">{description}</div></div></div></button>)}</div></section>
+     <section className="panel overflow-hidden measurement-print">
+       <div className="panel-head"><div><h3>{reportLabel(report)}</h3><p>{rows.length} registros de {from.split("-").reverse().join("/")} a {to.split("-").reverse().join("/")}</p></div><img src="/assets/sepco1-logo-template.png" alt="SEPCO1" className="hidden h-12 max-w-48 object-contain print:block"/><div className="flex gap-2 print:hidden"><button onClick={printSelectedReport} className="btn-secondary"><Printer size={17}/>PDF / imprimir</button><button onClick={exportExcel} className="btn-primary"><FileSpreadsheet size={17}/>Excel</button></div></div>
+         {report.includes("Partes") && <div className="grid gap-3 border-b border-slate-200 p-4 md:grid-cols-2 xl:grid-cols-3">
+        {report.includes("Analítico") && <FuelField label="Tipo de equipamento"><ReportSearchSelect id="daily-equipment-type" value={dailyEquipmentTypeFilter} options={dailyEquipmentTypeOptions.map((type: any) => ({ value: String(type), label: String(type) }))} onChange={(value) => { setDailyEquipmentTypeFilter(value); setDailyEquipmentFilter(""); }} emptyLabel="Todos os tipos"/></FuelField>}
+        <FuelField label="Equipamento - ID / placa"><ReportSearchSelect id="daily-equipment" value={dailyEquipmentFilter} options={dailyEquipmentOptions.map((row: any) => ({ value: String(row.equipmentId), label: String(row.fleetNumber) + " / " + (row.plate || "-") + " - " + row.description, search: String(row.fleetNumber) + " " + (row.plate || "") + " " + row.description }))} onChange={setDailyEquipmentFilter} emptyLabel="Todos os equipamentos" placeholder="Digite o ID ou a placa"/></FuelField>
+        <FuelField label="Centro de custo"><ReportSearchSelect id="daily-cost-center" value={dailyWorksiteFilter} options={dailyWorksiteOptions.map((site: any) => ({ value: String(site), label: String(site) }))} onChange={setDailyWorksiteFilter} emptyLabel="Todos os centros de custo"/></FuelField>
+       </div>}
+      {report === "Produtivo x Improdutivo" && <div className="grid gap-3 border-b border-slate-200 p-4 md:grid-cols-2 xl:grid-cols-3">
+        <FuelField label="Visão do relatório"><select className="input mt-1" value={productivityView} onChange={(e) => { setProductivityView(e.target.value); setProductivityEquipmentFilter(""); }}><option value="type">Por tipo de equipamento</option><option value="equipment">Por equipamento</option></select></FuelField>
+        <FuelField label="Tipo de equipamento"><ReportSearchSelect id="productivity-type" value={productivityTypeFilter} options={productivityTypeOptions.map((type: any) => ({ value: String(type), label: String(type) }))} onChange={(value) => { setProductivityTypeFilter(value); setProductivityEquipmentFilter(""); }} emptyLabel="Todos os tipos"/></FuelField>
+        {productivityView === "equipment" && <FuelField label="Equipamento - ID / placa"><ReportSearchSelect id="productivity-equipment" value={productivityEquipmentFilter} options={productivityEquipmentOptions.filter((row: any) => !productivityTypeFilter || row.equipmentType === productivityTypeFilter).map((row: any) => ({ value: String(row.id || row.equipmentId), label: String(row.fleetNumber) + " / " + (row.plate || "-") + " - " + row.description, search: String(row.fleetNumber) + " " + (row.plate || "") + " " + row.description }))} onChange={setProductivityEquipmentFilter} emptyLabel="Todos os equipamentos" placeholder="Digite o ID ou a placa"/></FuelField>}
+       </div>}
+      {report === "Gastos por fornecedor e notas pagas" && <div className="border-b border-slate-200 p-4"><FuelField label="Fornecedor"><ReportSearchSelect id="report-supplier" value={supplierFilter} options={supplierOptions.map((row: any) => ({ value: String(row.id), label: String(row.name), search: String(row.name) }))} onChange={setSupplierFilter} emptyLabel="Todos os fornecedores"/></FuelField></div>}
+       {(report === "Dashboard mensal de frota" || report === "Painel mensal de gestão") && data ? <MonthlyFleetDashboard data={data} period={`${from.split("-").reverse().join("/")} a ${to.split("-").reverse().join("/")}`} companyName={companies.find((row: any) => row.id === companyId)?.tradeName || "SEPCO1"} money={money}/> : <div className="overflow-x-auto">{rows.length ? <><table className="min-w-[1000px]"><thead><tr>{Object.keys(rows[0]).map((key) => <th key={key}>{key}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index}>{Object.keys(rows[0]).map((key) => <td key={key}>{String(row[key] ?? "")}</td>)}</tr>)}</tbody></table>{report.includes("Partes") && <div className="border-t border-slate-200 bg-slate-50 p-4 text-right font-bold">Total de partes diárias lançadas: {rows.length}</div>}</> : <div className="p-10 text-center text-slate-500">Gere o relatório para exibir os lançamentos; ajuste os filtros por equipamento e canteiro acima.</div>}</div>}
+    </section>
+  </div>;
+}
+
+function MonthlyFleetDashboard({ data, period, companyName, money }: { data: any; period: string; companyName: string; money: (value: any) => string }) {
+  const summary = data?.summary || {};
+  const statusDays = Number(summary.worked || 0) + Number(summary.idle || 0) + Number(summary.maintenance || 0);
+  const productivity = statusDays ? Number(summary.worked || 0) / statusDays : 0;
+  const efficiency = statusDays ? (Number(summary.worked || 0) + Number(summary.idle || 0)) / statusDays : 0;
+  const costs = [
+    { name: "Locação", value: Number(summary.rentCents || 0) },
+    { name: "Abastecimento", value: Number(summary.fuelCents || 0) },
+    { name: "Manutenção direta", value: Number(summary.directMaintenanceCents || 0) },
+    { name: "Serviços rápidos", value: Number(summary.quickCompanyCents || 0) },
+  ].filter((row) => row.value > 0);
+  const equipmentTypes = (data?.monthlyPanel?.equipmentByType || []).slice(0, 10);
+  const lessors = (data?.monthlyPanel?.expensesByLessor || []).slice(0, 8).map((row: any) => ({ name: row.name, value: Number(row.totalCents || 0) }));
+  const maintenanceTypes = (data?.monthlyPanel?.maintenanceByType || []).slice(0, 8).map((row: any) => ({ name: row.name, value: Number(row.totalCents || 0) }));
+  const topEquipment = (data?.monthlyPanel?.topEquipment || []).slice(0, 4);
+  const efficiencyBands = Array.from({ length: 10 }, (_, index) => {
+    const lower = index * 10, upper = index === 9 ? 100 : lower + 10;
+    const count = (data?.productivityByEquipment || []).filter((row: any) => { const rate = Number(row.efficiency || 0) * 100; return index === 0 ? rate <= 10 : rate > lower && rate <= upper; }).length;
+    return { name: `${lower === 0 ? 0 : lower + 1}% a ${upper}%`, total: count };
+  });
+  const palette = ["#1d4ed8", "#06b6d4", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#64748b", "#14b8a6"];
+  const card = (label: string, value: string, detail: string, color: string) => <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-slate-500">{label}</span><span className={`h-2.5 w-2.5 rounded-full ${color}`}/></div>
+    <div className="mt-2 text-2xl font-black tracking-tight text-slate-900">{value}</div>
+    <div className="mt-1 text-xs text-slate-500">{detail}</div>
+  </div>;
+  const panel = (title: string, subtitle: string, content: any) => <section className="panel min-w-0 overflow-hidden p-4 md:p-5"><div className="mb-3"><h4 className="font-bold text-slate-900">{title}</h4><p className="text-xs text-slate-500">{subtitle}</p></div>{content}</section>;
+  const moneyTooltip = (value: any) => money(Number(value || 0));
+  return <div className="space-y-4 p-4 md:p-5">
+    <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-[#0b1930] p-5 text-white">
+      <div><div className="text-xs font-bold uppercase tracking-widest text-blue-200">Painel executivo da frota</div><h3 className="mt-1 text-xl font-black">{companyName}</h3><p className="mt-1 text-sm text-slate-300">Período: {period} · Indicadores gerados dos lançamentos reais do sistema</p></div>
+      <img src="/assets/sepco1-logo-template.png" alt="SEPCO1" className="h-10 max-w-40 object-contain"/>
+    </div>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      {card("Equipamentos ativos", String(summary.activeEquipment || 0), `${summary.activeEquipment || 0} ativos · ${summary.demobilizedEquipment || 0} desmobilizados`, "bg-blue-600")}
+      {card("Produtividade", `${(productivity * 100).toFixed(1)}%`, `${summary.worked || 0} dias trabalhados nas partes diárias`, "bg-emerald-500")}
+      {card("Eficiência", `${(efficiency * 100).toFixed(1)}%`, "Trabalhado + à disposição ÷ T + D + M", "bg-cyan-500")}
+      {card("Manutenção direta", money(summary.directMaintenanceCents), `${summary.maintenance || 0} apontamentos em manutenção`, "bg-rose-500")}
+      {card("Custo total da empresa", money(summary.totalCompanyCostCents), "Locação + combustível + serviços + manutenção direta", "bg-amber-500")}
+    </div>
+    <div className="grid gap-4 xl:grid-cols-2">
+      {panel("Composição dos custos", "Valores registrados no período selecionado", costs.length ? <div className="h-72 w-full"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={costs} dataKey="value" nameKey="name" innerRadius={58} outerRadius={95} paddingAngle={2}>{costs.map((row: any, index: number) => <Cell key={row.name} fill={palette[index % palette.length]}/>)}</Pie><Tooltip formatter={moneyTooltip}/><Legend/></PieChart></ResponsiveContainer></div> : <div className="flex h-72 items-center justify-center text-sm text-slate-500">Sem despesas registradas no período.</div>)}
+      {panel("Frota por tipo de equipamento", "Quantidade cadastrada por categoria", equipmentTypes.length ? <div className="h-72 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={equipmentTypes} layout="vertical" margin={{ left: 8, right: 18, top: 5, bottom: 5 }}><XAxis type="number" allowDecimals={false}/><YAxis type="category" dataKey="name" width={145} tick={{ fontSize: 10 }}/><Tooltip/><Bar dataKey="total" name="Equipamentos" fill="#2563eb" radius={[0, 6, 6, 0]}/></BarChart></ResponsiveContainer></div> : <div className="flex h-72 items-center justify-center text-sm text-slate-500">Nenhum equipamento cadastrado.</div>)}
+      {panel("Despesas de manutenção por tipo", "Ordens de serviço pagas diretamente pela empresa", maintenanceTypes.length ? <div className="h-72 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={maintenanceTypes} layout="vertical" margin={{ left: 8, right: 24, top: 5, bottom: 5 }}><XAxis type="number" tickFormatter={(value) => `R$ ${(Number(value) / 1000).toFixed(0)} mil`}/><YAxis type="category" dataKey="name" width={145} tick={{ fontSize: 10 }}/><Tooltip formatter={moneyTooltip}/><Bar dataKey="value" name="Despesa" fill="#0f766e" radius={[0, 6, 6, 0]}/></BarChart></ResponsiveContainer></div> : <div className="flex h-72 items-center justify-center text-sm text-slate-500">Sem despesas de manutenção no período.</div>)}
+      {panel("Despesas de locação por fornecedor", "Maiores valores de medição calculados para o período", lessors.length ? <div className="h-72 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={lessors} layout="vertical" margin={{ left: 8, right: 24, top: 5, bottom: 5 }}><XAxis type="number" tickFormatter={(value) => `R$ ${(Number(value) / 100000).toFixed(0)} mil`}/><YAxis type="category" dataKey="name" width={145} tick={{ fontSize: 10 }}/><Tooltip formatter={moneyTooltip}/><Bar dataKey="value" name="Locação" fill="#7c3aed" radius={[0, 6, 6, 0]}/></BarChart></ResponsiveContainer></div> : <div className="flex h-72 items-center justify-center text-sm text-slate-500">Sem medições de locação no período.</div>)}
+      {panel("Índice de eficiência por faixa", "Quantidade de equipamentos em cada intervalo de eficiência", <div className="h-72 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={efficiencyBands} margin={{ left: 0, right: 12, top: 8, bottom: 8 }}><XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0}/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="total" name="Equipamentos" fill="#0891b2" radius={[6, 6, 0, 0]}>{efficiencyBands.map((row, index) => <Cell key={row.name} fill={index === 9 ? "#10b981" : palette[index % palette.length]}/>)}</Bar></BarChart></ResponsiveContainer></div>)}
+    </div>
+    {panel("Equipamentos com maior custo no período", "Locação, combustível, serviços rápidos e manutenção direta", topEquipment.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{topEquipment.map((row: any, index: number) => <div key={row.equipmentId} className="rounded-xl border border-slate-200 bg-slate-50 p-4"><div className="text-xs font-bold uppercase text-slate-500">{index + 1}º maior custo</div><div className="mt-1 font-bold text-slate-900">{row.fleetNumber} · {row.plate || row.description}</div><div className="mt-1 text-xs text-slate-500">{row.equipmentType || row.description}</div><div className="mt-3 text-lg font-black text-blue-800">{money(Number(row.totalCents || 0))}</div></div>)}</div> : <div className="py-8 text-center text-sm text-slate-500">Sem custos vinculados a equipamentos no período.</div>)}
+    <p className="text-xs text-slate-500">Fonte dos indicadores: cadastros e lançamentos da empresa selecionada (contratos, partes diárias, abastecimentos, serviços rápidos e ordens de serviço). Os filtros de empresa e período controlam esta visualização.</p>
+  </div>;
+}
+
+function ReportsPageLegacy() {
+/* Disabled unstable report implementation from version 81.
+  const [companies, setCompanies] = useState<any[]>([]), [companyId, setCompanyId] = useState("");
+  const [from, setFrom] = useState("2026-10-21"), [to, setTo] = useState("2026-11-20");
+  const [selectedReport, setSelectedReport] = useState("Painel mensal de gestão"), [data, setData] = useState<any>(null), [loading, setLoading] = useState(false);
+  useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((d) => { const list=d.companies||[]; setCompanies(list); if(list[0]) setCompanyId(list[0].id); }); }, []);
+  async function loadReport(id=companyId) { if(!id) return; setLoading(true); const response=await fetch(`/api/reports?companyId=${encodeURIComponent(id)}&from=${from}&to=${to}`), result=await response.json(); setData(response.ok?result:null); setLoading(false); }
+  useEffect(() => { if(companyId) loadReport(companyId); }, [companyId]);
+  const reports = [["Painel mensal de gestão","Frota, custos e desempenho do mês","Gestão"],["Índice de eficiência","Produtividade, disposição e manutenção","Operacional"],["Custo de veículo - período","Combustível, serviços e manutenção direta","Financeiro"],["Controle de pneus","Identificação anterior/atual, DOT e destino","Pneus"],["Controle de baterias","Certificado, nota fiscal e aplicação","Baterias"],["Apropriação de equipamentos","Medição mensal e ajustes","Medição"]];
+  const s=data?.summary||{};
+  const rows = selectedReport === "Controle de pneus" ? data?.tires || [] : selectedReport === "Controle de baterias" ? data?.batteries || [] : selectedReport === "Índice de eficiência" ? data?.efficiency || [] : data?.vehicleCosts || [];
+  function exportReport() { const headers = selectedReport === "Controle de pneus" ? ["O.S.","Data","Frota","Placa","Equipamento","Identificação anterior","Identificação atual","DOT","Condição","Destino","Fornecedor","Valor","Observação"] : selectedReport === "Controle de baterias" ? ["O.S.","Data","Frota","Placa","Equipamento","Certificado","Nota fiscal","Fornecedor","Valor","Observação"] : selectedReport === "Índice de eficiência" ? ["Frota","Placa","Equipamento","Trabalhado","Disposição","Manutenção","Abono","Eficiência"] : ["Frota","Placa","Equipamento","Combustível","Serviços rápidos","Manutenção direta SEPCO1","Total"]; const csv=[headers.join(";")].concat(rows.map((r:any)=>Object.values(selectedReport === "Controle de pneus" ? {a:r.orderNumber,b:r.date,c:r.fleetNumber,d:r.plate,e:r.description,f:r.previousIdentification,g:r.currentIdentification,h:r.dot,i:r.condition,j:r.destination,k:r.supplier,l:(r.valueCents||0)/100,m:r.observation} : selectedReport === "Controle de baterias" ? {a:r.orderNumber,b:r.date,c:r.fleetNumber,d:r.plate,e:r.description,f:r.certificate,g:r.invoice,h:r.supplier,i:(r.valueCents||0)/100,j:r.observation} : selectedReport === "Índice de eficiência" ? {a:r.fleetNumber,b:r.plate,c:r.description,d:r.worked,e:r.idle,f:r.maintenance,g:r.allowance,h:(r.efficiency*100).toFixed(1)+"%"} : {a:r.fleetNumber,b:r.plate,c:r.description,d:(r.fuelCents||0)/100,e:(r.quickCents||0)/100,f:(r.directMaintenanceCents||0)/100,g:(r.totalCents||0)/100}).map((v:any)=>`"${String(v??"").replaceAll('"','""')}"`).join(";"))); const blob=new Blob(["\ufeff"+csv.join("\n")],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a"); a.href=url;a.download=`${selectedReport.replace(/\s+/g,"_")}_${from}_${to}.csv`;a.click();URL.revokeObjectURL(url); }
+  return <div className="space-y-5">
+    <section className="panel p-5"><div className="grid gap-3 md:grid-cols-4"><FuelField label="Empresa"><select className="input mt-1" value={companyId} onChange={(e)=>setCompanyId(e.target.value)}>{companies.map((c)=><option key={c.id} value={c.id}>{c.tradeName}</option>)}</select></FuelField><FuelField label="Período inicial"><input type="date" className="input mt-1" value={from} onChange={(e)=>setFrom(e.target.value)}/></FuelField><FuelField label="Período final"><input type="date" className="input mt-1" value={to} onChange={(e)=>setTo(e.target.value)}/></FuelField><div className="flex items-end gap-2"><button onClick={()=>loadReport()} className="btn-primary flex-1"><Search size={17}/>{loading?"Carregando...":"Aplicar"}</button><button onClick={()=>window.print()} className="btn-secondary"><Printer size={17}/></button></div></div></section>
+    <section className="panel overflow-hidden"><div className="panel-head"><div><h3>Painel mensal de gestão</h3><p>{from.split("-").reverse().join("/")} a {to.split("-").reverse().join("/")} • dados consolidados do sistema</p></div><img src="/assets/sepco1-logo-template.png" alt="SEPCO1" className="h-12 max-w-48 object-contain"/></div><div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4"><Mini value={String(s.equipmentTotal||0)} label="Total de equipamentos"/><Mini value={String(s.activeEquipment||0)} label="Ativos"/><Mini value={`${((s.efficiency||0)*100).toFixed(1)}%`} label="Índice de eficiência"/><Mini value={money(s.totalCompanyCostCents||0)} label="Custo total da empresa"/></div><div className="grid gap-3 border-t border-slate-200 p-5 sm:grid-cols-2 xl:grid-cols-4"><Mini value={money(s.rentCents||0)} label="Locação"/><Mini value={money(s.fuelCents||0)} label="Abastecimento"/><Mini value={money(s.quickCompanyCents||0)} label="Serviços rápidos pagos pela empresa"/><div className="rounded-xl border-2 border-red-200 bg-red-50 p-4"><div className="text-sm font-bold text-red-800">Manutenção direta SEPCO1</div><div className="mt-2 text-2xl font-black text-red-900">{money(s.directMaintenanceCents||0)}</div><div className="mt-1 text-xs text-red-700">Pago pela empresa e não descontado do locador</div></div></div><div className="grid gap-3 border-t border-slate-200 bg-slate-50 p-5 sm:grid-cols-2 lg:grid-cols-4"><Mini value={money(s.lessorReimbursementCents||0)} label="Reembolso ao locador"/><Mini value={money(s.lessorDiscountCents||0)} label="Cobrado/descontado do locador"/><Mini value={String(s.idle||0)} label="Dias à disposição"/><Mini value={String(s.maintenance||0)} label="Dias em manutenção"/></div></section>
+    <section className="panel overflow-hidden"><div className="panel-head"><div><h3>Central de relatórios</h3><p>Escolha o relatório, consulte, imprima ou exporte.</p></div></div><div className="grid gap-px bg-slate-200 md:grid-cols-2 xl:grid-cols-3">{reports.map(([name,desc,group])=><button key={name} onClick={()=>setSelectedReport(name)} className={`flex items-center gap-3 p-4 text-left ${selectedReport===name?"bg-blue-50 ring-2 ring-inset ring-blue-500":"bg-white hover:bg-slate-50"}`}><div className="iconbox blue"><FileSpreadsheet size={19}/></div><div className="min-w-0 flex-1"><div className="font-semibold">{name}</div><div className="text-sm text-slate-500">{desc}</div></div><Badge tone="blue">{group}</Badge></button>)}</div></section>
+    {selectedReport !== "Painel mensal de gestão" && selectedReport !== "Apropriação de equipamentos" && <section className="panel overflow-hidden"><div className="panel-head"><div><h3>{selectedReport}</h3><p>{rows.length} registro(s) no período</p></div><div className="flex gap-2"><button onClick={()=>window.print()} className="btn-secondary"><Printer size={17}/>PDF</button><button onClick={exportReport} className="btn-primary"><FileSpreadsheet size={17}/>Excel</button></div></div><div className="overflow-x-auto"><table className="min-w-[900px]"><thead><tr>{selectedReport==="Controle de pneus"?<><th>O.S.</th><th>Data</th><th>Frota / placa</th><th>Pneu anterior</th><th>Pneu atual</th><th>DOT</th><th>Condição</th><th>Destino</th><th>Fornecedor</th><th className="text-right">Valor</th></>:selectedReport==="Controle de baterias"?<><th>O.S.</th><th>Data</th><th>Frota / placa</th><th>Certificado</th><th>Nota fiscal</th><th>Fornecedor</th><th className="text-right">Valor</th><th>Observação</th></>:selectedReport==="Índice de eficiência"?<><th>Frota / placa</th><th>Equipamento</th><th>T</th><th>D</th><th>M</th><th>AB</th><th>Eficiência</th></>:<><th>Frota / placa</th><th>Equipamento</th><th className="text-right">Combustível</th><th className="text-right">Serviços rápidos</th><th className="text-right">Manutenção direta</th><th className="text-right">Total</th></>}</tr></thead><tbody>{rows.length?rows.map((r:any,i:number)=><tr key={i}>{selectedReport==="Controle de pneus"?<><td>{r.orderNumber}</td><td>{r.date}</td><td>{r.fleetNumber} • {r.plate}</td><td>{r.previousIdentification||"—"}</td><td>{r.currentIdentification||"—"}</td><td>{r.dot||"—"}</td><td>{r.condition||"—"}</td><td>{r.destination||"—"}</td><td>{r.supplier||"—"}</td><td className="text-right">{money(r.valueCents)}</td></>:selectedReport==="Controle de baterias"?<><td>{r.orderNumber}</td><td>{r.date}</td><td>{r.fleetNumber} • {r.plate}</td><td>{r.certificate||"—"}</td><td>{r.invoice||"—"}</td><td>{r.supplier||"—"}</td><td className="text-right">{money(r.valueCents)}</td><td>{r.observation||"—"}</td></>:selectedReport==="Índice de eficiência"?<><td>{r.fleetNumber} • {r.plate}</td><td>{r.description}</td><td>{r.worked}</td><td>{r.idle}</td><td>{r.maintenance}</td><td>{r.allowance}</td><td className="font-bold">{(r.efficiency*100).toFixed(1)}%</td></>:<><td>{r.fleetNumber} • {r.plate}</td><td>{r.description}</td><td className="text-right">{money(r.fuelCents)}</td><td className="text-right">{money(r.quickCents)}</td><td className="text-right">{money(r.directMaintenanceCents)}</td><td className="text-right font-bold">{money(r.totalCents)}</td></>}</tr>):<tr><td colSpan={12} className="py-8 text-center text-slate-500">Nenhum lançamento encontrado neste período.</td></tr>}</tbody></table></div></section>}
 */
   const [period, setPeriod] = useState("21/08/2026 a 20/09/2026");
   const [project, setProject] = useState("Todos os centros de custo");

@@ -1,5 +1,5 @@
 import { IMPORTED_SEPCO_PROFESSIONALS } from "@/lib/imported-sepco-professionals";
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { masterData } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";

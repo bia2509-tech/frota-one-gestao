@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     if (type === "checklist_item") return Response.json({ error: "O cadastro de itens de checklist foi removido do sistema." }, { status: 410 });
     
     const db = getDb(); const rows = await db.select().from(masterData)
-      .where(type === "profissional" ? or(eq(masterData.type, "profissional"), eq(masterData.type, "efetivo")) : and(eq(masterData.companyId, companyId), eq(masterData.type, type)))
+      .where(type === "profissional" ? and(eq(masterData.companyId, companyId), or(eq(masterData.type, "profissional"), eq(masterData.type, "efetivo"))) : and(eq(masterData.companyId, companyId), eq(masterData.type, type)))
       .orderBy(asc(masterData.name));
     return Response.json({ records: rows }, { headers: { "cache-control": "no-store, no-cache, must-revalidate", "cdn-cache-control": "no-store" } });
   } catch (error) { return apiError(error); }
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       const rawBatchType = (body.type || "profissional").trim();
       const t = rawBatchType === "efetivo" ? "profissional" : rawBatchType;
       const db = getDb();
-      const existing = await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, t)));
+      const existing = await db.select().from(masterData).where(t === "profissional" ? and(eq(masterData.companyId, companyId), or(eq(masterData.type, "profissional"), eq(masterData.type, "efetivo"))) : and(eq(masterData.companyId, companyId), eq(masterData.type, t)));
       const now = new Date().toISOString();
       const seen = new Set<string>();
       const ops: any[] = [];
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
         if (slice.length === 1) await slice[0];
         else if (slice.length > 1) await (db as any).batch(slice);
       }
-      const updatedRows = t === "profissional" ? await db.select().from(masterData).where(or(eq(masterData.type, "profissional"), eq(masterData.type, "efetivo"))).orderBy(asc(masterData.name)) : await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, t))).orderBy(asc(masterData.name));
+      const updatedRows = t === "profissional" ? await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), or(eq(masterData.type, "profissional"), eq(masterData.type, "efetivo")))).orderBy(asc(masterData.name)) : await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, t))).orderBy(asc(masterData.name));
       return Response.json({ imported: count, dbTotal: updatedRows.length, records: updatedRows }, { headers: { "cache-control": "no-store, no-cache, must-revalidate", "cdn-cache-control": "no-store" } });
     }
     const normalizedSingleType = (body.type || "").trim() === "efetivo" ? "profissional" : (body.type || "").trim();
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     }
     const record = { id: crypto.randomUUID(), companyId, type: singleType, code: finalCode, name: body.name.trim(), description: body.description?.trim() || null, active: true, createdBy: "manual", createdAt: now, updatedAt: now };
     await getDb().insert(masterData).values(record);
-    const updatedRows = singleType === "profissional" ? await getDb().select().from(masterData).where(or(eq(masterData.type, "profissional"), eq(masterData.type, "efetivo"))).orderBy(asc(masterData.name)) : await getDb().select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, singleType))).orderBy(asc(masterData.name));
+    const updatedRows = singleType === "profissional" ? await getDb().select().from(masterData).where(and(eq(masterData.companyId, companyId), or(eq(masterData.type, "profissional"), eq(masterData.type, "efetivo")))).orderBy(asc(masterData.name)) : await getDb().select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, singleType))).orderBy(asc(masterData.name));
     return Response.json({ record, records: updatedRows }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (error) { return apiError(error); }
 }

@@ -6693,7 +6693,7 @@ function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved
         totalImported += Number(data.imported ?? chunk.length);
         dbTotal = Number(data.dbTotal ?? totalImported);
       }
-      setStatusMsg(`Conclu?do! ${totalImported} colaborador(es) gravado(s) com sucesso. Total no banco: ${dbTotal}.`);
+      setStatusMsg(`Concluído! ${totalImported} colaborador(es) gravado(s) com sucesso. Total no banco: ${dbTotal}.`);
       onSaved();
     } catch (err: any) {
       setErrMsg(err?.message || "Erro ao salvar no banco.");
@@ -6706,7 +6706,7 @@ function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved
     <section className="panel mt-4 border-2 border-emerald-200 bg-emerald-50/30 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-slate-900">Cadastro &amp; Importa??o de Efetivo (Matr?cula, Nome e Fun??o)</h3>
+          <h3 className="text-lg font-bold text-slate-900">Cadastro &amp; Importação de Efetivo (Matrícula, Nome e Função)</h3>
           <p className="text-sm text-slate-600">Salva diretamente no banco da empresa ativa e alimenta Condutor, Encarregado e Supervisor.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -6720,9 +6720,9 @@ function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved
         </div>
       </div>
       <div className="mt-3 grid gap-2 md:grid-cols-4">
-        <input className="input bg-white" placeholder="Matr?cula" value={manualCode} onChange={(e) => setManualCode(e.target.value)} />
+        <input className="input bg-white" placeholder="Matrícula" value={manualCode} onChange={(e) => setManualCode(e.target.value)} />
         <input className="input bg-white md:col-span-1" placeholder="Nome completo *" value={manualName} onChange={(e) => setManualName(e.target.value)} />
-        <input className="input bg-white" placeholder="Fun??o / Cargo" value={manualJob} onChange={(e) => setManualJob(e.target.value)} />
+        <input className="input bg-white" placeholder="Função / Cargo" value={manualJob} onChange={(e) => setManualJob(e.target.value)} />
         <button type="button" onClick={addManual} className="btn-secondary justify-center">+ Incluir na lista</button>
       </div>
       {statusMsg && <div className="mt-3 rounded-lg border border-emerald-300 bg-emerald-100/80 px-3 py-2 text-sm font-semibold text-emerald-900">{statusMsg}</div>}
@@ -6731,7 +6731,7 @@ function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved
         <div className="mt-4 max-h-96 overflow-auto rounded-lg border border-slate-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 bg-slate-100 text-xs uppercase text-slate-600">
-              <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Matr?cula</th><th className="px-3 py-2">Nome</th><th className="px-3 py-2">Fun??o</th></tr>
+              <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Matrícula</th><th className="px-3 py-2">Nome</th><th className="px-3 py-2">Função</th></tr>
             </thead>
             <tbody>
               {rows.map((r, i) => (

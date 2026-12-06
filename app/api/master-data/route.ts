@@ -65,10 +65,10 @@ export async function POST(request: Request) {
     body.type = normalizedSingleType;
     if (!body.type?.trim() || !body.name?.trim()) return Response.json({ error: "Tipo e nome são obrigatórios." }, { status: 400 });
     if (body.type === "checklist_item") return Response.json({ error: "O cadastro de itens de checklist foi removido do sistema." }, { status: 410 });
-    const code = body.code?.trim() || "";
+    const code = body.code?.trim() || ""; const singleType = body.type?.trim() === "efetivo" ? "profissional" : (body.type?.trim() || "");
     if (code) {
       const [duplicate] = await getDb().select({ id: masterData.id, name: masterData.name }).from(masterData)
-        .where(and(eq(masterData.companyId, companyId), eq(masterData.type, body.type.trim()), eq(masterData.code, code))).limit(1);
+        .where(and(eq(masterData.companyId, companyId), eq(masterData.type, singleType), eq(masterData.code, code))).limit(1);
       if (duplicate) return Response.json({ error: `O código ${code} já está cadastrado em “${duplicate.name}”. Informe um código diferente.` }, { status: 409 });
     }
     const now = new Date().toISOString();
@@ -82,9 +82,9 @@ export async function POST(request: Request) {
       }
       finalCode = String(maxNum + 1).padStart(4, "0");
     }
-    const record = { id: crypto.randomUUID(), companyId, type: body.type.trim(), code: finalCode, name: body.name.trim(), description: body.description?.trim() || null, active: true, createdBy: "manual", createdAt: now, updatedAt: now };
+    const record = { id: crypto.randomUUID(), companyId, type: singleType, code: finalCode, name: body.name.trim(), description: body.description?.trim() || null, active: true, createdBy: "manual", createdAt: now, updatedAt: now };
     await getDb().insert(masterData).values(record);
-    const updatedRows = await getDb().select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, body.type.trim()))).orderBy(asc(masterData.name));
+    const updatedRows = singleType === "profissional" ? await getDb().select().from(masterData).where(or(eq(masterData.type, "profissional"), eq(masterData.type, "efetivo"))).orderBy(asc(masterData.name)) : await getDb().select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, singleType))).orderBy(asc(masterData.name));
     return Response.json({ record, records: updatedRows }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (error) { return apiError(error); }
 }
@@ -98,7 +98,7 @@ export async function PATCH(request: Request) {
     const [current] = await getDb().select({ type: masterData.type }).from(masterData).where(and(eq(masterData.id, body.id), eq(masterData.companyId, companyId))).limit(1);
     if (!current) return Response.json({ error: "Cadastro não encontrado." }, { status: 404 });
     if (current.type === "checklist_item") return Response.json({ error: "O cadastro de itens de checklist foi removido do sistema." }, { status: 410 });
-    const code = body.code?.trim() || "";
+    const code = body.code?.trim() || ""; const singleType = body.type?.trim() === "efetivo" ? "profissional" : (body.type?.trim() || "");
     if (code) {
       const [duplicate] = await getDb().select({ id: masterData.id, name: masterData.name }).from(masterData)
         .where(and(eq(masterData.companyId, companyId), eq(masterData.type, current.type), eq(masterData.code, code), ne(masterData.id, body.id))).limit(1);

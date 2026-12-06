@@ -6524,7 +6524,7 @@ function MasterDataPage() {
     const data = await response.json(); setBusy(false);
     if (!response.ok) return setMessage(data.error || "Não foi possível salvar.");
     setMessage(data.queued ? data.message : editingId ? "Cadastro atualizado." : "Cadastro incluído.");
-    reset(); if (!data.queued) await load();
+    reset(); if (Array.isArray(data.records)) { setRecords(data.records); } else if (!data.queued) { await load(); }
   }
   async function remove(id: string) {
     if (!window.confirm("Confirma a exclusão deste cadastro?")) return;

@@ -1,4 +1,4 @@
-﻿import { and, eq, or } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { companyUsers, userModulePermissions } from "@/db/schema";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
@@ -42,7 +42,7 @@ export async function requirePermission(
   const access = await requireCompanyAccess(companyId, action !== "view");
   if (
     access.membership.role === "super_admin" ||
-    access.membership.role === "company_admin"
+    (access.membership.role === "company_admin" && action !== "approve")
   )
     return access;
   const [permission] = await getDb()

@@ -7119,9 +7119,9 @@ function PermissionsPage() {
                     <input
                       aria-label={`${["Visualizar", "Incluir", "Alterar", "Excluir", "Aprovar", "Cancelar", "Reabrir", "Relatórios"][i]} ${m}`}
                       type="checkbox"
-                      checked={profile === "Administrador geral" ? true : checked}
+                      checked={checked}
                       onChange={() => toggle(m, i)}
-                      disabled={!user || permissionsBusy || profile === "Administrador geral"}
+                      disabled={!user || permissionsBusy}
                       className="h-5 w-5 accent-blue-700"
                     />
                   </td>
@@ -7135,7 +7135,7 @@ function PermissionsPage() {
         <span className="text-sm text-emerald-700">
           {userMessage || (saved ? "Permissões carregadas/salvas no sistema." : "Alterações ainda não salvas.")}
         </span>
-        <div className="flex flex-wrap gap-2"><button onClick={savePermissions} disabled={!user || permissionsBusy || profile === "Administrador geral"} className="btn-primary">
+        <div className="flex flex-wrap gap-2"><button onClick={savePermissions} disabled={!user || permissionsBusy} className="btn-primary">
           <ShieldCheck size={17} />{permissionsBusy ? "Salvando..." : "Aprovar módulos e salvar"}
         </button><button onClick={generateInvitation} disabled={!user || invitationBusy || permissionsBusy || profile === "Administrador geral"} className="btn-secondary">{invitationBusy ? "Gerando convite..." : "Gerar convite para criar senha"}</button></div>
       </div>

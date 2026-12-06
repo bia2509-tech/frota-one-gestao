@@ -2,7 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { auditLog, companyUsers, contractDocuments, contractEquipmentItems, contracts, equipment, masterData, measurements, suppliers } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
-import { calculateEquipmentCommitmentCents } from "@/lib/contracts-finance";
+import { calculateEquipmentCommitmentCents, calculateInitialContractItemCommitmentCents } from "@/lib/contracts-finance";
 
 export async function GET(request: Request) {
   try {
@@ -83,7 +83,9 @@ async function recalculateContract(companyId: string, contractId: string) {
   const db = getDb();
   const allItems = await db.select().from(contractEquipmentItems).where(and(eq(contractEquipmentItems.companyId, companyId), eq(contractEquipmentItems.contractId, contractId)));
   if (!allItems.length) return;
-  const totalCents = allItems.reduce((sum, row) => sum + calculateEquipmentCommitmentCents(row), 0);
+  const contractRow = await db.select().from(contracts).where(and(eq(contracts.id, contractId), eq(contracts.companyId, companyId))).limit(1);
+  const isInitialContract = contractRow[0]?.documentKind !== "amendment";
+  const totalCents = allItems.reduce((sum, row) => sum + (isInitialContract ? calculateInitialContractItemCommitmentCents(row) : calculateEquipmentCommitmentCents(row)), 0);
   const starts = allItems.map((row) => row.startsAt).sort(), ends = allItems.map((row) => row.endsAt).sort();
   await db.update(contracts).set({ startsAt: starts[0], endsAt: ends.at(-1)!, totalCents, monthlyRentCents: allItems.reduce((sum, row) => sum + row.monthlyEquipmentCents, 0), monthlyLaborCents: allItems.reduce((sum, row) => sum + row.monthlyOperatorCents, 0), monthlyAmountCents: allItems.reduce((sum, row) => sum + row.monthlyEquipmentCents + row.monthlyOperatorCents, 0) }).where(and(eq(contracts.id, contractId), eq(contracts.companyId, companyId)));
 }
@@ -210,7 +212,7 @@ export async function POST(request: Request) {
       status: "active",
     };
     const itemRows = body.items.map((item) => ({ id: crypto.randomUUID(), companyId, contractId, equipmentId: item.equipmentId!, startsAt: item.startsAt || "", endsAt: item.endsAt || "", billingMode: item.billingMode || "Mensal", monthlyEquipmentCents: Math.round(Number(item.monthlyEquipment || 0) * 100), monthlyOperatorCents: Math.round(Number(item.monthlyOperator || 0) * 100), mobilizationCents: Math.round(Number(item.mobilization || 0) * 100), demobilizationCents: Math.round(Number(item.demobilization || 0) * 100), quantityMilli: Math.round(Number(item.quantity || 1) * 1000), status: item.startsAt ? (item.status === "pending_mobilization" ? "mobilized" : (item.status || "mobilized")) : "pending_mobilization" }));
-    row.totalCents = itemRows.reduce((sum, item) => sum + (item.status === "pending_mobilization" || !item.startsAt ? 0 : calculateEquipmentCommitmentCents(item)), 0);
+    row.totalCents = itemRows.reduce((sum, item) => sum + (item.status === "pending_mobilization" || !item.startsAt ? 0 : (row.documentKind !== "amendment" ? calculateInitialContractItemCommitmentCents(item) : calculateEquipmentCommitmentCents(item))), 0);
     row.monthlyRentCents = itemRows.reduce((sum, item) => sum + (item.status === "pending_mobilization" || !item.startsAt ? 0 : item.monthlyEquipmentCents), 0);
     row.monthlyLaborCents = itemRows.reduce((sum, item) => sum + (item.status === "pending_mobilization" || !item.startsAt ? 0 : item.monthlyOperatorCents), 0);
     row.monthlyAmountCents = row.monthlyRentCents + row.monthlyLaborCents;

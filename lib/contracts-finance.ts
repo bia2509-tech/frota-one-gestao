@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Contract commitment rules shared by the API and the Anexo I preview.
  * Monthly billing counts completed monthly periods and one final partial month.
  * This matches 07/07–15/10 = four months and 07/07–06/07 = twelve months.
@@ -51,4 +51,10 @@ export function calculateEquipmentReductionCents(
   return Math.max(0, original - updated);
 }
 
-
+export function calculateInitialContractItemCommitmentCents(item: EquipmentCommitmentInput): number {
+  const monthly = calculateContractMonthlyCents(item);
+  const oneTime = Math.max(0, item.mobilizationCents) + Math.max(0, item.demobilizationCents);
+  const quantityMilli = Math.max(0, item.quantityMilli);
+  const months = quantityMilli > 0 ? quantityMilli / 1000 : countContractMonthsInclusive(item.startsAt, item.endsAt);
+  return Math.round(monthly * months + oneTime);
+}

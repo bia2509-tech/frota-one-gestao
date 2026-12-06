@@ -1,4 +1,4 @@
-﻿import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { equipment, suppliers } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
@@ -7,6 +7,8 @@ import { ensureSepcoVmeEquipment } from "@/lib/sepco-vme-bootstrap";
 function normalizePlate(value = "") {
   return value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
 }
+
+async function ensureOperationStartDateColumn(db: any) { try { await db.run(sql`ALTER TABLE equipment ADD COLUMN operation_start_date text`); } catch {} }
 
 export async function GET(request: Request) {
   try {
@@ -144,7 +146,8 @@ export async function POST(request: Request) {
   try {
     const body = await request.json() as EquipmentInput;
     const companyId = body.companyId || "";
-    await requirePermission(companyId, "equipment", "create"); if (Array.isArray((body as any).entries)) { const db = getDb(); const existing = await db.select().from(equipment).where(eq(equipment.companyId, companyId)); let imported = 0, updated = 0; const errors: { row: number; error: string }[] = []; for (let i = 0; i < (body as any).entries.length; i++) { const it = (body as any).entries[i] || {}; const row = values(it); const fn = row.fleetNumber, pl = (row.plate || "").toUpperCase(); if (!fn && !pl) { errors.push({ row: Number(it.rowNumber || i + 2), error: "Linha sem ID e sem Placa." }); continue; } const found = existing.find((e) => (fn && String(e.fleetNumber || "").trim().toUpperCase() === fn.toUpperCase()) || (pl && String(e.plate || "").trim().toUpperCase() === pl)); try { if (found) { await db.update(equipment).set({ ...row, fleetNumber: fn || found.fleetNumber, description: row.description || found.description }).where(eq(equipment.id, found.id)); Object.assign(found, row); updated++; } else { const rec = { id: crypto.randomUUID(), companyId, ...row, fleetNumber: fn || pl, description: row.description || fn || pl }; await db.insert(equipment).values(rec); existing.push(rec); imported++; } } catch (err: any) { errors.push({ row: Number(it.rowNumber || i + 2), error: err?.message || "Erro ao gravar." }); } } return Response.json({ imported, updated, rejected: errors.length, errors }); }
+    await requirePermission(companyId, "equipment", "create"); if (Array.isArray((body as any).entries)) { const db = getDb();
+    await ensureOperationStartDateColumn(db); const existing = await db.select().from(equipment).where(eq(equipment.companyId, companyId)); let imported = 0, updated = 0; const errors: { row: number; error: string }[] = []; for (let i = 0; i < (body as any).entries.length; i++) { const it = (body as any).entries[i] || {}; const row = values(it); const fn = row.fleetNumber, pl = (row.plate || "").toUpperCase(); if (!fn && !pl) { errors.push({ row: Number(it.rowNumber || i + 2), error: "Linha sem ID e sem Placa." }); continue; } const found = existing.find((e) => (fn && String(e.fleetNumber || "").trim().toUpperCase() === fn.toUpperCase()) || (pl && String(e.plate || "").trim().toUpperCase() === pl)); try { if (found) { await db.update(equipment).set({ ...row, fleetNumber: fn || found.fleetNumber, description: row.description || found.description }).where(eq(equipment.id, found.id)); Object.assign(found, row); updated++; } else { const rec = { id: crypto.randomUUID(), companyId, ...row, fleetNumber: fn || pl, description: row.description || fn || pl }; await db.insert(equipment).values(rec); existing.push(rec); imported++; } } catch (err: any) { errors.push({ row: Number(it.rowNumber || i + 2), error: err?.message || "Erro ao gravar." }); } } return Response.json({ imported, updated, rejected: errors.length, errors }); }
     const row = values(body);
     if (!row.fleetNumber || !row.description) return Response.json({ error: "Número da frota e descrição são obrigatórios." }, { status: 400 });
     const [duplicate] = await getDb().select({ description: equipment.description }).from(equipment).where(and(eq(equipment.companyId, companyId), eq(equipment.fleetNumber, row.fleetNumber))).limit(1);

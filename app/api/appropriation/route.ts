@@ -69,9 +69,15 @@ export async function GET(request: Request) {
           eq(dailyPartEntries.equipmentId, equipmentId),
         ),
       );
+    const [eqInfo] = await db.select({ operationStartDate: equipment.operationStartDate, departureDate: equipment.departureDate }).from(equipment).where(and(eq(equipment.companyId, companyId), eq(equipment.id, equipmentId))).limit(1);
+    const opStart = eqInfo?.operationStartDate || "";
+    const opEnd = eqInfo?.departureDate || "";
+    const effectiveEntries = !opStart
+      ? []
+      : entries.filter((e: any) => e.entryDate >= opStart && (!opEnd || e.entryDate <= opEnd));
     const maintenanceGraceDays = await getMaintenanceGraceDays(companyId);
     const result = calculateAppropriation(
-      entries,
+      effectiveEntries,
       referenceMonth,
       contractualMonthlyCents,
       periodStart,

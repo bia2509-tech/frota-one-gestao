@@ -297,6 +297,7 @@ export const equipment = sqliteTable(
     status: text("status").notNull().default("available"),
     monthlyRentCents: integer("monthly_rent_cents").notNull().default(0),
     arrivalDate: text("arrival_date"),
+  operationStartDate: text("operation_start_date"),
     departureDate: text("departure_date"),
     registrationDate: text("registration_date"),
     crlvExpiryDate: text("crlv_expiry_date"),

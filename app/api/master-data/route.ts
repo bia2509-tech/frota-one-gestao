@@ -1,4 +1,4 @@
-﻿import { IMPORTED_SEPCO_PROFESSIONALS } from "@/lib/imported-sepco-professionals";
+import { IMPORTED_SEPCO_PROFESSIONALS } from "@/lib/imported-sepco-professionals";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { masterData } from "@/db/schema";
@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const companyId = url.searchParams.get("companyId") || "";
-    const type = url.searchParams.get("type") || "";
+    const rawType = (url.searchParams.get("type") || "").trim(); const type = rawType === "efetivo" ? "profissional" : rawType;
     const access = await requirePermission(companyId, "master_data", "view");
     if (type === "checklist_item") return Response.json({ error: "O cadastro de itens de checklist foi removido do sistema." }, { status: 410 });
     

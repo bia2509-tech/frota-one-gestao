@@ -5804,7 +5804,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const finalGrossCents = equipGrossCents + laborProportionalCents + companyPartsServicesCents;
       const finalNetCents = Math.max(
         0,
-        finalGrossCents - Number(fuelCostCents || 0) - Number(tireWashCents || 0) - companyPartsServicesCents - Number(totalDiscountCents || 0)
+        finalGrossCents - Number((typeof fuelCostCents !== "undefined" ? fuelCostCents : (financial?.fuelCostCents || financial?.fuelCents || 0))) - Number(tireWashCents || 0) - companyPartsServicesCents - Number(totalDiscountCents || 0)
       );
       set("O8", finalNetCents / 100, '"R$" #,##0.00');
       set(`H${r(32)}`, {

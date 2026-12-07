@@ -116,15 +116,9 @@ export async function GET(request: Request) {
       .leftJoin(maintenanceOrders, eq(dailyPartEntries.maintenanceOrderId, maintenanceOrders.id))
       .where(and(eq(dailyPartEntries.companyId, companyId), eq(dailyPartEntries.equipmentId, equipmentId)));
 
-    const [eqInfo] = await db.select({ operationStartDate: equipment.operationStartDate, departureDate: equipment.departureDate }).from(equipment).where(and(eq(equipment.companyId, companyId), eq(equipment.id, equipmentId))).limit(1);
-    const opStart = eqInfo?.operationStartDate || "";
-    const opEnd = eqInfo?.departureDate || "";
-    const effectiveEntries = !opStart
-      ? []
-      : entries.filter((e: any) => e.entryDate >= opStart && (!opEnd || e.entryDate <= opEnd));
     const maintenanceGraceDays = await getMaintenanceGraceDays(companyId);
     const ap = calculateAppropriation(
-      effectiveEntries,
+      entries,
       referenceMonth,
       contractualMonthlyCents,
       periodStart,

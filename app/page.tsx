@@ -5746,7 +5746,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const eqSup = eqObsParts.find((s: string) => /^Supervisor:/i.test(s))?.replace(/^Supervisor:\s*/i, "") || "";
       set("N5", eqSup || "-");
       set("N6", eqEnc || "-");
-      set("E10", [data.equipment.operatorName, eqEnc ? "Enc.: " + eqEnc : "", eqSup ? "Sup.: " + eqSup : ""].filter(Boolean).join(" | ") || "-");
+      set("E10", data.equipment.operatorName || "-");
       set("L10", data.contract?.itemStartsAt?.split("-").reverse().join("/") || "-");
       const rawEqStatus = String(data.equipment.status || "").toLowerCase();
       const rescStatus = (rawEqStatus.includes("desmob") || rawEqStatus === "demobilized" || rawEqStatus === "inactive" || rawEqStatus === "terminated") ? "Desmobilizado" : "Ativo";
@@ -5835,7 +5835,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         }
       }
       // Garante a moldura externa cont?nua da p?gina em A3:Q{r(35)} e margem dupla interna em B3:B{r(35)}
-      const pageOuterBorder = { style: "thin" as const, color: { argb: "FF000000" } };
+      const pageOuterBorder = { style: "double" as const, color: { argb: "FF000000" } };
       for (let rowIdx = 3; rowIdx <= r(35); rowIdx++) {
         const aCell = sheet.getRow(rowIdx).getCell(1);
         aCell.border = { ...(aCell.border || {}), left: pageOuterBorder };

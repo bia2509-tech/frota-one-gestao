@@ -6024,7 +6024,7 @@ function ReportsPage() {
   const reportOptions = [
     ["Produtivo x Improdutivo", "Visão por tipo e equipamento; eficiência = trabalhado + à disposição; improdutivo = disposição + manutenção"],
     ["Composição da frota", "Frota completa (Ativos e Desmobilizados separados) em Excel e PDF"],
-    ["Composição da frota", "Frota completa (Ativos e Desmobilizados separados) em Excel e PDF"],
+  ["Estoque e consumo", "Entradas por NF (Atualizar estoque), saídas por O.S. e saldo atual"],
     ["Dashboard mensal de frota", "Frota, locadores, custos e manutenção no período"],
     ["Painel mensal de gestão", "Resumo executivo bilíngue de custos e desempenho"],
     ["Gastos por fornecedor e notas pagas", "Notas fiscais pagas, parciais e pendentes"],

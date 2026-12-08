@@ -1,4 +1,4 @@
-﻿import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   auditLog,
@@ -34,13 +34,16 @@ async function createOrGetConvoy(input: {
   capacityMilli?: number; openingBalanceMilli?: number; userId: string;
 }) {
   const db = getDb();
+try { await db.run(sql`ALTER TABLE fuel_convoys ADD COLUMN product_type TEXT`); } catch {}
+try { await db.run(sql`DROP TRIGGER IF EXISTS fuel_stock_movement_guard`); } catch {}
+try { await db.run(sql`UPDATE fuel_convoys SET convoy_number = COALESCE((SELECT e.fleet_number FROM equipment e WHERE e.id = fuel_convoys.equipment_id), convoy_number) WHERE company_id = ${companyId}`); } catch {}
   const [existing] = await db.select().from(fuelConvoys)
     .where(and(eq(fuelConvoys.companyId, input.companyId), eq(fuelConvoys.equipmentId, input.equipmentId))).limit(1);
   if (existing) return existing;
   const now = new Date().toISOString();
   const record = {
     id: crypto.randomUUID(), companyId: input.companyId, equipmentId: input.equipmentId,
-    convoyNumber: await nextConvoyNumber(input.companyId),
+    convoyNumber: String(input.fleetNumber || "").trim() || await nextConvoyNumber(input.companyId),
     maintenanceLocationId: input.maintenanceLocationId || null,
     maintenanceLocation: input.maintenanceLocation || null, costCenter: input.costCenter || null,
     supplierId: input.supplierId || null, capacityMilli: input.capacityMilli || 0,
@@ -64,13 +67,16 @@ export async function GET(request: Request) {
     const companyId = url.searchParams.get("companyId") || "";
     await requirePermission(companyId, url.searchParams.get("mode") === "credits" ? "invoices" : "fuel", "view");
     const db = getDb();
-    const eqAll = await db.select().from(equipment).where(eq(equipment.companyId, companyId)); const existingConvoys = await db.select().from(fuelConvoys).where(eq(fuelConvoys.companyId, companyId)); const existingEqIds = new Set(existingConvoys.map((c) => c.equipmentId)); let nextSeq = existingConvoys.length + 1; for (const eqItem of eqAll) { if (!existingEqIds.has(eqItem.id) && /COMBOIO|\bCOMB[-\s]?\d/i.test(`${eqItem.fleetNumber || ""} ${eqItem.equipmentType || ""} ${eqItem.description || ""}`)) { try { await db.insert(fuelConvoys).values({ id: crypto.randomUUID(), companyId, equipmentId: eqItem.id, convoyNumber: String(nextSeq++).padStart(4, "0"), maintenanceLocationId: null, maintenanceLocation: null, costCenter: eqItem.costCenter || eqItem.projectName || null, supplierId: null, capacityMilli: 6000000, openingBalanceMilli: 0, status: "active" }); } catch {} } }
+try { await db.run(sql`ALTER TABLE fuel_convoys ADD COLUMN product_type TEXT`); } catch {}
+try { await db.run(sql`DROP TRIGGER IF EXISTS fuel_stock_movement_guard`); } catch {}
+try { await db.run(sql`UPDATE fuel_convoys SET convoy_number = COALESCE((SELECT e.fleet_number FROM equipment e WHERE e.id = fuel_convoys.equipment_id), convoy_number) WHERE company_id = ${companyId}`); } catch {}
+    const eqAll = await db.select().from(equipment).where(eq(equipment.companyId, companyId)); const existingConvoys = await db.select().from(fuelConvoys).where(eq(fuelConvoys.companyId, companyId)); const existingEqIds = new Set(existingConvoys.map((c) => c.equipmentId)); let nextSeq = existingConvoys.length + 1; for (const eqItem of eqAll) { if (!existingEqIds.has(eqItem.id) && /COMBOIO|\bCOMB[-\s]?\d/i.test(`${eqItem.fleetNumber || ""} ${eqItem.equipmentType || ""} ${eqItem.description || ""}`)) { try { await db.insert(fuelConvoys).values({ id: crypto.randomUUID(), companyId, equipmentId: eqItem.id, convoyNumber: String(eqItem.fleetNumber || "").trim() || String(nextSeq++).padStart(4, "0"), maintenanceLocationId: null, maintenanceLocation: null, costCenter: eqItem.costCenter || eqItem.projectName || null, supplierId: null, capacityMilli: 6000000, openingBalanceMilli: 0, status: "active" }); } catch {} } }
     const [convoyRows, movementTotals, credits, history] = await Promise.all([
       db.select({
         id: fuelConvoys.id, equipmentId: fuelConvoys.equipmentId, convoyNumber: fuelConvoys.convoyNumber,
         maintenanceLocationId: fuelConvoys.maintenanceLocationId, maintenanceLocation: fuelConvoys.maintenanceLocation,
         costCenter: fuelConvoys.costCenter, supplierId: fuelConvoys.supplierId, capacityMilli: fuelConvoys.capacityMilli,
-        openingBalanceMilli: fuelConvoys.openingBalanceMilli, status: fuelConvoys.status,
+        openingBalanceMilli: fuelConvoys.openingBalanceMilli, productType: sql<string | null>`fuel_convoys.product_type`, status: fuelConvoys.status,
         fleetNumber: equipment.fleetNumber, plate: equipment.plate, description: equipment.description,
         supplierName: suppliers.name,
       }).from(fuelConvoys)
@@ -94,7 +100,7 @@ export async function GET(request: Request) {
         movementDate: fuelStockMovements.movementDate, quantityMilli: fuelStockMovements.quantityMilli,
         deltaMilli: fuelStockMovements.deltaMilli, totalCents: fuelStockMovements.totalCents,
         supplierName: suppliers.name, destinationEquipment: equipment.fleetNumber,
-        observation: fuelStockMovements.observation,
+        observation: fuelStockMovements.observation, externalDestination: sql<string | null>`(SELECT COALESCE(fe.external_asset_type || COALESCE(' - ' || fe.external_identifier, ''), fe.external_description) FROM fuel_entries fe WHERE fe.id = fuel_stock_movements.fuel_entry_id)`,
       }).from(fuelStockMovements).innerJoin(fuelConvoys, eq(fuelStockMovements.convoyId, fuelConvoys.id))
         .leftJoin(suppliers, eq(fuelStockMovements.supplierId, suppliers.id))
         .leftJoin(equipment, eq(fuelStockMovements.destinationEquipmentId, equipment.id))
@@ -103,7 +109,7 @@ export async function GET(request: Request) {
     const totals = new Map(movementTotals.map((row) => [row.convoyId, row]));
     const convoys = convoyRows.map((row) => {
       const movement = totals.get(row.id);
-      const balanceMilli = Math.max(0, row.openingBalanceMilli + Number(movement?.deltaMilli || 0));
+      const balanceMilli = row.openingBalanceMilli + Number(movement?.deltaMilli || 0);
       const percent = row.capacityMilli > 0 ? balanceMilli / row.capacityMilli * 100 : 0;
       return { ...row, balanceMilli, stockValueCents: Math.max(0, Number(movement?.valueCents || 0)), percent };
     });
@@ -118,11 +124,14 @@ export async function POST(request: Request) {
       costCenter?: string; supplierId?: string; capacity?: number; openingBalance?: number;
       creditNumber?: string; issueDate?: string; originalAmount?: number; fiscalInvoiceId?: string;
       convoyId?: string; quantity?: number; movementDate?: string; destinationEquipmentId?: string;
-      observation?: string; delta?: number; referenceKey?: string;
+      observation?: string; delta?: number; referenceKey?: string; productType?: string; assetKind?: string; externalAssetType?: string; externalIdentifier?: string; externalCompanyName?: string; externalDescription?: string;
     };
     const companyId = body.companyId || "";
     const action = body.action || "";
     const db = getDb();
+try { await db.run(sql`ALTER TABLE fuel_convoys ADD COLUMN product_type TEXT`); } catch {}
+try { await db.run(sql`DROP TRIGGER IF EXISTS fuel_stock_movement_guard`); } catch {}
+try { await db.run(sql`UPDATE fuel_convoys SET convoy_number = COALESCE((SELECT e.fleet_number FROM equipment e WHERE e.id = fuel_convoys.equipment_id), convoy_number) WHERE company_id = ${companyId}`); } catch {}
 
     if (action === "register-credit") {
       const access = await requirePermission(companyId, "invoices", "create");
@@ -153,11 +162,13 @@ export async function POST(request: Request) {
       const [existing] = await db.select().from(fuelConvoys).where(and(eq(fuelConvoys.companyId, companyId), eq(fuelConvoys.equipmentId, asset.id))).limit(1);
       if (existing) {
         const [movement] = await db.select({ id: fuelStockMovements.id }).from(fuelStockMovements).where(and(eq(fuelStockMovements.companyId, companyId), eq(fuelStockMovements.convoyId, existing.id))).limit(1);
-        const updated = { ...existing, maintenanceLocationId: location.id, maintenanceLocation: location.name, costCenter: body.costCenter?.trim() || asset.costCenter || asset.projectName || null, supplierId: body.supplierId || null, capacityMilli, openingBalanceMilli: movement ? existing.openingBalanceMilli : openingBalanceMilli, updatedAt: new Date().toISOString() };
+        const updated = { ...existing, maintenanceLocationId: location.id, maintenanceLocation: location.name, costCenter: body.costCenter?.trim() || asset.costCenter || asset.projectName || null, supplierId: body.supplierId || null, capacityMilli, openingBalanceMilli: movement ? existing.openingBalanceMilli : openingBalanceMilli, convoyNumber: String(asset.fleetNumber || existing.convoyNumber), updatedAt: new Date().toISOString() };
         await db.update(fuelConvoys).set(updated).where(and(eq(fuelConvoys.id, existing.id), eq(fuelConvoys.companyId, companyId)));
+if (body.productType !== undefined) { const pt = String(body.productType || '').trim() || null; try { await db.run(sql`UPDATE fuel_convoys SET product_type = ${pt} WHERE id = ${existing.id}`); } catch {} }
         return Response.json({ convoy: { ...updated, fleetNumber: asset.fleetNumber, plate: asset.plate, description: asset.description } });
       }
-      const convoy = await createOrGetConvoy({ companyId, equipmentId: asset.id, maintenanceLocationId: location.id, maintenanceLocation: location.name, costCenter: body.costCenter?.trim() || asset.costCenter || asset.projectName || null, supplierId: body.supplierId || null, capacityMilli, openingBalanceMilli, userId: access.user.userId });
+      const convoy = await createOrGetConvoy({ companyId, equipmentId: asset.id, fleetNumber: asset.fleetNumber, maintenanceLocationId: location.id, maintenanceLocation: location.name, costCenter: body.costCenter?.trim() || asset.costCenter || asset.projectName || null, supplierId: body.supplierId || null, capacityMilli, openingBalanceMilli, userId: access.user.userId } as any);
+if (body.productType !== undefined) { const pt = String(body.productType || '').trim() || null; try { await db.run(sql`UPDATE fuel_convoys SET product_type = ${pt} WHERE id = ${convoy.id}`); } catch {} }
       return Response.json({ convoy }, { status: 201 });
     }
 
@@ -172,21 +183,47 @@ export async function POST(request: Request) {
       if (!quantityMilli) return Response.json({ error: "Informe uma quantidade maior que zero." }, { status: 400 });
       const deltaMilli = action === "distribution" ? -quantityMilli : Math.round(Number(body.delta) * 1000);
       if (action === "adjustment" && !body.observation?.trim()) return Response.json({ error: "Informe o motivo do ajuste autorizado." }, { status: 400 });
-      if (balance + deltaMilli < 0) return Response.json({ error: "A movimentação supera o saldo disponível do comboio." }, { status: 409 });
+      // saldo negativo liberado
       try { await db.run(sql`DROP TRIGGER IF EXISTS fuel_stock_movement_guard`); } catch {}
       const movementId = crypto.randomUUID(), now = new Date().toISOString();
       let destination: typeof equipment.$inferSelect | undefined;
       let fuelEntry: typeof fuelEntries.$inferInsert | undefined;
       if (action === "distribution") {
-        if (!body.destinationEquipmentId) return Response.json({ error: "Selecione o equipamento de destino." }, { status: 400 });
-        [destination] = await db.select().from(equipment).where(and(eq(equipment.id, body.destinationEquipmentId), eq(equipment.companyId, companyId))).limit(1);
-        if (!destination) return Response.json({ error: "Equipamento de destino não pertence à empresa." }, { status: 400 });
+        const isExternal = body.assetKind === "external";
+        if (!isExternal) {
+          if (!body.destinationEquipmentId) return Response.json({ error: "Selecione o equipamento de destino." }, { status: 400 });
+          [destination] = await db.select().from(equipment).where(and(eq(equipment.id, body.destinationEquipmentId), eq(equipment.companyId, companyId))).limit(1);
+          if (!destination) return Response.json({ error: "Equipamento de destino não pertence à empresa." }, { status: 400 });
+        } else if (!String(body.externalAssetType || "").trim() && !String(body.externalDescription || "").trim()) {
+          return Response.json({ error: "Informe o tipo ou descrição do terceiro / equipamento menor." }, { status: 400 });
+        }
+        const [convoyProdRow] = await db.select({ productType: sql<string | null>`product_type` }).from(fuelConvoys).where(eq(fuelConvoys.id, convoy.id)).limit(1);
+        const convoyProduct = String(body.productType || convoyProdRow?.productType || "COMBUSTÍVEL").trim();
         const [valueRow] = await db.select({ value: sql<number>`coalesce(sum(case when ${fuelStockMovements.movementType} = 'receipt' then ${fuelStockMovements.totalCents} when ${fuelStockMovements.movementType} = 'distribution' then -${fuelStockMovements.totalCents} else 0 end), 0)` }).from(fuelStockMovements).where(and(eq(fuelStockMovements.companyId, companyId), eq(fuelStockMovements.convoyId, convoy.id)));
         const remainingValue = Math.max(0, Number(valueRow?.value || 0));
-        const unitPriceMilli = balance > 0 ? Math.round(remainingValue * 10000 / balance) : 0;
-        const totalCents = Math.round(quantityMilli * unitPriceMilli / 10000);
+        const unitPriceMilli = balance > 0 ? Math.round((remainingValue * 10000) / balance) : 0;
+        const totalCents = Math.round((quantityMilli * unitPriceMilli) / 10000);
         const [sequence] = await db.select({ value: sql<number>`coalesce(max(${fuelEntries.systemNumber}), 0)` }).from(fuelEntries).where(eq(fuelEntries.companyId, companyId));
-        fuelEntry = { id: crypto.randomUUID(), companyId, equipmentId: destination.id, systemNumber: Number(sequence?.value || 0) + 1, entryDate: body.movementDate, rn: null, station: `Comboio ${convoy.convoyNumber}`, maintenanceLocation: convoy.maintenanceLocation, driverName: null, product: "COMBUSTÍVEL", productCode: null, litersMilli: quantityMilli, unitPriceMilli, totalCents, kilometer: body.meterValue != null && String(body.meterValue).trim() !== "" && /km|od[o?]metro|ve[i?]culo|caminh|pickup|strada|hilux|car/i.test(String(destination.meterType || destination.equipmentType || "")) ? Number(String(body.meterValue).replace(",", ".")) : null, hourmeter: body.meterValue != null && String(body.meterValue).trim() !== "" && !/km|od[o?]metro|ve[i?]culo|caminh|pickup|strada|hilux|car/i.test(String(destination.meterType || destination.equipmentType || "")) ? Number(String(body.meterValue).replace(",", ".")) : null, status: "confirmed", source: "manual", importFileName: null, entryTime: null, requisitionCoupon: null, supplierId: convoy.supplierId, invoiceId: null, fuelConvoyId: convoy.id, costCenter: destination.costCenter || destination.projectName || convoy.costCenter, receiptObjectKey: null, originalExternalId: null, sourceFingerprint: body.referenceKey || null, transactionType: "distribution", createdBy: access.user.userId, createdAt: now };
+        const meterNum = body.meterValue != null && String(body.meterValue).trim() !== "" ? Number(String(body.meterValue).replace(",", ".")) : null;
+        const isKm = destination ? !/km|od[oô]metro|ve[ií]culo|caminh|pickup|strada|hilux|car/i.test(String(destination.meterType || destination.equipmentType || "")) : false;
+        fuelEntry = {
+          id: crypto.randomUUID(), companyId,
+          equipmentId: destination ? destination.id : null,
+          externalIdentifier: isExternal ? (String(body.externalIdentifier || "").trim() || null) : null,
+          externalAssetType: isExternal ? (String(body.externalAssetType || "").trim() || "Terceiro / Apoio") : null,
+          externalCompanyName: isExternal ? (String(body.externalCompanyName || "").trim() || null) : null,
+          externalDescription: isExternal ? (String(body.externalDescription || "").trim() || null) : null,
+          systemNumber: Number(sequence?.value || 0) + 1, entryDate: body.movementDate, rn: null,
+          station: `Comboio ${convoy.convoyNumber}`, maintenanceLocation: convoy.maintenanceLocation, driverName: null,
+          product: convoyProduct, productCode: null, litersMilli: quantityMilli, unitPriceMilli, totalCents,
+          kilometer: destination && meterNum != null && isKm ? meterNum : null,
+          hourmeter: destination && meterNum != null && !isKm ? meterNum : null,
+          status: "confirmed", source: "manual", importFileName: null, entryTime: null, requisitionCoupon: null,
+          supplierId: convoy.supplierId, invoiceId: null, fuelConvoyId: convoy.id,
+          costCenter: destination ? (destination.costCenter || destination.projectName || convoy.costCenter) : convoy.costCenter,
+          receiptObjectKey: null, originalExternalId: null, sourceFingerprint: body.referenceKey || null,
+          transactionType: "distribution", createdBy: access.user.userId, createdAt: now
+        };
       }
       const movement = { id: movementId, companyId, convoyId: convoy.id, movementType: action === "distribution" ? "distribution" as const : "adjustment" as const, movementDate: body.movementDate, quantityMilli, deltaMilli, unitPriceMilli: fuelEntry?.unitPriceMilli || 0, totalCents: fuelEntry?.totalCents || 0, supplierId: fuelEntry?.supplierId || convoy.supplierId, invoiceId: null, invoiceItemId: null, fuelEntryId: fuelEntry?.id || null, destinationEquipmentId: destination?.id || null, maintenanceLocation: convoy.maintenanceLocation, costCenter: convoy.costCenter, referenceKey: body.referenceKey?.trim() || null, observation: [body.meterValue != null && String(body.meterValue).trim() !== "" ? "HO/KM: " + String(body.meterValue).trim() : "", body.observation?.trim() || ""].filter(Boolean).join(" | ") || null, createdBy: access.user.userId, createdAt: now };
       for (const col of ["requisition_photo_object_key", "coupon_photo_object_key"]) { try { await db.run(sql.raw(`ALTER TABLE fuel_entries ADD COLUMN ${col} TEXT`)); } catch {} } try { await db.batch([...(fuelEntry ? [db.insert(fuelEntries).values(fuelEntry)] : []), db.insert(fuelStockMovements).values(movement)] as [any, ...any[]]); } catch (error) { const msg = error instanceof Error ? error.message : String(error); if (/UNIQUE constraint/i.test(msg)) return Response.json({ error: "Esta movimentação já foi registrada." }, { status: 409 }); return Response.json({ error: `Não foi possível registrar a distribuição (${msg}).` }, { status: 400 }); }
@@ -208,6 +245,7 @@ export async function POST(request: Request) {
       const obs = [coupon ? "Cupom: " + coupon : "", nf ? "NF: " + nf : "NF PENDENTE", String(body.observation || "").trim()].filter(Boolean).join(" | ");
       const movement = { id: crypto.randomUUID(), companyId, convoyId: convoy.id, movementType: "receipt" as const, movementDate: body.movementDate, quantityMilli, deltaMilli: quantityMilli, unitPriceMilli, totalCents, supplierId: body.supplierId || convoy.supplierId || null, invoiceId: null, invoiceItemId: null, fuelEntryId: null, destinationEquipmentId: null, maintenanceLocation: convoy.maintenanceLocation, costCenter: convoy.costCenter, referenceKey: coupon ? "CUPOM:" + convoy.id + ":" + coupon : null, observation: obs, createdBy: access.user.userId, createdAt: new Date().toISOString() };
       await db.insert(fuelStockMovements).values(movement);
+if (body.productType && String(body.productType).trim()) { const pt = String(body.productType).trim(); try { await db.run(sql`UPDATE fuel_convoys SET product_type = ${pt} WHERE id = ${convoy.id}`); } catch {} }
       return Response.json({ movement }, { status: 201 });
     }
     if (action === "attach-invoice") {

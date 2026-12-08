@@ -8009,6 +8009,7 @@ function ConvoyStockManager({ companyId, suppliers }: { companyId: string; suppl
 }
 
 function FuelCreditNotesManager({ companyId, suppliers }: { companyId: string; suppliers: { id: string; name: string }[] }) {
+  const [nfSubTab, setNfSubTab] = useState<"notas" | "credito" | "comboio">("notas");
   const [rows, setRows] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [supplierId, setSupplierId] = useState("");

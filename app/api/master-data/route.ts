@@ -53,11 +53,17 @@ export async function POST(request: Request) {
         }
         count++;
       }
-      for (let i = 0; i < ops.length; i += 25) {
-        const slice = ops.slice(i, i + 25);
+      for (let i = 0; i < ops.length; i += 8) {
+      const slice = ops.slice(i, i + 8);
+      try {
         if (slice.length === 1) await slice[0];
         else if (slice.length > 1) await (db as any).batch(slice);
+      } catch {
+        for (const op of slice) {
+          await op;
+        }
       }
+    }
       const updatedRows = t === "profissional" ? await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), or(eq(masterData.type, "profissional"), eq(masterData.type, "efetivo")))).orderBy(asc(masterData.name)) : await db.select().from(masterData).where(and(eq(masterData.companyId, companyId), eq(masterData.type, t))).orderBy(asc(masterData.name));
       return Response.json({ imported: count, dbTotal: updatedRows.length, records: updatedRows }, { headers: { "cache-control": "no-store, no-cache, must-revalidate", "cdn-cache-control": "no-store" } });
     }

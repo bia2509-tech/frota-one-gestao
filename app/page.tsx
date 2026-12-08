@@ -6660,58 +6660,19 @@ function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved
   const [statusMsg, setStatusMsg] = useState("");
   const [errMsg, setErrMsg] = useState("");
 
-  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setErrMsg(""); setStatusMsg("");
-    try {
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array", cellDates: false });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const matrix = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, defval: "" });
-      const norm = (v: any) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
-      let hIdx = 0;
-      for (let i = 0; i < Math.min(matrix.length, 15); i++) {
-        const r = (matrix[i] || []).map(norm);
-        if (r.some((x) => x.includes("NOME") || x.includes("COLABORADOR") || x.includes("FUNCIONARIO") || x.includes("PROFISSIONAL"))) { hIdx = i; break; }
-      }
-      const headers = (matrix[hIdx] || []).map(norm);
-      const findCol = (keys: string[]) => headers.findIndex((h) => keys.some((k) => h === k || h.includes(k)));
-      const idxMatr = findCol(["MATR", "CODIGO", "ID", "REGISTRO"]);
-      const idxNome = findCol(["NOME", "COLABORADOR", "FUNCIONARIO", "PROFISSIONAL"]);
-      const idxFunc = findCol(["FUNCAO", "CARGO", "ATIVIDADE", "ESPECIALIDADE"]);
-      const seen = new Set<string>();
-      const parsed: Array<{ code: string; name: string; job: string }> = [];
-      for (let i = hIdx + 1; i < matrix.length; i++) {
-        const r = matrix[i] || [];
-        const code = String(idxMatr >= 0 ? r[idxMatr] : r[0] || "").trim();
-        const name = String(idxNome >= 0 ? r[idxNome] : r[1] || "").trim();
-        const job = String(idxFunc >= 0 ? r[idxFunc] : r[2] || "").trim();
-        const key = norm(code) + "|" + norm(name);
-        if (!name || norm(name) === "NOME" || seen.has(key)) continue;
-        seen.add(key);
-        parsed.push({ code, name, job });
-      }
-      setRows(parsed);
-      setStatusMsg(`${parsed.length} colaborador(es) lido(s) (Matr?cula, Nome e Fun??o). Clique em "Salvar Efetivo no Banco".`);
-    } catch (err: any) {
-      setErrMsg(err?.message || "Erro ao ler a planilha.");
+  async function persistRecords(items: Array<{ code: string; name: string; job: string }>) {
+    if (!companyId) {
+      setErrMsg("Selecione uma empresa ativa no topo da tela antes de salvar.");
+      return false;
     }
-  }
-
-  function addManual() {
-    if (!manualName.trim()) { setErrMsg("Informe o Nome do colaborador."); return; }
+    if (!items.length) {
+      setErrMsg("Informe os dados do colaborador ou selecione uma planilha primeiro.");
+      return false;
+    }
+    setBusy(true);
     setErrMsg("");
-    setRows((prev) => [{ code: manualCode.trim(), name: manualName.trim(), job: manualJob.trim() }, ...prev]);
-    setManualCode(""); setManualName(""); setManualJob("");
-  }
-
-  async function saveAll() {
-    if (!companyId) { setErrMsg("Selecione uma empresa antes de salvar."); return; }
-    if (!rows.length) { setErrMsg("Adicione ou selecione uma planilha primeiro."); return; }
-    setBusy(true); setErrMsg(""); setStatusMsg("Salvando no banco...");
     try {
-      const payload = rows.map((r) => ({
+      const payload = items.map((r) => ({
         code: r.code,
         name: r.name,
         description: JSON.stringify({ job: r.job, professionalStatus: "Apto" }),
@@ -6719,8 +6680,11 @@ function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved
       }));
       let totalImported = 0;
       let dbTotal = 0;
-      const chunkSize = 100;
+      const chunkSize = 40;
+      const totalBatches = Math.ceil(payload.length / chunkSize);
       for (let i = 0; i < payload.length; i += chunkSize) {
+        const batchNum = Math.floor(i / chunkSize) + 1;
+        setStatusMsg(`Gravando lote ${batchNum} de ${totalBatches} no banco...`);
         const chunk = payload.slice(i, i + chunkSize);
         const response = await fetch("/api/master-data", {
           method: "POST",
@@ -6734,11 +6698,108 @@ function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved
       }
       setStatusMsg(`Concluído! ${totalImported} colaborador(es) gravado(s) com sucesso. Total no banco: ${dbTotal}.`);
       onSaved();
+      return true;
     } catch (err: any) {
       setErrMsg(err?.message || "Erro ao salvar no banco.");
+      setStatusMsg("");
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setErrMsg("");
+    setStatusMsg("Lendo arquivo...");
+    try {
+      const norm = (v: any) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+      let matrix: any[][] = [];
+      if (file.name.toLowerCase().endsWith(".csv") || file.name.toLowerCase().endsWith(".txt")) {
+        const rawText = await file.text();
+        const lines = rawText.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim().length > 0);
+        const firstLine = lines[0] || "";
+        const sep = (firstLine.match(/;/g)?.length || 0) > (firstLine.match(/,/g)?.length || 0) ? ";" : ",";
+        matrix = lines.map((line) => line.split(sep).map((cell) => cell.replace(/^"|"$/g, "").trim()));
+      } else {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array", cellDates: false });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        matrix = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, defval: "" });
+      }
+
+      let hIdx = 0;
+      for (let i = 0; i < Math.min(matrix.length, 15); i++) {
+        const r = (matrix[i] || []).map(norm);
+        if (r.some((x) => x.includes("NOME") || x.includes("COLABORADOR") || x.includes("FUNCIONARIO") || x.includes("PROFISSIONAL"))) {
+          hIdx = i;
+          break;
+        }
+      }
+      const headers = (matrix[hIdx] || []).map(norm);
+      const findCol = (keys: string[]) => headers.findIndex((h) => keys.some((k) => h === k || h.includes(k)));
+      const idxMatr = findCol(["MATR", "CODIGO", "ID", "REGISTRO"]);
+      const idxNome = findCol(["NOME", "COLABORADOR", "FUNCIONARIO", "PROFISSIONAL"]);
+      const idxFunc = findCol(["FUNCAO", "CARGO", "ATIVIDADE", "ESPECIALIDADE"]);
+
+      const seen = new Set<string>();
+      const parsed: Array<{ code: string; name: string; job: string }> = [];
+      for (let i = hIdx + 1; i < matrix.length; i++) {
+        const r = matrix[i] || [];
+        const code = String(idxMatr >= 0 ? r[idxMatr] : r[0] || "").trim();
+        const name = String(idxNome >= 0 ? r[idxNome] : r[1] || "").trim();
+        const job = String(idxFunc >= 0 ? r[idxFunc] : r[2] || "").trim();
+        const nName = norm(name);
+        const nCode = norm(code);
+        if (!name || nName === "NOME" || nCode === "MATR" || nCode === "MATRICULA") continue;
+        const key = nCode + "|" + nName;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        parsed.push({ code, name, job });
+      }
+      setRows(parsed);
+      if (!parsed.length) {
+        setStatusMsg("");
+        setErrMsg("Nenhum colaborador válido encontrado. Verifique se o arquivo possui colunas MATR, NOME e FUNCAO.");
+      } else {
+        setStatusMsg(`${parsed.length} colaborador(es) lido(s) com sucesso. Clique em "Salvar Planilha no Banco" para gravar.`);
+      }
+    } catch (err: any) {
+      setStatusMsg("");
+      setErrMsg(err?.message || "Erro ao ler a planilha.");
+    }
+  }
+
+  async function saveManualDirect() {
+    if (!manualName.trim()) {
+      setErrMsg("Informe o Nome do colaborador.");
+      return;
+    }
+    const item = { code: manualCode.trim(), name: manualName.trim(), job: manualJob.trim() };
+    const ok = await persistRecords([item]);
+    if (ok) {
+      setManualCode("");
+      setManualName("");
+      setManualJob("");
+    }
+  }
+
+  async function saveAll() {
+    const ok = await persistRecords(rows);
+    if (ok) setRows([]);
+  }
+
+  function downloadTemplate() {
+    const csv = "\uFEFFMATR,NOME,FUNCAO\n14956,TONY CHEN,TRADUTOR\n14979,GENEILSON ARAUJO DE SOUZA,MOTORISTA DE CAMINHÃO\n";
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "modelo-efetivo-frota-one.csv";
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -6749,33 +6810,69 @@ function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved
           <p className="text-sm text-slate-600">Salva diretamente no banco da empresa ativa e alimenta Condutor, Encarregado e Supervisor.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={downloadTemplate} className="btn-secondary">
+            Baixar Modelo
+          </button>
           <label className="btn-secondary cursor-pointer">
             Selecionar Planilha (.xlsx / .csv)
-            <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFile} />
+            <input type="file" accept=".xlsx,.xls,.csv,.txt" className="hidden" onChange={handleFile} />
           </label>
-          <button type="button" disabled={busy || !rows.length} onClick={saveAll} className="btn-primary bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50">
-            {busy ? "Gravando no banco..." : `Salvar Efetivo no Banco (${rows.length})`}
+          <button
+            type="button"
+            disabled={busy || !rows.length}
+            onClick={saveAll}
+            className="btn-primary bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {busy ? "Gravando..." : `Salvar Planilha no Banco (${rows.length})`}
           </button>
         </div>
       </div>
-      <div className="mt-3 grid gap-2 md:grid-cols-4">
-        <input className="input bg-white" placeholder="Matrícula" value={manualCode} onChange={(e) => setManualCode(e.target.value)} />
-        <input className="input bg-white md:col-span-1" placeholder="Nome completo *" value={manualName} onChange={(e) => setManualName(e.target.value)} />
-        <input className="input bg-white" placeholder="Função / Cargo" value={manualJob} onChange={(e) => setManualJob(e.target.value)} />
-        <button type="button" onClick={addManual} className="btn-secondary justify-center">+ Incluir na lista</button>
+
+      <div className="mt-4 grid gap-2 sm:grid-cols-4">
+        <input
+          className="field"
+          placeholder="Matrícula (ex: 14956 ou PJ)"
+          value={manualCode}
+          onChange={(e) => setManualCode(e.target.value)}
+        />
+        <input
+          className="field"
+          placeholder="Nome completo *"
+          value={manualName}
+          onChange={(e) => setManualName(e.target.value)}
+        />
+        <input
+          className="field"
+          placeholder="Função / Cargo"
+          value={manualJob}
+          onChange={(e) => setManualJob(e.target.value)}
+        />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={saveManualDirect}
+          className="btn-primary bg-slate-800 hover:bg-slate-900 disabled:opacity-50"
+        >
+          {busy ? "Salvando..." : "+ Salvar Colaborador"}
+        </button>
       </div>
-      {statusMsg && <div className="mt-3 rounded-lg border border-emerald-300 bg-emerald-100/80 px-3 py-2 text-sm font-semibold text-emerald-900">{statusMsg}</div>}
-      {errMsg && <div className="mt-3 rounded-lg border border-red-300 bg-red-100 px-3 py-2 text-sm font-semibold text-red-800">{errMsg}</div>}
+
+      {statusMsg && <div className="mt-3 rounded-lg bg-emerald-100 px-3 py-2 text-sm font-medium text-emerald-900">{statusMsg}</div>}
+      {errMsg && <div className="mt-3 rounded-lg bg-rose-100 px-3 py-2 text-sm font-medium text-rose-900">{errMsg}</div>}
+
       {rows.length > 0 && (
-        <div className="mt-4 max-h-96 overflow-auto rounded-lg border border-slate-200 bg-white">
+        <div className="mt-4 max-h-64 overflow-auto rounded-lg border border-slate-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 bg-slate-100 text-xs uppercase text-slate-600">
-              <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Matrícula</th><th className="px-3 py-2">Nome</th><th className="px-3 py-2">Função</th></tr>
+              <tr>
+                <th className="px-3 py-2">Matrícula</th>
+                <th className="px-3 py-2">Nome</th>
+                <th className="px-3 py-2">Função</th>
+              </tr>
             </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i} className="border-t border-slate-100">
-                  <td className="px-3 py-1.5 text-slate-400">{i + 1}</td>
+            <tbody className="divide-y divide-slate-100">
+              {rows.map((r, idx) => (
+                <tr key={idx}>
                   <td className="px-3 py-1.5 font-mono text-xs">{r.code || "-"}</td>
                   <td className="px-3 py-1.5 font-semibold">{r.name}</td>
                   <td className="px-3 py-1.5">{r.job || "-"}</td>
@@ -6788,6 +6885,7 @@ function EfetivoDirectPanel({ companyId, onSaved }: { companyId: string; onSaved
     </section>
   );
 }
+
 function ProductCatalog({ companyId, companies, onCompany, onBack }: { companyId: string; companies: any[]; onCompany: (id: string) => void; onBack: () => void }) {
   const empty = { code: "", name: "", unit: "UN", category: "", itemType: "product", application: "", manufacturerReference: "" };
   const formRef = useRef<HTMLElement | null>(null);

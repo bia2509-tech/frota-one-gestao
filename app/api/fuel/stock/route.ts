@@ -133,6 +133,30 @@ try { await db.run(sql`ALTER TABLE fuel_convoys ADD COLUMN product_type TEXT`); 
 try { await db.run(sql`DROP TRIGGER IF EXISTS fuel_stock_movement_guard`); } catch {}
 try { await db.run(sql`UPDATE fuel_convoys SET convoy_number = COALESCE((SELECT e.fleet_number FROM equipment e WHERE e.id = fuel_convoys.equipment_id), convoy_number) WHERE company_id = ${companyId}`); } catch {}
 
+    if (action === "update-credit") {
+        const access = await requirePermission(companyId, "invoices", "update");
+        if (!body.creditId || !body.supplierId || !body.creditNumber?.trim() || !isDate(body.issueDate) || !(Number(body.originalAmount) > 0))
+          return Response.json({ error: "Dados obrigatórios inválidos para editar a nota de crédito." }, { status: 400 });
+        const [existing] = await db.select().from(fiscalCreditNotes).where(and(eq(fiscalCreditNotes.id, body.creditId), eq(fiscalCreditNotes.companyId, companyId))).limit(1);
+        if (!existing) return Response.json({ error: "Nota de crédito não encontrada." }, { status: 404 });
+        const usedCents = Math.max(0, Number(existing.originalCents || 0) - Number(existing.remainingCents || 0));
+        const newOriginalCents = Math.round(Number(body.originalAmount) * 100);
+        if (newOriginalCents < usedCents)
+          return Response.json({ error: `O valor original não pode ser menor que o valor já utilizado (${(usedCents / 100).toFixed(2)}).` }, { status: 400 });
+        const newRemainingCents = newOriginalCents - usedCents;
+        const updated = {
+          supplierId: body.supplierId,
+          fiscalInvoiceId: body.fiscalInvoiceId || existing.fiscalInvoiceId || null,
+          creditNumber: body.creditNumber.trim(),
+          issueDate: body.issueDate,
+          originalCents: newOriginalCents,
+          remainingCents: newRemainingCents,
+          status: newRemainingCents > 0 ? ("available" as const) : ("exhausted" as const),
+        };
+        await db.update(fiscalCreditNotes).set(updated).where(and(eq(fiscalCreditNotes.id, existing.id), eq(fiscalCreditNotes.companyId, companyId)));
+        return Response.json({ credit: { ...existing, ...updated } });
+      }
+
     if (action === "register-credit") {
       const access = await requirePermission(companyId, "invoices", "create");
       if (!body.supplierId || !body.creditNumber?.trim() || !isDate(body.issueDate) || !(Number(body.originalAmount) > 0))

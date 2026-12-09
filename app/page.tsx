@@ -5780,8 +5780,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         [19, "DIAS TRABALHADOS 工作天数", ap.counts.T, ap.counts.T * Number(ap.dailyValueCents || 0) / 100],
         [20, "DIAS À DISPOSIÇÃO 可用天数", ap.counts.D, ap.counts.D * Number(ap.dailyValueCents || 0) / 100],
         [21, "DIAS EM MANUTENÇÃO 维护天数", (ap.counts.M + ap.counts.AB), (ap.counts.M + ap.counts.AB) * Number(ap.dailyValueCents || 0) / 100],
-        [22, "DIAS ABONADO - AVARIA 故障免扣天数", ap.counts.AB, ap.counts.AB * Number(ap.dailyValueCents || 0) / 100],
-        [23, "TOTAL DE DIAS", summaryTotalDays(), Number(ap.payableCents || 0) / 100],
+        [22, "TOTAL DE DIAS", summaryTotalDays(), Number(ap.payableCents || 0) / 100],
       ] as [number, string, number, number][];
       for (const [base, label, daysCount, amount] of summaryLabels) {
         const rowNum = r(base);
@@ -5797,7 +5796,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         const adjAmount = (rawMonthlyOpCents > 0 && pureEquipMonthlyCents !== rawMonthlyRentCents && rawMonthlyRentCents > 0) ? Number(((amount * pureEquipMonthlyCents) / rawMonthlyRentCents).toFixed(2)) : amount;
         set(`I${rowNum}`, adjAmount, '"R$" #,##0.00');
       }
-      const doubleRows = [totalRow, r(18), r(23), r(24), r(29), r(32), r(33)];
+      const doubleRows = [totalRow, r(18), r(22), r(23), r(28), r(31), r(32)];
       for (const dRowIdx of doubleRows) {
         const dRow = sheet.getRow(dRowIdx);
         for (let col = 3; col <= 17; col++) {
@@ -5817,11 +5816,11 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         ["I", 7, data.movement?.type === "mobilization" ? Number(data.movement.valueCents || 0) / 100 : 0],
         ["I", 8, data.movement?.type === "demobilization" ? Number(data.movement.valueCents || 0) / 100 : 0],
       ] as [string, number, number][];
-      for (const [column, offset, value] of extraSummary) set(`${column}${r(20 + offset)}`, value, '"R$" #,##0.00');
-      set(`H${r(25)}`, rawMonthlyOpCents > 0 ? ((Number(data.totals?.workedDays || 0) + Number(data.totals?.standbyDays || 0) + Number(data.totals?.maintenanceDays || 0)) || 30) : 0, "General");
-      set(`H${r(30)}`, otherDiscountCents / 100, '"R$" #,##0.00');
-      set(`H${r(31)}`, partsDiscountCents / 100, '"R$" #,##0.00');
-      set(`H${r(32)}`, totalDiscountCents / 100, '"R$" #,##0.00');
+      for (const [column, offset, value] of extraSummary) set(`${column}${r(19 + offset)}`, value, '"R$" #,##0.00');
+      set(`H${r(24)}`, rawMonthlyOpCents > 0 ? ((Number(data.totals?.workedDays || 0) + Number(data.totals?.standbyDays || 0) + Number(data.totals?.maintenanceDays || 0)) || 30) : 0, "General");
+      set(`H${r(29)}`, otherDiscountCents / 100, '"R$" #,##0.00');
+      set(`H${r(30)}`, partsDiscountCents / 100, '"R$" #,##0.00');
+      set(`H${r(31)}`, totalDiscountCents / 100, '"R$" #,##0.00');
 
       const equipGrossCents = (rawMonthlyOpCents > 0 && totalGrossCents > rawMonthlyOpCents) ? (totalGrossCents - rawMonthlyOpCents) : totalGrossCents;
       const finalGrossCents = equipGrossCents + laborProportionalCents + companyPartsServicesCents;
@@ -5830,18 +5829,18 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         finalGrossCents - Number((typeof fuelCostCents !== "undefined" ? fuelCostCents : (financial?.fuelCostCents || financial?.fuelCents || 0))) - Number(tireWashCents || 0) - companyPartsServicesCents - Number(totalDiscountCents || 0)
       );
       set("O8", finalNetCents / 100, '"R$" #,##0.00');
-      set(`H${r(34)}`, {
-        formula: `K${totalRow}+I${r(23)}+I${r(24)}+I${r(25)}+I${r(26)}+I${r(27)}+I${r(28)}`,
+      set(`H${r(33)}`, {
+        formula: `K${totalRow}+I${r(22)}+I${r(23)}+I${r(24)}+I${r(25)}+I${r(26)}+I${r(27)}`,
         result: Number((finalGrossCents / 100).toFixed(2))
       }, '"R$" #,##0.00');
-      set(`H${r(34)}`, {
-        formula: `H${r(33)}-K${totalRow}-I${r(26)}-H${r(32)}`,
+      set(`H${r(33)}`, {
+        formula: `H${r(32)}-K${totalRow}-I${r(25)}-H${r(31)}`,
         result: Number((finalNetCents / 100).toFixed(2))
       }, '"R$" #,##0.00');
       const contractMonthlyLabor = Number(data.contract?.monthlyOperatorCents || 0) / 100;
       set("N1", contractMonthlyLabor, '"R$" #,##0.00');
-      set(`H${r(25)}`, { formula: `H${r(23)}` }, "General");
-      set(`I${r(25)}`, { formula: `$N$1/30*H${r(25)}` }, '"R$" #,##0.00');
+      set(`H${r(24)}`, { formula: `H${r(22)}` }, "General");
+      set(`I${r(24)}`, { formula: `$N$1/30*H${r(24)}` }, '"R$" #,##0.00');
       set(`N${r(20)}`, totalDistance, "General"); set(`N${r(21)}`, allFuelLiters, "#,##0.000");
       set(`N${r(22)}`, allFuelLiters ? totalDistance / allFuelLiters : 0, "General"); set(`N${r(23)}`, Number(data.fuel?.totalCents || 0) / 100, '"R$" #,##0.00');
       set(`N${r(24)}`, allFuelLiters ? Number(data.fuel?.totalCents || 0) / 100 / allFuelLiters : 0, '"R$" #,##0.00'); set(`N${r(25)}`, totalGrossCents / 100 / 30, '"R$" #,##0.00');

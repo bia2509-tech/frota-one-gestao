@@ -99,7 +99,7 @@ export function calculateAppropriation(
     dailyValueCents,
     monthlyRentCents,
     discountCents,
-    payableCents: Math.min(monthlyRentCents, paidDays * dailyValueCents),
+    payableCents: paidDays >= 30 ? monthlyRentCents : Math.min(monthlyRentCents, paidDays * dailyValueCents),
     occurrences: occurrenceReport,
   };
 }

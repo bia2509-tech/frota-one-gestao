@@ -5823,14 +5823,19 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       set(`H${r(31)}`, partsDiscountCents / 100, '"R$" #,##0.00');
       set(`H${r(32)}`, totalDiscountCents / 100, '"R$" #,##0.00');
 
-      const equipGrossCents = (rawMonthlyOpCents > 0 && totalGrossCents > rawMonthlyOpCents) ? (totalGrossCents - rawMonthlyOpCents) : totalGrossCents;
-      const finalGrossCents = equipGrossCents + laborProportionalCents + companyPartsServicesCents;
-      const finalNetCents = Math.max(
-        0,
-        finalGrossCents - Number((typeof fuelCostCents !== "undefined" ? fuelCostCents : (financial?.fuelCostCents || financial?.fuelCents || 0))) - Number(tireWashCents || 0) - companyPartsServicesCents - Number(totalDiscountCents || 0)
-      );
+      const safeFuelCents = Number(data.fuel?.totalCents || 0);
+      const safeTireWashCents = Number(tireWashCents || 0);
+      const safeReimbCents = Number(reimbursementCents || 0);
+      const safeMoveCents = Number(data.movement?.valueCents || 0);
+      const safeLaborCents = Number(laborProportionalCents || 0);
+      const safePartsCents = Number(companyPartsServicesCents || 0);
+      const safePayableCents = Number(ap.payableCents || 0);
+      const safeDiscountCents = Number(totalDiscountCents || 0);
+      const finalGrossCents = safePayableCents + safeReimbCents + safeLaborCents + safeTireWashCents + safeMoveCents + safeFuelCents + safePartsCents;
+      const finalNetCents = Math.max(0, finalGrossCents - safeFuelCents - safeTireWashCents - safePartsCents - safeDiscountCents);
+
       set("O8", finalNetCents / 100, '"R$" #,##0.00');
-      set(`H${r(34)}`, {
+      set(`H${r(33)}`, {
         formula: `K${totalRow}+I${r(23)}+I${r(24)}+I${r(25)}+I${r(26)}+I${r(27)}+I${r(28)}`,
         result: Number((finalGrossCents / 100).toFixed(2))
       }, '"R$" #,##0.00');
@@ -5838,7 +5843,6 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         formula: `H${r(33)}-K${totalRow}-I${r(26)}-H${r(32)}`,
         result: Number((finalNetCents / 100).toFixed(2))
       }, '"R$" #,##0.00');
-      const contractMonthlyLabor = Number(data.contract?.monthlyOperatorCents || 0) / 100;
       set("N1", contractMonthlyLabor, '"R$" #,##0.00');
       set(`H${r(25)}`, { formula: `H${r(23)}` }, "General");
       set(`I${r(25)}`, { formula: `$N$1/30*H${r(25)}` }, '"R$" #,##0.00');

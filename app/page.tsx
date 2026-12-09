@@ -8187,23 +8187,4 @@ function FuelCreditNotesManager({ companyId, suppliers }: { companyId: string; s
     {open && <form onSubmit={save} className="mt-3 space-y-3 rounded-lg bg-slate-50 p-4 border border-slate-200"><div className="grid gap-3 md:grid-cols-2"><label className="text-sm font-semibold">Importar da Nota Fiscal já registrada (opcional)<select className="input mt-1 bg-white" value={fiscalInvoiceId} onChange={(e) => handleSelectInvoice(e.target.value)}><option value="">— Selecione uma NF lançada —</option>{invoicesList.map((inv: any) => <option key={inv.id} value={inv.id}>NF {inv.invoiceNumber} • {inv.supplierName} • {(Number(inv.totalCents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</option>)}</select></label><label className="text-sm font-semibold">Produtos / Combustível vinculados<input readOnly className="input mt-1 bg-slate-100 text-slate-700" value={productInfo || "Preenchido ao selecionar a NF"} /></label></div><div className="grid gap-3 md:grid-cols-5"><label className="text-sm font-semibold">Fornecedor<select required className="input mt-1" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}><option value="">Selecione</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label className="text-sm font-semibold">Número da nota<input required className="input mt-1" value={number} onChange={(e) => setNumber(e.target.value)}/></label><label className="text-sm font-semibold">Data<input required type="date" className="input mt-1" value={date} onChange={(e) => setDate(e.target.value)}/></label><label className="text-sm font-semibold">Valor original (R$)<input required min="0.01" step="0.01" type="number" className="input mt-1" value={amount} onChange={(e) => setAmount(e.target.value)}/></label><div className="flex items-end"><button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Salvando..." : "Salvar e gerar FATURA"}</button></div></div></form>}
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>;
-}</div>;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

@@ -5779,8 +5779,9 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       const summaryLabels = [
         [19, "DIAS TRABALHADOS 工作天数", ap.counts.T, ap.counts.T * Number(ap.dailyValueCents || 0) / 100],
         [20, "DIAS À DISPOSIÇÃO 可用天数", ap.counts.D, ap.counts.D * Number(ap.dailyValueCents || 0) / 100],
-        [21, "DIAS EM MANUTENÇÃO 维护天数", ap.counts.M, Number(ap.discountCents || 0) / 100],
-        [22, "TOTAL DE DIAS", summaryTotalDays(), Number(ap.payableCents || 0) / 100],
+        [21, "DIAS EM MANUTENÇÃO 维护天数", (ap.counts.M + ap.counts.AB), (ap.counts.M + ap.counts.AB) * Number(ap.dailyValueCents || 0) / 100],
+        [22, "DIAS ABONADO - AVARIA 故障免扣天数", ap.counts.AB, ap.counts.AB * Number(ap.dailyValueCents || 0) / 100],
+        [23, "TOTAL DE DIAS", summaryTotalDays(), Number(ap.payableCents || 0) / 100],
       ] as [number, string, number, number][];
       for (const [base, label, daysCount, amount] of summaryLabels) {
         const rowNum = r(base);
@@ -5797,17 +5798,17 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         set(`I${rowNum}`, adjAmount, '"R$" #,##0.00');
       }
       const doubleRows = [totalRow, r(18), r(23), r(24), r(29), r(32), r(33)];
-    for (const dRowIdx of doubleRows) {
-      const dRow = sheet.getRow(dRowIdx);
-      for (let col = 3; col <= 17; col++) {
-        const cell = dRow.getCell(col);
-        const b = cell.border ? JSON.parse(JSON.stringify(cell.border)) : {};
-        b.top = { style: "thin", color: { argb: "FF000000" } };
-        b.bottom = { style: "thin", color: { argb: "FF000000" } };
-        cell.border = b;
+      for (const dRowIdx of doubleRows) {
+        const dRow = sheet.getRow(dRowIdx);
+        for (let col = 3; col <= 17; col++) {
+          const cell = dRow.getCell(col);
+          const b = cell.border ? JSON.parse(JSON.stringify(cell.border)) : {};
+          b.top = { style: "thin", color: { argb: "FF000000" } };
+          b.bottom = { style: "thin", color: { argb: "FF000000" } };
+          cell.border = b;
+        }
       }
-    }
-    const laborProportionalCents = Math.round((rawMonthlyOpCents / 30) * ((Number(data.totals?.workedDays || 0) + Number(data.totals?.standbyDays || 0) + Number(data.totals?.maintenanceDays || 0)) || 30));
+      const laborProportionalCents = Math.round((rawMonthlyOpCents / 30) * ((Number(data.totals?.workedDays || 0) + Number(data.totals?.standbyDays || 0) + Number(data.totals?.maintenanceDays || 0)) || 30));
       const companyPartsServicesCents = Number(financial?.companyPartsServicesCents || 0);
       const extraSummary = [
         ["I", 4, reimbursementCents / 100],

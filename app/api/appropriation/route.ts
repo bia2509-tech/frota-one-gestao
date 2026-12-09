@@ -22,7 +22,7 @@ export async function GET(request: Request) {
       return Response.json({ error: "Período inicial e final inválido." }, { status: 400 });
     if (!["normal", "mobilization", "demobilization"].includes(movementType))
       return Response.json({ error: "Tipo de movimentação inválido." }, { status: 400 });
-    const db = getDb();
+    const db = getDb(); try { await db.run(sql`UPDATE fuel_entries SET station = 'Comboio ' || COALESCE((SELECT e.fleet_number FROM fuel_convoys fc JOIN equipment e ON e.id = fc.equipment_id WHERE fc.id = fuel_entries.fuel_convoy_id), '') WHERE company_id = ${companyId} AND fuel_convoy_id IS NOT NULL AND station LIKE 'Comboio 0%'`); } catch {}
     const [asset] = await db
       .select()
       .from(equipment)

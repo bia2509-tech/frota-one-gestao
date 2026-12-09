@@ -47,7 +47,10 @@ export function calculateAppropriation(
   const totalMaintenanceEligibleDays = monthEntries.filter(
     (e) => e.status === "M" && financialDay(e.entryDate),
   ).length;
-  const isMonthMaintenanceDiscounted = totalMaintenanceEligibleDays > maintenanceGraceDays;
+  const totalAbonoEligibleDays = monthEntries.filter(
+    (e) => e.status === "AB" && financialDay(e.entryDate),
+  ).length;
+  const isMonthMaintenanceDiscounted = (totalMaintenanceEligibleDays + totalAbonoEligibleDays) > maintenanceGraceDays;
 
   const occurrenceReport = occurrences
     .map((group) => {

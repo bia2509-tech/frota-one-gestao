@@ -36,7 +36,10 @@ async function createOrGetConvoy(input: {
   const db = getDb();
 try { await db.run(sql`ALTER TABLE fuel_convoys ADD COLUMN product_type TEXT`); } catch {}
 try { await db.run(sql`DROP TRIGGER IF EXISTS fuel_stock_movement_guard`); } catch {}
-try { await db.run(sql`UPDATE fuel_convoys SET convoy_number = COALESCE((SELECT e.fleet_number FROM equipment e WHERE e.id = fuel_convoys.equipment_id), convoy_number) WHERE company_id = ${companyId}`); } catch {}
+try {
+    await db.run(sql`UPDATE fuel_convoys SET convoy_number = COALESCE((SELECT e.fleet_number FROM equipment e WHERE e.id = fuel_convoys.equipment_id), convoy_number) WHERE company_id = ${companyId}`);
+    await db.run(sql`UPDATE fuel_entries SET station = 'Comboio ' || COALESCE((SELECT e.fleet_number FROM fuel_convoys fc JOIN equipment e ON e.id = fc.equipment_id WHERE fc.id = fuel_entries.fuel_convoy_id), '') WHERE company_id = ${companyId} AND fuel_convoy_id IS NOT NULL AND EXISTS (SELECT 1 FROM fuel_convoys fc JOIN equipment e ON e.id = fc.equipment_id WHERE fc.id = fuel_entries.fuel_convoy_id AND e.fleet_number IS NOT NULL)`);
+  } catch {}
   const [existing] = await db.select().from(fuelConvoys)
     .where(and(eq(fuelConvoys.companyId, input.companyId), eq(fuelConvoys.equipmentId, input.equipmentId))).limit(1);
   if (existing) return existing;
@@ -69,7 +72,10 @@ export async function GET(request: Request) {
     const db = getDb();
 try { await db.run(sql`ALTER TABLE fuel_convoys ADD COLUMN product_type TEXT`); } catch {}
 try { await db.run(sql`DROP TRIGGER IF EXISTS fuel_stock_movement_guard`); } catch {}
-try { await db.run(sql`UPDATE fuel_convoys SET convoy_number = COALESCE((SELECT e.fleet_number FROM equipment e WHERE e.id = fuel_convoys.equipment_id), convoy_number) WHERE company_id = ${companyId}`); } catch {}
+try {
+    await db.run(sql`UPDATE fuel_convoys SET convoy_number = COALESCE((SELECT e.fleet_number FROM equipment e WHERE e.id = fuel_convoys.equipment_id), convoy_number) WHERE company_id = ${companyId}`);
+    await db.run(sql`UPDATE fuel_entries SET station = 'Comboio ' || COALESCE((SELECT e.fleet_number FROM fuel_convoys fc JOIN equipment e ON e.id = fc.equipment_id WHERE fc.id = fuel_entries.fuel_convoy_id), '') WHERE company_id = ${companyId} AND fuel_convoy_id IS NOT NULL AND EXISTS (SELECT 1 FROM fuel_convoys fc JOIN equipment e ON e.id = fc.equipment_id WHERE fc.id = fuel_entries.fuel_convoy_id AND e.fleet_number IS NOT NULL)`);
+  } catch {}
     const eqAll = await db.select().from(equipment).where(eq(equipment.companyId, companyId)); const existingConvoys = await db.select().from(fuelConvoys).where(eq(fuelConvoys.companyId, companyId)); const existingEqIds = new Set(existingConvoys.map((c) => c.equipmentId)); let nextSeq = existingConvoys.length + 1; for (const eqItem of eqAll) { if (!existingEqIds.has(eqItem.id) && /COMBOIO|\bCOMB[-\s]?\d/i.test(`${eqItem.fleetNumber || ""} ${eqItem.equipmentType || ""} ${eqItem.description || ""}`)) { try { await db.insert(fuelConvoys).values({ id: crypto.randomUUID(), companyId, equipmentId: eqItem.id, convoyNumber: String(eqItem.fleetNumber || "").trim() || String(nextSeq++).padStart(4, "0"), maintenanceLocationId: null, maintenanceLocation: null, costCenter: eqItem.costCenter || eqItem.projectName || null, supplierId: null, capacityMilli: 6000000, openingBalanceMilli: 0, status: "active" }); } catch {} } }
     const [convoyRows, movementTotals, credits, history] = await Promise.all([
       db.select({
@@ -131,7 +137,10 @@ export async function POST(request: Request) {
     const db = getDb();
 try { await db.run(sql`ALTER TABLE fuel_convoys ADD COLUMN product_type TEXT`); } catch {}
 try { await db.run(sql`DROP TRIGGER IF EXISTS fuel_stock_movement_guard`); } catch {}
-try { await db.run(sql`UPDATE fuel_convoys SET convoy_number = COALESCE((SELECT e.fleet_number FROM equipment e WHERE e.id = fuel_convoys.equipment_id), convoy_number) WHERE company_id = ${companyId}`); } catch {}
+try {
+    await db.run(sql`UPDATE fuel_convoys SET convoy_number = COALESCE((SELECT e.fleet_number FROM equipment e WHERE e.id = fuel_convoys.equipment_id), convoy_number) WHERE company_id = ${companyId}`);
+    await db.run(sql`UPDATE fuel_entries SET station = 'Comboio ' || COALESCE((SELECT e.fleet_number FROM fuel_convoys fc JOIN equipment e ON e.id = fc.equipment_id WHERE fc.id = fuel_entries.fuel_convoy_id), '') WHERE company_id = ${companyId} AND fuel_convoy_id IS NOT NULL AND EXISTS (SELECT 1 FROM fuel_convoys fc JOIN equipment e ON e.id = fc.equipment_id WHERE fc.id = fuel_entries.fuel_convoy_id AND e.fleet_number IS NOT NULL)`);
+  } catch {}
 
     if (action === "update-credit") {
         const access = await requirePermission(companyId, "invoices", "update");
@@ -200,6 +209,7 @@ if (body.productType !== undefined) { const pt = String(body.productType || '').
       const access = await requirePermission(companyId, "fuel", action === "distribution" ? "create" : "update");
       if (!body.convoyId || !isDate(body.movementDate)) return Response.json({ error: "Comboio e data são obrigatórios." }, { status: 400 });
       const [convoy] = await db.select().from(fuelConvoys).where(and(eq(fuelConvoys.id, body.convoyId), eq(fuelConvoys.companyId, companyId), eq(fuelConvoys.status, "active"))).limit(1);
+      const [convoyAsset] = convoy?.equipmentId ? await db.select({ fleetNumber: equipment.fleetNumber }).from(equipment).where(eq(equipment.id, convoy.equipmentId)).limit(1) : [];
       if (!convoy) return Response.json({ error: "Comboio ativo não encontrado." }, { status: 404 });
       const [balanceRow] = await db.select({ value: sql<number>`coalesce(sum(${fuelStockMovements.deltaMilli}), 0)` }).from(fuelStockMovements).where(and(eq(fuelStockMovements.companyId, companyId), eq(fuelStockMovements.convoyId, convoy.id)));
       const balance = convoy.openingBalanceMilli + Number(balanceRow?.value || 0);
@@ -238,7 +248,7 @@ if (body.productType !== undefined) { const pt = String(body.productType || '').
           externalCompanyName: isExternal ? (String(body.externalCompanyName || "").trim() || null) : null,
           externalDescription: isExternal ? (String(body.externalDescription || "").trim() || null) : null,
           systemNumber: Number(sequence?.value || 0) + 1, entryDate: body.movementDate, rn: null,
-          station: `Comboio ${convoy.convoyNumber}`, maintenanceLocation: convoy.maintenanceLocation, driverName: null,
+          station: `Comboio ${convoyAsset?.fleetNumber || convoy.convoyNumber}`, maintenanceLocation: convoy.maintenanceLocation, driverName: null,
           product: convoyProduct, productCode: null, litersMilli: quantityMilli, unitPriceMilli, totalCents,
           kilometer: destination && meterNum != null && isKm ? meterNum : null,
           hourmeter: destination && meterNum != null && !isKm ? meterNum : null,

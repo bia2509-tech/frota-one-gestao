@@ -16,7 +16,7 @@ export function calculateAppropriation(
   monthlyRentCents: number,
   periodStart = `${referenceMonth}-01`,
   periodEnd = new Date(Date.UTC(Number(referenceMonth.slice(0, 4)), Number(referenceMonth.slice(5, 7)), 0)).toISOString().slice(0, 10),
-  maintenanceGraceDays = 2,
+  maintenanceGraceDays = 1,
 ) {
   const [year, month] = referenceMonth.split("-").map(Number);
   const calendarDays = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -33,7 +33,6 @@ export function calculateAppropriation(
     if (
       last &&
       previous &&
-      previous.maintenanceOrderId === entry.maintenanceOrderId &&
       consecutive(previous.entryDate, entry.entryDate)
     )
       last.push(entry);
@@ -44,13 +43,18 @@ export function calculateAppropriation(
   const monthEntries = sorted.filter((e) => inMonth(e.entryDate));
   const counts = { T: 0, D: 0, M: 0, AB: 0 };
   for (const e of monthEntries) counts[e.status]++;
+
+  const totalMaintenanceEligibleDays = monthEntries.filter(
+    (e) => e.status === "M" && financialDay(e.entryDate),
+  ).length;
+  const isMonthMaintenanceDiscounted = totalMaintenanceEligibleDays > maintenanceGraceDays;
+
   const occurrenceReport = occurrences
     .map((group) => {
       const daysInMonth = group.filter((e) => inMonth(e.entryDate));
       const eligibleDays = daysInMonth.filter((e) =>
         financialDay(e.entryDate),
       ).length;
-      const isDiscounted = group.length > maintenanceGraceDays;
       return {
         maintenanceOrderId: group[0].maintenanceOrderId,
         orderNumber: group[0].orderNumber || null,
@@ -58,27 +62,20 @@ export function calculateAppropriation(
         endDate: group.at(-1)!.entryDate,
         realDays: group.length,
         daysInReferenceMonth: daysInMonth.length,
-        toleranceDays: isDiscounted ? 0 : eligibleDays,
-        discountedDays: isDiscounted ? eligibleDays : 0,
-        discountCents: isDiscounted ? eligibleDays * dailyValueCents : 0,
+        toleranceDays: isMonthMaintenanceDiscounted ? 0 : eligibleDays,
+        discountedDays: isMonthMaintenanceDiscounted ? eligibleDays : 0,
+        discountCents: isMonthMaintenanceDiscounted ? eligibleDays * dailyValueCents : 0,
       };
     })
     .filter((o) => o.daysInReferenceMonth > 0);
-  const discountedDays = occurrenceReport.reduce(
-    (sum, o) => sum + o.discountedDays,
-    0,
-  );
-  const toleranceDays = occurrenceReport.reduce(
-    (sum, o) => sum + o.toleranceDays,
-    0,
-  );
+
+  const discountedDays = isMonthMaintenanceDiscounted ? totalMaintenanceEligibleDays : 0;
+  const toleranceDays = isMonthMaintenanceDiscounted ? 0 : totalMaintenanceEligibleDays;
   const day31Entries = monthEntries.filter(
     (e) => !financialDay(e.entryDate),
   ).length;
   const discountCents = discountedDays * dailyValueCents;
-  // A locação é proporcional aos dias efetivamente registrados. Só a manutenção
-  // contínua acima da tolerância reduz dias pagos; fevereiro completa 30 dias
-  // quando todos os dias corridos do mês foram lançados.
+
   const validDailyStatuses = new Set<DailyStatus>(["T", "D", "M", "AB"]);
   const recordedDays = new Set(monthEntries
     .filter((entry) => validDailyStatuses.has(entry.status) && financialDay(entry.entryDate))
@@ -93,9 +90,7 @@ export function calculateAppropriation(
     day31Entries,
     counts,
     maintenanceDaysReal: counts.M,
-    maintenanceDaysFinancial: monthEntries.filter(
-      (e) => e.status === "M" && financialDay(e.entryDate),
-    ).length,
+    maintenanceDaysFinancial: totalMaintenanceEligibleDays,
     maintenanceGraceDays,
     maintenanceDiscountStartsOnDay: maintenanceGraceDays + 1,
     toleranceDays,

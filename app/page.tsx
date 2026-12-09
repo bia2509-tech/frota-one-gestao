@@ -5843,7 +5843,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
         formula: `H${r(33)}-K${totalRow}-I${r(26)}-H${r(32)}`,
         result: Number((finalNetCents / 100).toFixed(2))
       }, '"R$" #,##0.00');
-      set("N1", contractMonthlyLabor, '"R$" #,##0.00');
+      const contractMonthlyLabor = Number(data.contract?.monthlyOperatorCents || 0) / 100; set("N1", contractMonthlyLabor, '"R$" #,##0.00');
       set(`H${r(25)}`, { formula: `H${r(23)}` }, "General");
       set(`I${r(25)}`, { formula: `$N$1/30*H${r(25)}` }, '"R$" #,##0.00');
       set(`N${r(20)}`, totalDistance, "General"); set(`N${r(21)}`, allFuelLiters, "#,##0.000");

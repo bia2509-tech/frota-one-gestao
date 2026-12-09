@@ -5156,33 +5156,53 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
     XLSX.writeFile(book, "scanner_importacao_parte_diaria.xlsx");
   }
   async function exportDailyReport() {
-    const XLSX = await import("xlsx");
-    const rows = (historyDetailDate ? historyFiltered.filter((row) => row.entryDate === historyDetailDate) : historyFiltered)
-      .slice().sort((a, b) => a.entryDate.localeCompare(b.entryDate) || String(a.fleetNumber).localeCompare(String(b.fleetNumber), "pt-BR", { numeric: true }))
-      .map((row) => ({
-        Data: row.entryDate.split("-").reverse().join("/"),
-        "Nº Frota / ID": row.fleetNumber || "",
-        Placa: row.plate || "",
-        Equipamento: row.description || "",
-        Canteiro: row.projectName || "",
-        "Frente de serviço": row.frontName || "",
-        "Centro de custo": row.costCenter || "",
-        Situação: row.status || "",
-        "Nº da O.S.": row.maintenanceOrderNumber || "",
-        "Horímetro inicial": row.hourmeterStart ?? "",
-        "Horímetro final": row.hourmeterEnd ?? "",
-        "Total horímetro": readingTotal(row.hourmeterStart, row.hourmeterEnd) ?? "",
-        "KM inicial": row.kilometerStart ?? "",
-        "KM final": row.kilometerEnd ?? "",
-        "Total KM": readingTotal(row.kilometerStart, row.kilometerEnd) ?? "",
-        Observação: row.observation || "",
-      }));
-    const sheet = XLSX.utils.json_to_sheet(rows);
-    sheet["!cols"] = [{ wch: 13 }, { wch: 16 }, { wch: 12 }, { wch: 38 }, { wch: 28 }, { wch: 24 }, { wch: 20 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 42 }];
-    const book = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(book, sheet, "Partes Diárias");
-    const suffix = historyDetailDate || `${historyFrom}_${historyTo}`;
-    XLSX.writeFile(book, `relatorio_parte_diaria_${suffix}.xlsx`);
+    try {
+      setMessage("");
+      const sourceRows = historyDetailDate ? historyFiltered.filter((row) => row.entryDate === historyDetailDate) : historyFiltered;
+      if (!sourceRows.length) {
+        setMessage("Nenhum lançamento encontrado no período selecionado para exportar.");
+        return;
+      }
+      const XLSX = await import("xlsx");
+      const rows = sourceRows
+        .slice()
+        .sort((a, b) => String(a.entryDate || "").localeCompare(String(b.entryDate || "")) || String(a.fleetNumber || "").localeCompare(String(b.fleetNumber || ""), "pt-BR", { numeric: true }))
+        .map((row) => ({
+          Data: String(row.entryDate || "").split("-").reverse().join("/"),
+          "Nº Frota / ID": row.fleetNumber || "",
+          Placa: row.plate || "",
+          Equipamento: row.description || "",
+          Canteiro: row.projectName || "",
+          "Frente de serviço": row.frontName || "",
+          "Centro de custo": row.costCenter || "",
+          Situação: row.status || "",
+          "Nº da O.S.": row.maintenanceOrderNumber || "",
+          "Horímetro inicial": row.hourmeterStart ?? "",
+          "Horímetro final": row.hourmeterEnd ?? "",
+          "Total horímetro": readingTotal(row.hourmeterStart, row.hourmeterEnd) ?? "",
+          "KM inicial": row.kilometerStart ?? "",
+          "KM final": row.kilometerEnd ?? "",
+          "Total KM": readingTotal(row.kilometerStart, row.kilometerEnd) ?? "",
+          Observação: row.observation || "",
+        }));
+      const sheet = XLSX.utils.json_to_sheet(rows);
+      sheet["!cols"] = [{ wch: 13 }, { wch: 16 }, { wch: 12 }, { wch: 38 }, { wch: 28 }, { wch: 24 }, { wch: 20 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 42 }];
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, sheet, "Partes Diárias");
+      const suffix = historyDetailDate || `${historyFrom}_${historyTo}`;
+      const wbout = XLSX.write(book, { bookType: "xlsx", type: "array" });
+      const blob = new Blob([wbout], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `relatorio_parte_diaria_${suffix}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível exportar o Excel da Parte Diária.");
+    }
   }
   async function importFrotaManuFile(file?: File) {
     if (!file || !companyId) return;

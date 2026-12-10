@@ -1,4 +1,4 @@
-﻿import ExcelJS from "exceljs";
+import ExcelJS from "exceljs";
 ﻿import { exportMaintenanceOrderXlsx } from "@/lib/exportMaintenanceOrderXlsx";
 "use client";
 const selectedType = '';
@@ -7200,7 +7200,7 @@ function PermissionsPage() {
     } finally { setInvitationBusy(false); }
   }
   function toggle(module: string, index: number) {
-    if (profile === "Administrador" || profile === "Administrador geral") return;
+    if (profile === "Administrador geral") return;
     setRules((r) => ({
       ...r,
       [module]: r[module].map((v, i) => (i === index ? !v : v)),

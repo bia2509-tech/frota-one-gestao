@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     const access = await requireCompanyAccess(companyId);
     if (!['super_admin', 'company_admin'].includes(access.membership.role)) return Response.json({ error: "Somente administradores podem consultar as solicitações." }, { status: 403 });
     const requests = await getDb().select().from(deletionRequests).where(eq(deletionRequests.companyId, companyId)).orderBy(desc(deletionRequests.requestedAt));
-    return Response.json({ requests, canApprove: access.membership.role === "super_admin" });
+    return Response.json({ requests, canApprove: ["super_admin", "company_admin"].includes(access.membership.role) });
   } catch (error) { return apiError(error); }
 }
 

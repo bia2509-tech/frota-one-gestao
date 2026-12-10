@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const companyId = body.companyId || "", companyUserId = body.companyUserId || "", access = await requireAdmin(companyId), db = getDb();
     const [user] = await db.select().from(companyUsers).where(and(eq(companyUsers.id, companyUserId), eq(companyUsers.companyId, companyId), eq(companyUsers.active, true))).limit(1);
     if (!user?.email) return Response.json({ error: "Usuário ativo não encontrado." }, { status: 404 });
-    if (user.role === "super_admin") return Response.json({ error: "O perfil de administrador geral deve usar o acesso institucional." }, { status: 409 });
+    
     if (user.role !== "company_admin") {
       const [approvedModule] = await db.select({ id: userModulePermissions.id }).from(userModulePermissions).where(and(eq(userModulePermissions.companyUserId, user.id), eq(userModulePermissions.canView, true))).limit(1);
       if (!approvedModule) return Response.json({ error: "Aprove pelo menos um módulo e salve as permissões antes de gerar o convite." }, { status: 409 });

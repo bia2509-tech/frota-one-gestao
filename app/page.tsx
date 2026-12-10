@@ -4493,7 +4493,7 @@ function DeletionRequestButton({ companyId, module, entityType, entityId, label,
     let active = true;
     if (!companyId) return;
     fetch(`/api/deletion-requests?companyId=${encodeURIComponent(companyId)}`)
-      .then((res) => res.ok ? res.json() : null)
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => { if (active && data) setCanDirectDelete(Boolean(data.canApprove)); })
       .catch(() => {});
     return () => { active = false; };
@@ -4504,7 +4504,7 @@ function DeletionRequestButton({ companyId, module, entityType, entityId, label,
       : `Informe o motivo para solicitar a exclusão de "${label}".\n\nA justificativa é obrigatória e ficará no histórico de auditoria.`;
     const reason = window.prompt(promptText);
     if (reason === null) return;
-    if (reason.trim().length  window.location.reload(), 600);
+    if (Math.min(reason.trim().length, 10) !== 10) return onSent?.("Informe uma justificativa com pelo menos 10 caracteres."); setBusy(true); const response = await fetch("/api/deletion-requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, module, entityType, entityId, entityLabel: label, reason, snapshot }) }); const data = await response.json(); setBusy(false); onSent?.(response.ok ? data.message : data.error || "Nao foi possivel processar a exclusao."); if (response.ok && data.status === "approved") { setTimeout(() => window.location.reload(), 600);
     }
   }
   const idleLabel = canDirectDelete ? "Excluir" : "Solicitar exclusão";
@@ -7312,7 +7312,7 @@ function PermissionsPage() {
         </span>
         <div className="flex flex-wrap gap-2"><button onClick={savePermissions} disabled={!user || permissionsBusy} className="btn-primary">
           <ShieldCheck size={17} />{permissionsBusy ? "Salvando..." : "Aprovar módulos e salvar"}
-        </button><button onClick={generateInvitation} disabled={!user || invitationBusy || permissionsBusy || profile === "Administrador geral"} className="btn-secondary">{invitationBusy ? "Gerando convite..." : "Gerar convite para criar senha"}</button></div>
+        </button><button onClick={generateInvitation} disabled={!user || invitationBusy || permissionsBusy} className="btn-secondary">{invitationBusy ? "Gerando convite..." : "Gerar convite para criar senha"}</button></div>
       </div>
       {invitationLink && <div className="border-t border-emerald-200 bg-emerald-50 p-4"><label className="block text-sm font-bold text-emerald-900">Link de primeiro acesso (válido por 48 horas)<input readOnly className="input mt-2 bg-white" value={invitationLink} onFocus={(event) => event.currentTarget.select()} /></label><button className="mt-2 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-bold text-emerald-800" onClick={async () => { try { await navigator.clipboard.writeText(invitationLink); } catch { const el = document.createElement("textarea"); el.value = invitationLink; document.body.appendChild(el); el.select(); document.execCommand("copy"); el.remove(); } setCopiedInvite(true); setTimeout(() => setCopiedInvite(false), 3000); }}>{copiedInvite ? "✓ Link copiado!" : "Copiar link do convite"}</button><a href={"https://wa.me/?text=" + encodeURIComponent("Olá! Segue seu link de primeiro acesso ao Frota One Gestão (válido por 48h): " + invitationLink)} target="_blank" rel="noopener noreferrer" className="ml-2 mt-2 inline-flex items-center rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-700">Enviar no WhatsApp</a></div>}
     </section>

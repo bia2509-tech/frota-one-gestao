@@ -4488,16 +4488,28 @@ const newEntryChecklist = () => [] as Array<{ label: string; result: string; obs
 
 function DeletionRequestButton({ companyId, module, entityType, entityId, label, snapshot, onSent }: { companyId: string; module: string; entityType: string; entityId: string; label: string; snapshot?: unknown; onSent?: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
+  const [canDirectDelete, setCanDirectDelete] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (!companyId) return;
+    fetch(`/api/deletion-requests?companyId=${encodeURIComponent(companyId)}`)
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => { if (active && data) setCanDirectDelete(Boolean(data.canApprove)); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [companyId]);
   async function requestDeletion() {
-    const reason = window.prompt(`Informe o motivo para solicitar a exclusão de “${label}”.\n\nA justificativa é obrigatória e ficará no histórico de auditoria.`);
+    const promptText = canDirectDelete
+      ? `Informe o motivo para excluir "${label}".\n\nA justificativa é obrigatória e ficará no histórico de auditoria.`
+      : `Informe o motivo para solicitar a exclusão de "${label}".\n\nA justificativa é obrigatória e ficará no histórico de auditoria.`;
+    const reason = window.prompt(promptText);
     if (reason === null) return;
-    if (reason.trim().length < 10) return onSent?.("Informe uma justificativa com pelo menos 10 caracteres.");
-    setBusy(true);
-    const response = await fetch("/api/deletion-requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, module, entityType, entityId, entityLabel: label, reason, snapshot }) });
-    const data = await response.json(); setBusy(false);
-    onSent?.(response.ok ? data.message : data.error || "Não foi possível solicitar a exclusão.");
+    if (reason.trim().length  window.location.reload(), 600);
+    }
   }
-  return <button type="button" disabled={busy} onClick={requestDeletion} className="row-action text-red-700 disabled:opacity-50"><Trash2 size={14}/>{busy ? "Enviando..." : "Solicitar exclusão"}</button>;
+  const idleLabel = canDirectDelete ? "Excluir" : "Solicitar exclusão";
+  const busyLabel = canDirectDelete ? "Excluindo..." : "Enviando...";
+  return <button type="button" disabled={busy} onClick={requestDeletion} className="row-action text-red-700 disabled:opacity-50"><Trash2 size={14}/>{busy ? busyLabel : idleLabel}</button>;
 }
 
 function ReopenRequestButton({ companyId, module, entityType, entityId, label, snapshot, onSent }: { companyId: string; module: string; entityType: "maintenance_order" | "fuel_entry" | "quick_service"; entityId: string; label: string; snapshot?: unknown; onSent?: (message: string) => void }) {

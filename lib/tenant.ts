@@ -42,7 +42,7 @@ export async function requirePermission(
   const access = await requireCompanyAccess(companyId, action !== "view");
   if (
     access.membership.role === "super_admin" ||
-    (access.membership.role === "company_admin" && action !== "approve")
+    access.membership.role === "company_admin"
   )
     return access;
   const [permission] = await getDb()

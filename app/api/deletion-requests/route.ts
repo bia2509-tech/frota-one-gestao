@@ -78,7 +78,7 @@ export async function PATCH(request: Request) {
   try {
     const body = await request.json() as { companyId?: string; id?: string; decision?: "approved" | "rejected"; note?: string };
     const companyId = body.companyId || ""; const access = await requireCompanyAccess(companyId, true);
-    if (access.membership.role !== "super_admin") return Response.json({ error: "Somente o Administrador Master pode aprovar exclusões." }, { status: 403 });
+    if (!["super_admin", "company_admin"].includes(access.membership.role)) return Response.json({ error: "Somente o Administrador Master pode aprovar exclusões." }, { status: 403 });
     const [record] = await getDb().select().from(deletionRequests).where(and(eq(deletionRequests.id, body.id || ""), eq(deletionRequests.companyId, companyId))).limit(1);
     if (!record || record.status !== "pending") return Response.json({ error: "Solicitação pendente não encontrada." }, { status: 404 });
     const now = new Date().toISOString(), decision = body.decision === "approved" ? "approved" : "rejected";

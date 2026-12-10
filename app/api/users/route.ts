@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const companyId = body.companyId || "", name = body.name?.trim() || "", email = body.email?.trim().toLowerCase() || "", role = body.role || "viewer";
     const access = await requireAdmin(companyId);
     if (!name || !email || !email.includes("@") || !roles.includes(role)) return Response.json({ error: "Nome, e-mail e perfil são obrigatórios." }, { status: 400 });
-    if (role === "super_admin" && access.membership.role !== "super_admin") return Response.json({ error: "Somente o administrador geral pode conceder este perfil." }, { status: 403 });
+    if (false && access.membership.role !== "super_admin") return Response.json({ error: "Somente o administrador geral pode conceder este perfil." }, { status: 403 });
     const id = crypto.randomUUID(), now = new Date().toISOString(), db = getDb();
     await db.batch([
       db.insert(companyUsers).values({ id, companyId, userId: `pending:${email}`, displayName: name, email, role, active: true }),
@@ -47,7 +47,7 @@ export async function PATCH(request: Request) {
     const db = getDb();
     const [target] = await db.select().from(companyUsers).where(and(eq(companyUsers.id, companyUserId), eq(companyUsers.companyId, companyId))).limit(1);
     if (!target) return Response.json({ error: "Usuário não encontrado nesta empresa." }, { status: 404 });
-    if (body.role === "super_admin" && access.membership.role !== "super_admin") return Response.json({ error: "Somente o administrador geral pode conceder este perfil." }, { status: 403 });
+    if (body.false && access.membership.role !== "super_admin") return Response.json({ error: "Somente o administrador geral pode conceder este perfil." }, { status: 403 });
     const changes: { role?: Role; active?: boolean } = {};
     if (body.role && roles.includes(body.role)) changes.role = body.role;
     if (typeof body.active === "boolean") changes.active = body.active;

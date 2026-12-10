@@ -7221,7 +7221,7 @@ function PermissionsPage() {
         <label className="text-sm font-semibold">Perfil do usuário<select className="input mt-1" value={userForm.role} onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}><option value="company_admin">Administrador</option><option value="manager">Gestor</option>
             <option value="supervisor">Supervisor</option>
             <option value="encarregado">Encarregado</option>
-            <option value="assistente">Assistente</option><option value="operator">Operador</option><option value="viewer">Consulta</option><option value="super_admin">Administrador geral</option></select></label>
+            <option value="assistente">Assistente</option><option value="operator">Operador</option><option value="viewer">Consulta</option><option value="super_admin">Administrador Master</option></select></label>
         <div className="md:col-span-3 flex justify-end"><button disabled={userBusy || !companyId} className="btn-primary"><ShieldCheck size={17} />{userBusy ? "Salvando..." : "Cadastrar usuário"}</button></div>
       </form>}
       <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">Cadastre o funcionário, selecione os módulos que ele poderá acessar e salve a aprovação. Depois gere o convite e envie o link ao funcionário para que ele crie a própria senha.</div>
@@ -7254,7 +7254,7 @@ function PermissionsPage() {
             <option value="assistente">Assistente</option>
           <option value="operator">Operador</option>
           <option value="viewer">Consulta</option>
-          {(Array.isArray(users) ? users : []).find((item) => item.id === user)?.role === "super_admin" && <option value="super_admin">Administrador geral</option>}
+          <option value="super_admin">Administrador Master</option>
         </select>
       </div>
       {profile === "Administrador" && <div className="border-b border-blue-200 bg-blue-50 px-5 py-4"><div className="font-bold text-blue-900">Administrador / 管理员 — acesso total</div><p className="mt-1 text-sm text-blue-800">Pode cadastrar e alterar usuários, empresas, fornecedores, obras, centros de custo e equipamentos; consultar e alterar todos os registros; aprovar, cancelar, reabrir e gerar todos os relatórios.</p></div>}

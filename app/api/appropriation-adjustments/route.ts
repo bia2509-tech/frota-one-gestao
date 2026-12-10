@@ -1,11 +1,11 @@
-import { and, asc, eq } from "drizzle-orm";
+﻿import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { appropriationAdjustments } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
 
 const allowedFields = new Set([
   "monthlyCents", "workedDays", "measuredCents", "mobilizationCents",
-  "demobilizationCents", "reimbursementCents", "discountCents", "observation",
+  "demobilizationCents", "reimbursementCents", "discountCents", "observation", "approval_status", "print_status",
 ]);
 
 export async function GET(request: Request) {
@@ -54,3 +54,4 @@ export async function POST(request: Request) {
     return Response.json({ correctionId, saved: rows.length, createdAt }, { status: 201 });
   } catch (error) { return apiError(error); }
 }
+

@@ -49,3 +49,18 @@ export async function PATCH(request: Request) {
     return Response.json({ item: { ...current.item, ...values } });
   } catch (error) { return apiError(error); }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    const body = await request.json() as { companyId?: string; id?: string };
+    const companyId = body.companyId || "";
+    const id = body.id || "";
+    await requirePermission(companyId, "maintenance", "delete");
+    const [current] = await getDb().select({ item: maintenanceOrderItems, orderStatus: maintenanceOrders.status }).from(maintenanceOrderItems).innerJoin(maintenanceOrders, eq(maintenanceOrderItems.maintenanceOrderId, maintenanceOrders.id)).where(and(eq(maintenanceOrderItems.id, id), eq(maintenanceOrderItems.companyId, companyId))).limit(1);
+    if (!current) return Response.json({ error: "Item da O.S. não encontrado." }, { status: 404 });
+    if (current.orderStatus === "closed") return Response.json({ error: "Solicite a reabertura da O.S. antes de excluir seus itens." }, { status: 400 });
+    await getDb().delete(maintenanceOrderItems).where(eq(maintenanceOrderItems.id, current.item.id));
+    await getDb().update(maintenanceOrders).set({ requestApprovalStatus: "draft", requestPrintedAt: null, approvalRequestedAt: null, approvalRequestedBy: null, approvedAt: null, approvedBy: null }).where(eq(maintenanceOrders.id, current.item.maintenanceOrderId));
+    return Response.json({ deleted: true });
+  } catch (error) { return apiError(error); }
+}

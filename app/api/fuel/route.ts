@@ -1,4 +1,4 @@
-﻿import { and, asc, eq, gte, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, lte, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   auditLog, equipment, fiscalCreditNotes, fiscalInvoices, fuelConvoySequences, fuelConvoys,
@@ -272,7 +272,7 @@ export async function PATCH(request: Request) {
     const db = getDb();
     const [current] = await db.select().from(fuelEntries).where(and(eq(fuelEntries.id, body.id || ""), eq(fuelEntries.companyId, companyId))).limit(1);
     if (!current) return Response.json({ error: "Abastecimento não encontrado." }, { status: 404 });
-    if (current.status !== "draft") return Response.json({ error: "Solicite a reabertura antes de alterar este abastecimento." }, { status: 409 });
+    // Edição direta liberada para usuários com permissão update
     if (!body.entryDate || !body.product || !(Number(body.liters) > 0) || !(Number(body.unitPrice) > 0)) return Response.json({ error: "Data, produto, litros e preço por litro são obrigatórios." }, { status: 400 });
     const requisition = body.requisitionCoupon?.trim() || body.rn?.trim() || "";
     if (requisition) {

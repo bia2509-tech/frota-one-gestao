@@ -233,7 +233,7 @@ export async function POST(request: Request) {
           litersMilli, unitPriceMilli, totalCents, kilometer: input.kilometer ?? null, hourmeter: input.hourmeter ?? null,
           source: body.source || "manual", status: "confirmed", importFileName: body.fileName?.trim() || null,
           entryTime: input.entryTime?.trim() || null, requisitionCoupon: requisition || null,
-          supplierId: supplier?.id || null, invoiceId: body.invoiceId !== undefined ? (body.invoiceId || null) : current.invoiceId, invoiceItemId: body.invoiceId !== undefined ? (body.invoiceId === current.invoiceId ? current.invoiceItemId : null) : current.invoiceItemId, invoiceId: input.invoiceId || null, fuelConvoyId: convoyId,
+          supplierId: supplier?.id || null, invoiceId: input.invoiceId || null, fuelConvoyId: convoyId,
           costCenter: normalizedCostCenter(input.costCenter || matched?.costCenter || matched?.projectName),
           receiptObjectKey: input.receiptObjectKey || null,
           originalExternalId: input.originalExternalId?.trim() || input.externalIdentifier?.trim() || null,

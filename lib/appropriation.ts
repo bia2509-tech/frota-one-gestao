@@ -1,4 +1,4 @@
-export type DailyStatus = "T" | "D" | "M" | "AB";
+﻿export type DailyStatus = "T" | "D" | "M" | "AB";
 export type DailyEntry = {
   entryDate: string;
   status: DailyStatus;
@@ -67,7 +67,7 @@ export function calculateAppropriation(
         daysInReferenceMonth: daysInMonth.length,
         toleranceDays: isMonthMaintenanceDiscounted ? 0 : eligibleDays,
         discountedDays: isMonthMaintenanceDiscounted ? eligibleDays : 0,
-        discountCents: isMonthMaintenanceDiscounted ? eligibleDays * dailyValueCents : 0,
+        discountCents: isMonthMaintenanceDiscounted ? Math.round((monthlyRentCents * eligibleDays) / 30) : 0,
       };
     })
     .filter((o) => o.daysInReferenceMonth > 0);
@@ -77,7 +77,7 @@ export function calculateAppropriation(
   const day31Entries = monthEntries.filter(
     (e) => !financialDay(e.entryDate),
   ).length;
-  const discountCents = discountedDays * dailyValueCents;
+  const discountCents = Math.round((monthlyRentCents * discountedDays) / 30);
 
   const validDailyStatuses = new Set<DailyStatus>(["T", "D", "M", "AB"]);
   const recordedDays = new Set(monthEntries
@@ -102,7 +102,7 @@ export function calculateAppropriation(
     dailyValueCents,
     monthlyRentCents,
     discountCents,
-    payableCents: paidDays >= 30 ? monthlyRentCents : Math.min(monthlyRentCents, paidDays * dailyValueCents),
+    payableCents: paidDays >= 30 ? monthlyRentCents : Math.min(monthlyRentCents, Math.round((monthlyRentCents * paidDays) / 30)),
     occurrences: occurrenceReport,
   };
 }

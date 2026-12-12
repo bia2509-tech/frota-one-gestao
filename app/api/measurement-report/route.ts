@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, lte } from "drizzle-orm";
+﻿import { and, desc, eq, gte, lt, lte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { appropriationAdjustments, contractEquipmentItems, contracts, dailyPartEntries, equipment, maintenanceOrderItems, maintenanceOrders, quickServiceEntries, suppliers } from "@/db/schema";
 import { calculateAppropriation } from "@/lib/appropriation";
@@ -45,6 +45,7 @@ export async function GET(request: Request) {
       next.totalCents = Number(next.measuredCents || 0) + Number(next.mobilizationCents || 0) + Number(next.demobilizationCents || 0) + Number(next.reimbursementCents || 0) - Number(next.discountCents || 0);
       return next;
     });
-    return Response.json({ supplier: { name: supplierName, taxId: supplier?.taxId || "" }, period: { referenceMonth, start: periodStart, end: periodEnd }, items: adjustedItems, history });
+    adjustedItems.sort((a, b) => String(a.fleetNumber || "").localeCompare(String(b.fleetNumber || ""), "pt-BR", { numeric: true })); return Response.json({ supplier: { name: supplierName, taxId: supplier?.taxId || "" }, period: { referenceMonth, start: periodStart, end: periodEnd }, items: adjustedItems, history });
   } catch (error) { return apiError(error); }
 }
+

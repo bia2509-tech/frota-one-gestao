@@ -61,8 +61,8 @@ export async function GET(request: Request) {
     const efficiencyBase = worked + idle + maintenance;
 
     const costMap = new Map<string, any>();
-    for (const asset of assets) costMap.set(asset.id, { equipmentId: asset.id, fleetNumber: asset.fleetNumber, plate: asset.plate, description: asset.description, equipmentType: asset.equipmentType, rentCents: 0, fuelCents: 0, quickCents: 0, directMaintenanceCents: 0, totalCents: 0 });
-    for (const row of fuel) { if (!row.equipmentId) continue; const target = costMap.get(row.equipmentId); if (target) target.fuelCents += row.totalCents; }
+    const isConvoyTank = (a: any) => /^(COMB|COMBOIO)[\s-]/i.test(String(a.fleetNumber || "")) || /^(COMB|COMBOIO)[\s-]/i.test(String(a.plate || "")) || /^(COMB|COMBOIO)[\s-]/i.test(String(a.description || "")); for (const asset of assets) { if (isConvoyTank(asset)) continue; costMap.set(asset.id, { equipmentId: asset.id, fleetNumber: asset.fleetNumber, plate: asset.plate, description: asset.description, equipmentType: asset.equipmentType, rentCents: 0, fuelCents: 0, quickCents: 0, directMaintenanceCents: 0, totalCents: 0 }); }
+    for (const row of fuel) { if (!row.equipmentId || (row as any).transactionType === "stock_receipt") continue; const target = costMap.get(row.equipmentId); if (target) target.fuelCents += row.totalCents; }
     for (const row of quick) { const target = costMap.get(row.equipmentId); if (target) target.quickCents += row.totalCents; }
     for (const row of orderItems) if (row.item.paymentResponsibility === "company") { const target = costMap.get(row.equipmentId); if (target) target.directMaintenanceCents += row.item.totalCents; }
     for (const row of rents) if (measuredRentByItem.has(row.item.id) && costMap.has(row.item.equipmentId)) costMap.get(row.item.equipmentId)!.rentCents += measuredRentByItem.get(row.item.id) || 0;

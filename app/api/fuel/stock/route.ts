@@ -294,6 +294,15 @@ if (body.productType && String(body.productType).trim()) { const pt = String(bod
       await db.update(fuelStockMovements).set({ observation: nextObs, totalCents, unitPriceMilli }).where(eq(fuelStockMovements.id, mov.id));
       return Response.json({ ok: true });
     }
+    if (action === "delete-convoy") {
+      const convoyId = String(body.convoyId || "");
+      if (!convoyId) return NextResponse.json({ error: "Comboio não informado." }, { status: 400 });
+      const movs = await db.select({ id: fuelConvoyMovements.id }).from(fuelConvoyMovements).where(eq(fuelConvoyMovements.convoyId, convoyId)).limit(1);
+      if (movs.length > 0) return NextResponse.json({ error: "Exclua primeiro as movimentações deste comboio antes de remover o tanque." }, { status: 400 });
+      await db.delete(fuelConvoys).where(eq(fuelConvoys.id, convoyId));
+      return NextResponse.json({ ok: true });
+    }
+
     if (action === "delete-movement") { await requirePermission(companyId, "fuel", "delete"); if (!body.movementId) return Response.json({ error: "Movimentação não informada." }, { status: 400 }); await db.delete(fuelStockMovements).where(and(eq(fuelStockMovements.id, body.movementId), eq(fuelStockMovements.companyId, companyId))); return Response.json({ ok: true }); } return Response.json({ error: "Ação de estoque inválida." }, { status: 400 });
   } catch (error) { return apiError(error); }
 }

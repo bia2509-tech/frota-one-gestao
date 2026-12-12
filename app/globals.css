@@ -7,3 +7,44 @@
 
 .measurement-title{background:#bdd7ee;border:1px solid #8ba7ba;color:#fff;font-size:24px;font-weight:800;padding:12px 36px;text-transform:uppercase}.measurement-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:15px;line-height:1.65}.measurement-header img{height:58px;max-width:360px;object-fit:contain}.measurement-table{min-width:1180px;font-size:12px}.measurement-table th{background:#ed1c24!important;border:1px solid #111;color:#fff!important;padding:5px 6px;text-align:center;white-space:nowrap}.measurement-table td{border:0;padding:5px 7px;vertical-align:top}.measurement-table tbody tr:nth-child(even){background:#ededed}.measurement-table input{width:100%;min-width:58px;border:1px dashed #cbd5e1;background:transparent;padding:2px;text-align:right}.measurement-table td:nth-child(2) input,.measurement-table td:last-child input{text-align:left}.measurement-table tfoot td{border-top:2px solid #111;padding:6px}.measurement-table tfoot td:nth-child(2){background:#e2f0d9;border:1px solid #111;font-size:14px}.measurement-total{display:flex;justify-content:space-between;margin:14px 4% 0;padding:7px 12px;border:1px solid #111;background:#b7b5b5;font-size:20px}.measurement-date{margin-top:70px;font-size:13px;text-transform:lowercase}
 @media print{html,body.printing-measurement{background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.printing-measurement *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;visibility:hidden!important}.printing-measurement .measurement-print,.printing-measurement .measurement-print *{visibility:visible!important}.printing-measurement .measurement-print{position:absolute;inset:0;width:100%;padding:6mm!important;background:#fff}.printing-measurement .measurement-print .overflow-x-auto{overflow:visible!important}.printing-measurement .measurement-title{font-size:16pt;padding:7px 22px}.printing-measurement .measurement-header{font-size:9pt;padding:5px 9px}.printing-measurement .measurement-header img{height:40px}.printing-measurement .measurement-table{min-width:0;width:100%;font-size:7.5pt}.printing-measurement .measurement-table th{font-size:6.7pt;padding:3px}.printing-measurement .measurement-table td{padding:3px 4px}.printing-measurement .measurement-table input{border:0;padding:0;font-size:7.5pt}.printing-measurement .measurement-total{font-size:13pt;margin-top:8px}.printing-measurement .measurement-date{margin-top:38px;font-size:8pt}@page{size:A4 landscape;margin:7mm}}
+
+/* Cabecalho e rodape repetidos em todas as paginas da medicao */
+.measurement-table thead tr.print-repeat-banner th.print-banner-cell {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  color: inherit !important;
+  text-align: left !important;
+  white-space: normal !important;
+}
+.measurement-print-footer {
+  display: none;
+}
+@media print {
+  .printing-measurement .measurement-table thead {
+    display: table-header-group;
+  }
+  .printing-measurement .measurement-table tbody tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .printing-measurement .measurement-date {
+    display: none !important;
+  }
+  .printing-measurement .measurement-print-footer {
+    display: block !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 4px 12px;
+    border-top: 1px solid #cbd5e1;
+    background: #ffffff;
+    font-size: 8.5pt;
+    color: #334155;
+    text-align: right;
+  }
+  .printing-measurement .measurement-print {
+    padding-bottom: 24px !important;
+  }
+}

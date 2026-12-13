@@ -5938,23 +5938,18 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       }
       // Garante a moldura externa cont?nua da p?gina em A3:Q{r(35)} e margem dupla interna em B3:B{r(35)}
       const pageOuterBorder = { style: "double" as const, color: { argb: "FF000000" } };
-          // Descobre a ultima coluna usada na linha de assinatura (R ou Q) para fechar a borda sem cortar o Locador
-          let lastCol = 17;
-          for (let colTest = 17; colTest <= 19; colTest++) {
-            const cTest = sheet.getRow(r(35)).getCell(colTest);
-            if (cTest.value || cTest.isMerged || cTest.border?.bottom || cTest.border?.top) lastCol = colTest;
-          }
-          const lastColLetter = lastCol === 18 ? "R" : lastCol === 19 ? "S" : "Q";
-          for (let rowIdx = 3; rowIdx <= r(35); rowIdx++) {
+          for (let rowIdx = 2; rowIdx <= r(35); rowIdx++) {
             const aCell = sheet.getRow(rowIdx).getCell(1);
             aCell.border = {};
             const bCell = sheet.getRow(rowIdx).getCell(2);
-            bCell.border = { ...(bCell.border || {}), left: pageOuterBorder };
-            const rightCell = sheet.getRow(rowIdx).getCell(lastCol);
-            rightCell.border = { ...(rightCell.border || {}), right: pageOuterBorder };
+            bCell.border = {};
+            const cCell = sheet.getRow(rowIdx).getCell(3);
+            cCell.border = { ...(cCell.border || {}), left: pageOuterBorder };
+            const qCell = sheet.getRow(rowIdx).getCell(17);
+            qCell.border = { ...(qCell.border || {}), right: pageOuterBorder };
           }
-          for (let colIdx = 2; colIdx <= lastCol; colIdx++) {
-            const topCell = sheet.getRow(3).getCell(colIdx);
+          for (let colIdx = 3; colIdx <= 17; colIdx++) {
+            const topCell = sheet.getRow(2).getCell(colIdx);
             topCell.border = { ...(topCell.border || {}), top: pageOuterBorder };
             const botCell = sheet.getRow(r(35)).getCell(colIdx);
             botCell.border = { ...(botCell.border || {}), bottom: pageOuterBorder };
@@ -5972,7 +5967,7 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
             showGridLines: false,
             margins: { left: 0.15, right: 0.15, top: 0.12, bottom: 0.12, header: 0, footer: 0 },
           };
-          sheet.printArea = "B3:" + lastColLetter + r(35);
+          sheet.printArea = "C2:Q" + r(35);
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), anchor = document.createElement("a");

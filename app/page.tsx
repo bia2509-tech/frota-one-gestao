@@ -2966,7 +2966,7 @@ function Dashboard({
         <div><div className="text-sm font-extrabold text-[#0B2D6B]">Ações Rápidas</div><div className="text-[11px] text-slate-500">Acesse os principais processos do sistema</div></div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><Wrench size={14} className="text-[#006EFD]" /> Nova O.S.</button>
-          <button type="button" onClick={() => setScreen("Partes diárias")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><CalendarClock size={14} className="text-[#006EFD]" /> Nova Parte Diária</button>
+          <button type="button" onClick={() => setScreen?.("Partes diárias")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><CalendarClock size={14} className="text-[#006EFD]" /> Nova Parte Diária</button>
           <button type="button" onClick={() => setScreen("Abastecimento")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><Fuel size={14} className="text-[#006EFD]" /> Novo Abastecimento</button>
           <button type="button" onClick={() => { setScreen("Contratos"); setModal("novo contrato"); }} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><FileText size={14} className="text-[#006EFD]" /> Novo Contrato</button>
           <button type="button" onClick={() => setScreen("Equipamentos")} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"><FileSpreadsheet size={14} className="text-[#006EFD]" /> Importar Planilha</button>
@@ -3100,7 +3100,7 @@ function ModulePage({
       ) : screen === "Manutenção" || screen === "Ordens de Serviço" ? (
         <MaintenancePage setModal={setModal} />
       ) : screen === "Apropriação" ? (
-        <Appropriation setModal={setModal} />
+        <Appropriation setModal={setModal} setScreen={setScreen} />
       ) : screen === "Relatórios" ? (
         <ReportsPage />
       ) : screen === "Obras e serviços" ? (
@@ -5593,7 +5593,7 @@ function WorksPage() {
 </div><div className="mt-4 flex justify-end"><button className="btn-primary">Cadastrar obra</button></div></form>}<section className="panel overflow-hidden"><div className="overflow-x-auto"><table><thead><tr><th>Código</th><th>Obra / projeto</th><th>Cliente</th><th>Localização</th><th>Vigência</th><th>Situação</th></tr></thead><tbody>{records.map((row)=>{let d:any={};try{d=JSON.parse(row.description||"{}")}catch{}return <tr key={row.id}><td className="font-semibold">{row.code||"—"}</td><td>{row.name}</td><td>{d.client||"—"}</td><td>{[d.city,d.state].filter(Boolean).join("/")||"—"}</td><td>{d.startsAt||"—"} a {d.endsAt||"—"}</td><td><Badge tone={d.status==="Ativa"?"green":"amber"}>{d.status||"Ativa"}</Badge></td></tr>})}{!records.length&&<tr><td colSpan={6} className="py-10 text-center text-slate-500">Nenhuma obra cadastrada nesta empresa.</td></tr>}</tbody></table></div></section></div>;
 }
 
-function Appropriation({ setModal }: { setModal: (s: string) => void }) {
+function Appropriation({ setModal, setScreen }: { setModal: (s: string) => void; setScreen?: (s: string) => void }) {
   const [companies, setCompanies] = useState<any[]>([]), [companyId, setCompanyId] = useState("");
   const [equipmentRows, setEquipmentRows] = useState<any[]>([]), [equipmentId, setEquipmentId] = useState("");
   const [referenceMonth, setReferenceMonth] = useState(new Date().toISOString().slice(0, 7));
@@ -5952,82 +5952,16 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
           }
         }
       }
-      // Garante a moldura externa cont?nua da p?gina em A3:Q{r(35)} e margem dupla interna em B3:B{r(35)}
-      const pageOuterBorder = { style: "double" as const, color: { argb: "FF000000" } };
-          // Remove todas as linhas e colunas sobrando fora de C2:Q64 para o Excel nao imprimir grade vazia
-          const maxRowToKeep = r(35);
-          if (sheet.rowCount > maxRowToKeep) {
-            sheet.spliceRows(maxRowToKeep + 1, sheet.rowCount - maxRowToKeep);
-          }
-          for (let rowIdx = 1; rowIdx <= maxRowToKeep; rowIdx++) {
-            const rowObj = sheet.getRow(rowIdx);
-            for (let extraCol = 18; extraCol <= 35; extraCol++) {
-              const extraCell = rowObj.getCell(extraCol);
-              extraCell.value = null;
-              extraCell.border = {};
-              extraCell.fill = { type: "pattern", pattern: "none" };
-            }
-          }
-          for (let rowIdx = 2; rowIdx <= maxRowToKeep; rowIdx++) {
-            sheet.getRow(rowIdx).getCell(1).border = {};
-            sheet.getRow(rowIdx).getCell(2).border = {};
-            const cCell = sheet.getRow(rowIdx).getCell(3);
-            cCell.border = { ...(cCell.border || {}), left: pageOuterBorder };
-            const qCell = sheet.getRow(rowIdx).getCell(17);
-            qCell.border = { ...(qCell.border || {}), right: pageOuterBorder };
-          }
-          for (let colIdx = 3; colIdx <= 17; colIdx++) {
-            const topCell = sheet.getRow(2).getCell(colIdx);
-            topCell.border = { ...(topCell.border || {}), top: pageOuterBorder };
-            const botCell = sheet.getRow(maxRowToKeep).getCell(colIdx);
-            botCell.border = { ...(botCell.border || {}), bottom: pageOuterBorder };
-          }
-          sheet.views = [{ state: "normal", showGridLines: false }];
-
-    // 1. Calibra alturas das linhas para preencher a pagina A4 com resolucao nitida e sem espaco sobrando
-    sheet.getRow(1).height = 6;
-    sheet.getRow(2).height = 8;
-    sheet.getRow(3).height = 26;
-    sheet.getRow(4).height = 8;
-    for (let hr = 5; hr <= 10; hr++) sheet.getRow(hr).height = 18;
-    sheet.getRow(11).height = 20;
-    sheet.getRow(12).height = 22;
-    for (let dr = 13; dr < totalRow; dr++) sheet.getRow(dr).height = 16.5;
-    sheet.getRow(totalRow).height = 19;
-    sheet.getRow(totalRow + 1).height = 8;
-    for (let sr = r(16); sr <= r(31); sr++) sheet.getRow(sr).height = 17.5;
-    for (let ar = r(32); ar <= maxRowToKeep; ar++) sheet.getRow(ar).height = 20;
-
-    // 2. Oculta colunas A e B (fora da moldura C2:Q64) e remove quebras manuais
-    sheet.getColumn(1).hidden = true;
-    sheet.getColumn(2).hidden = true;
-    (sheet as any).rowBreaks = [];
-    (sheet as any).colBreaks = [];
-
-    // 3. Forca o Excel a abrir direto em "Ajustar para 1 pagina de largura por 1 de altura" com margens finas e simetricas
-    sheet.properties.pageSetupPr = { fitToPage: true };
-    sheet.pageSetup = {
-      paperSize: 9,
-      orientation: "portrait",
-      fitToPage: true,
-      fitToWidth: 1,
-      fitToHeight: 1,
-      horizontalCentered: true,
-      verticalCentered: true,
-      showGridLines: false,
-      printArea: "C2:Q" + maxRowToKeep,
-      margins: {
-        left: 0.2,
-        right: 0.2,
-        top: 0.2,
-        bottom: 0.2,
-        header: 0.1,
-        footer: 0.1,
-      },
-    };
-    delete (sheet.pageSetup as any).scale;
-
-    const buffer = await workbook.xlsx.writeBuffer();
+      // Preserva integralmente a configuracao, margens, larguras e alturas do modelo original
+      const maxRowToKeep = r(35);
+      if (sheet.rowCount > maxRowToKeep) {
+        sheet.spliceRows(maxRowToKeep + 1, sheet.rowCount - maxRowToKeep);
+      }
+      // Ajusta apenas o final da printArea original do modelo caso tenham sido inseridas linhas de dias no mes
+      if (sheet.pageSetup && typeof sheet.pageSetup.printArea === "string" && sheet.pageSetup.printArea.includes(":")) {
+        sheet.pageSetup.printArea = sheet.pageSetup.printArea.replace(/(:[$]?[A-Z]+[$]?)\d+/i, `$1${maxRowToKeep}`);
+      }
+      const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), anchor = document.createElement("a");
       anchor.href = url;

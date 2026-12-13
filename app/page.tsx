@@ -5994,6 +5994,14 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
             verticalCentered: true,
             showGridLines: false,
             printArea: "C2:Q" + maxRowToKeep,
+      margins: {
+        left: 0.35,
+        right: 0.35,
+        top: 0.35,
+        bottom: 0.35,
+        header: 0.15,
+        footer: 0.15,
+      },
             margins: { left: 0.15, right: 0.15, top: 0.12, bottom: 0.12, header: 0, footer: 0 },
           };
           sheet.printArea = "C2:Q" + maxRowToKeep;

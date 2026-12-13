@@ -5972,7 +5972,15 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
           footer: 0
         },
       };
-      sheet.printArea = "A2:Q" + r(35);
+      sheet.getRow(r(34)).height = Math.max(sheet.getRow(r(34)).height || 0, 26);
+          for (let colIdx = 2; colIdx <= 17; colIdx++) {
+            const cell34 = sheet.getRow(r(34)).getCell(colIdx);
+            cell34.alignment = { ...(cell34.alignment || {}), vertical: "middle" };
+          }
+          sheet.getRow(r(35)).height = Math.max(sheet.getRow(r(35)).height || 0, 24);
+          sheet.getRow(r(35) + 1).height = 8;
+          sheet.pageSetup.margins = { ...(sheet.pageSetup.margins || {}), top: 0.12, bottom: 0.15, left: 0.2, right: 0.15, header: 0, footer: 0 };
+          sheet.printArea = "A2:Q" + (r(35) + 1);
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), anchor = document.createElement("a");

@@ -5983,29 +5983,51 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
             botCell.border = { ...(botCell.border || {}), bottom: pageOuterBorder };
           }
           sheet.views = [{ state: "normal", showGridLines: false }];
-          sheet.properties.pageSetUpPr = { fitToPage: true };
-          sheet.pageSetup = {
-            paperSize: 9,
-            orientation: "portrait",
-            fitToPage: true,
-            fitToWidth: 1,
-            fitToHeight: 1,
-            horizontalCentered: true,
-            verticalCentered: true,
-            showGridLines: false,
-            printArea: "C2:Q" + maxRowToKeep,
+
+    // 1. Calibra alturas das linhas para preencher a pagina A4 com resolucao nitida e sem espaco sobrando
+    sheet.getRow(1).height = 6;
+    sheet.getRow(2).height = 8;
+    sheet.getRow(3).height = 26;
+    sheet.getRow(4).height = 8;
+    for (let hr = 5; hr <= 10; hr++) sheet.getRow(hr).height = 18;
+    sheet.getRow(11).height = 20;
+    sheet.getRow(12).height = 22;
+    for (let dr = 13; dr < totalRow; dr++) sheet.getRow(dr).height = 16.5;
+    sheet.getRow(totalRow).height = 19;
+    sheet.getRow(totalRow + 1).height = 8;
+    for (let sr = r(16); sr <= r(31); sr++) sheet.getRow(sr).height = 17.5;
+    for (let ar = r(32); ar <= maxRowToKeep; ar++) sheet.getRow(ar).height = 20;
+
+    // 2. Oculta colunas A e B (fora da moldura C2:Q64) e remove quebras manuais
+    sheet.getColumn(1).hidden = true;
+    sheet.getColumn(2).hidden = true;
+    (sheet as any).rowBreaks = [];
+    (sheet as any).colBreaks = [];
+
+    // 3. Forca o Excel a abrir direto em "Ajustar para 1 pagina de largura por 1 de altura" com margens finas e simetricas
+    sheet.properties.pageSetupPr = { fitToPage: true };
+    sheet.pageSetup = {
+      paperSize: 9,
+      orientation: "portrait",
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 1,
+      horizontalCentered: true,
+      verticalCentered: true,
+      showGridLines: false,
+      printArea: "C2:Q" + maxRowToKeep,
       margins: {
-        left: 0.35,
-        right: 0.35,
-        top: 0.35,
-        bottom: 0.35,
-        header: 0.15,
-        footer: 0.15,
+        left: 0.2,
+        right: 0.2,
+        top: 0.2,
+        bottom: 0.2,
+        header: 0.1,
+        footer: 0.1,
       },
-            margins: { left: 0.15, right: 0.15, top: 0.12, bottom: 0.12, header: 0, footer: 0 },
-          };
-          sheet.printArea = "C2:Q" + maxRowToKeep;
-      const buffer = await workbook.xlsx.writeBuffer();
+    };
+    delete (sheet.pageSetup as any).scale;
+
+    const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), anchor = document.createElement("a");
       anchor.href = url;

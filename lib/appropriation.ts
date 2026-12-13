@@ -59,8 +59,8 @@ export function calculateAppropriation(
         financialDay(e.entryDate),
       ).length;
       return {
-        maintenanceOrderId: group[0].maintenanceOrderId,
-        orderNumber: group[0].orderNumber || null,
+        maintenanceOrderId: group.find((e) => e.maintenanceOrderId)?.maintenanceOrderId || null,
+      orderNumber: group.find((e) => e.orderNumber)?.orderNumber || null,
         startDate: group[0].entryDate,
         endDate: group.at(-1)!.entryDate,
         realDays: group.length,

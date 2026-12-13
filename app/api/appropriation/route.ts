@@ -70,8 +70,16 @@ export async function GET(request: Request) {
         ),
       );
     const maintenanceGraceDays = await getMaintenanceGraceDays(companyId);
-    const result = calculateAppropriation(
-      entries,
+    const orderIds = [...new Set(entries.map((e) => e.maintenanceOrderId).filter(Boolean))];
+    const linkedOrders = orderIds.length
+      ? await db.select({ id: maintenanceOrders.id, orderNumber: maintenanceOrders.orderNumber }).from(maintenanceOrders)
+      : [];
+    const orderNumberById = new Map(linkedOrders.map((o) => [o.id, o.orderNumber]));
+    const normalizedEntries = entries.map((e) => ({
+      ...e,
+      orderNumber: e.orderNumber || (e.maintenanceOrderId ? orderNumberById.get(e.maintenanceOrderId) || null : null),
+    }));
+    const result = calculateAppropriation(normalizedEntries,
       referenceMonth,
       contractualMonthlyCents,
       periodStart,

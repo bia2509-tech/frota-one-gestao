@@ -1,8 +1,9 @@
-﻿import { and, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
+import { and, desc, eq } from "drizzle-orm";
+import { getDb } from "@/db";
 import { contracts, measurements } from "@/db/schema";
 
 export async function GET(request: Request) {
+  const db = await getDb();
   const { searchParams } = new URL(request.url);
   const companyId = searchParams.get("companyId")?.trim();
   const rows = companyId
@@ -28,6 +29,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const db = await getDb();
   const body = await request.json();
   const contractId = String(body.contractId || "").trim();
   const referenceMonth = String(body.referenceMonth || "").trim();
@@ -36,6 +38,8 @@ export async function POST(request: Request) {
   if (!contractId || !referenceMonth || amountCents <= 0) {
     return Response.json({ error: "Contrato, competencia e valor medido sao obrigatorios." }, { status: 400 });
   }
+  const contractRows = await db.select().from(contracts).where(eq(contracts.id, contractId));
+  const companyId = contractRows[0]?.companyId || String(body.companyId || "");
   const existing = await db
     .select()
     .from(measurements)
@@ -50,12 +54,13 @@ export async function POST(request: Request) {
       })
       .where(eq(measurements.id, existing[0].id))
       .returning();
-    return Response.json({ measurement: updated, upsertMeasurement: true });
+    return Response.json({ measurement: updated });
   }
   const allForContract = await db.select().from(measurements).where(eq(measurements.contractId, contractId));
   const [created] = await db
     .insert(measurements)
     .values({
+      companyId,
       contractId,
       referenceMonth,
       sequence: allForContract.length + 1,
@@ -64,5 +69,5 @@ export async function POST(request: Request) {
       approvedAt: status === "approved" ? new Date() : null,
     })
     .returning();
-  return Response.json({ measurement: created, upsertMeasurement: true }, { status: 201 });
+  return Response.json({ measurement: created }, { status: 201 });
 }

@@ -5938,11 +5938,23 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       }
       // Garante a moldura externa cont?nua da p?gina em A3:Q{r(35)} e margem dupla interna em B3:B{r(35)}
       const pageOuterBorder = { style: "double" as const, color: { argb: "FF000000" } };
-          for (let rowIdx = 2; rowIdx <= r(35); rowIdx++) {
-            const aCell = sheet.getRow(rowIdx).getCell(1);
-            aCell.border = {};
-            const bCell = sheet.getRow(rowIdx).getCell(2);
-            bCell.border = {};
+          // Remove todas as linhas e colunas sobrando fora de C2:Q64 para o Excel nao imprimir grade vazia
+          const maxRowToKeep = r(35);
+          if (sheet.rowCount > maxRowToKeep) {
+            sheet.spliceRows(maxRowToKeep + 1, sheet.rowCount - maxRowToKeep);
+          }
+          for (let rowIdx = 1; rowIdx <= maxRowToKeep; rowIdx++) {
+            const rowObj = sheet.getRow(rowIdx);
+            for (let extraCol = 18; extraCol <= 35; extraCol++) {
+              const extraCell = rowObj.getCell(extraCol);
+              extraCell.value = null;
+              extraCell.border = {};
+              extraCell.fill = { type: "pattern", pattern: "none" };
+            }
+          }
+          for (let rowIdx = 2; rowIdx <= maxRowToKeep; rowIdx++) {
+            sheet.getRow(rowIdx).getCell(1).border = {};
+            sheet.getRow(rowIdx).getCell(2).border = {};
             const cCell = sheet.getRow(rowIdx).getCell(3);
             cCell.border = { ...(cCell.border || {}), left: pageOuterBorder };
             const qCell = sheet.getRow(rowIdx).getCell(17);
@@ -5951,11 +5963,11 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
           for (let colIdx = 3; colIdx <= 17; colIdx++) {
             const topCell = sheet.getRow(2).getCell(colIdx);
             topCell.border = { ...(topCell.border || {}), top: pageOuterBorder };
-            const botCell = sheet.getRow(r(35)).getCell(colIdx);
+            const botCell = sheet.getRow(maxRowToKeep).getCell(colIdx);
             botCell.border = { ...(botCell.border || {}), bottom: pageOuterBorder };
           }
           sheet.views = [{ state: "normal", showGridLines: false }];
-          sheet.properties.pageSetUpPr = { ...(sheet.properties.pageSetUpPr || {}), fitToPage: true };
+          sheet.properties.pageSetUpPr = { fitToPage: true };
           sheet.pageSetup = {
             paperSize: 9,
             orientation: "portrait",
@@ -5965,9 +5977,10 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
             horizontalCentered: true,
             verticalCentered: true,
             showGridLines: false,
+            printArea: "C2:Q" + maxRowToKeep,
             margins: { left: 0.15, right: 0.15, top: 0.12, bottom: 0.12, header: 0, footer: 0 },
           };
-          sheet.printArea = "C2:Q" + r(35);
+          sheet.printArea = "C2:Q" + maxRowToKeep;
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), anchor = document.createElement("a");

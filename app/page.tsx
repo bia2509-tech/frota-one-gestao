@@ -5938,49 +5938,36 @@ function Appropriation({ setModal }: { setModal: (s: string) => void }) {
       }
       // Garante a moldura externa cont?nua da p?gina em A3:Q{r(35)} e margem dupla interna em B3:B{r(35)}
       const pageOuterBorder = { style: "double" as const, color: { argb: "FF000000" } };
-      for (let rowIdx = 3; rowIdx <= r(35); rowIdx++) {
-        const aCell = sheet.getRow(rowIdx).getCell(1);
-        aCell.border = { ...(aCell.border || {}), left: pageOuterBorder };
-        const bCell = sheet.getRow(rowIdx).getCell(2);
-        bCell.border = { ...(bCell.border || {}), left: pageOuterBorder };
-        const qCell = sheet.getRow(rowIdx).getCell(17);
-        qCell.border = { ...(qCell.border || {}), right: pageOuterBorder };
-      }
-      for (let colIdx = 1; colIdx <= 17; colIdx++) {
-        const topCell = sheet.getRow(3).getCell(colIdx);
-        topCell.border = { ...(topCell.border || {}), top: pageOuterBorder };
-        const botCell = sheet.getRow(r(35)).getCell(colIdx);
-        botCell.border = { ...(botCell.border || {}), bottom: pageOuterBorder };
-      }
-
-      sheet.pageSetup = {
-        ...templatePageSetup,
-        paperSize: 9,
-        orientation: "portrait",
-        fitToPage: true,
-        fitToWidth: 1,
-        fitToHeight: 1,
-        horizontalCentered: true,
-        verticalCentered: true,
-        showGridLines: false,
-        margins: {
-          left: 0.2362204724409449,
-          right: 0.15748031496062992,
-          top: 0.11811023622047245,
-          bottom: 0.3937007874015748,
-          header: 0,
-          footer: 0
-        },
-      };
-      sheet.getRow(r(34)).height = Math.max(sheet.getRow(r(34)).height || 0, 26);
-          for (let colIdx = 2; colIdx <= 17; colIdx++) {
-            const cell34 = sheet.getRow(r(34)).getCell(colIdx);
-            cell34.alignment = { ...(cell34.alignment || {}), vertical: "middle" };
+          for (let rowIdx = 3; rowIdx <= r(35); rowIdx++) {
+            const aCell = sheet.getRow(rowIdx).getCell(1);
+            aCell.border = {};
+            const bCell = sheet.getRow(rowIdx).getCell(2);
+            bCell.border = { ...(bCell.border || {}), left: pageOuterBorder };
+            const qCell = sheet.getRow(rowIdx).getCell(17);
+            qCell.border = { ...(qCell.border || {}), right: pageOuterBorder };
           }
-          sheet.getRow(r(35)).height = Math.max(sheet.getRow(r(35)).height || 0, 24);
-          sheet.getRow(r(35) + 1).height = 8;
-          sheet.pageSetup.margins = { ...(sheet.pageSetup.margins || {}), top: 0.12, bottom: 0.15, left: 0.2, right: 0.15, header: 0, footer: 0 };
-          sheet.printArea = "A2:Q" + (r(35) + 1);
+          for (let colIdx = 2; colIdx <= 17; colIdx++) {
+            const topCell = sheet.getRow(3).getCell(colIdx);
+            topCell.border = { ...(topCell.border || {}), top: pageOuterBorder };
+            const botCell = sheet.getRow(r(35)).getCell(colIdx);
+            botCell.border = { ...(botCell.border || {}), bottom: pageOuterBorder };
+          }
+          const cleanTemplateSetup = { ...(templatePageSetup || {}) };
+          delete cleanTemplateSetup.scale;
+          sheet.properties.pageSetUpPr = { ...(sheet.properties.pageSetUpPr || {}), fitToPage: true };
+          sheet.pageSetup = {
+            ...cleanTemplateSetup,
+            paperSize: 9,
+            orientation: "portrait",
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 1,
+            horizontalCentered: true,
+            verticalCentered: true,
+            showGridLines: false,
+            margins: { left: 0.15, right: 0.15, top: 0.1, bottom: 0.1, header: 0, footer: 0 },
+          };
+          sheet.printArea = "B2:Q" + r(35);
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), anchor = document.createElement("a");

@@ -4907,20 +4907,35 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
   const [historyTo, setHistoryTo] = useState(today);
   const [historyDetailDate, setHistoryDetailDate] = useState("");
   const [historyEquipmentFilter, setHistoryEquipmentFilter] = useState("");
+  const [fromAppropriation, setFromAppropriation] = useState(false);
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem("frota_daily_jump");
-      if (!raw) return;
+      if (!raw) {
+        if (sessionStorage.getItem("frota_came_from_appropriation") === "1") setFromAppropriation(true);
+        return;
+      }
       sessionStorage.removeItem("frota_daily_jump");
-      const jump = JSON.parse(raw);
-      if (jump.companyId) setCompanyId(jump.companyId);
+      sessionStorage.setItem("frota_came_from_appropriation", "1");
+      setFromAppropriation(true);
       setMode("history");
       if (jump.date) {
         setHistoryFrom(jump.date);
         setHistoryTo(jump.date);
         setHistoryDetailDate(jump.date);
       }
-      if (jump.equipmentId) setHistoryEquipmentFilter(jump.equipmentId);
+      if (jump.equipmentId) {
+        setHistoryEquipmentFilter(String(jump.equipmentId));
+        setTimeout(() => {
+          setMode("history");
+          if (jump.date) {
+            setHistoryFrom(jump.date);
+            setHistoryTo(jump.date);
+            setHistoryDetailDate(jump.date);
+          }
+          setHistoryEquipmentFilter(String(jump.equipmentId));
+        }, 250);
+      }
     } catch {}
   }, []);
   const [historyWorksiteFilter, setHistoryWorksiteFilter] = useState("");
@@ -5400,7 +5415,7 @@ function PartDailyPage({ setModal }: { setModal: (s: string) => void }) {
           <div className="flex justify-end gap-2">{editingDailyId && <button type="button" onClick={cancelDailyEdit} className="btn-secondary">Cancelar edição</button>}<button disabled={busy || !companyId || (!form.fleetNumber && !form.plate)} className="btn-primary disabled:opacity-50"><CheckCircle2 size={17} />{busy ? "Salvando..." : editingDailyId ? "Salvar alterações" : "Salvar parte diária"}</button></div>
         </form>
       </section>}
-      {mode === "history" && <section className="panel overflow-hidden"><div className="mb-4 grid gap-3 p-4 md:grid-cols-2"><label className="text-sm font-semibold">Equipamento<select className="input mt-1" value={historyEquipmentFilter} onChange={(e) => setHistoryEquipmentFilter(e.target.value)}><option value="">Todos os equipamentos</option>{Array.from(new Map(history.map((row) => [row.equipmentId, row])).values()).map((row) => <option key={row.equipmentId} value={row.equipmentId}>{row.fleetNumber} / {row.plate || "sem placa"} - {row.description}</option>)}</select></label><label className="text-sm font-semibold">Canteiro<select className="input mt-1" value={historyWorksiteFilter} onChange={(e) => setHistoryWorksiteFilter(e.target.value)}><option value="">Todos os centros de custo</option>{historyWorksites.map((site) => <option key={site} value={site}>{site}</option>)}</select></label></div><div className="panel-head flex-wrap"><div><h3>{historyDetailDate ? `Detalhes de ${historyDetailDate.split("-").reverse().join("/")}` : "Lançamento de Partes Diárias"}</h3><p>{historyDetailDate ? `${historyFiltered.filter((row) => row.entryDate === historyDetailDate).length} lançamento(s) no dia` : `${historyFilteredDays.length} dia(s) • ${historyFiltered.length} lançamento(s) no período`}</p></div><div className="flex flex-wrap items-end gap-2">{!historyDetailDate && <><label className="text-xs font-semibold">De<input type="date" className="input mt-1" value={historyFrom} onChange={(e) => setHistoryFrom(e.target.value)}/></label><label className="text-xs font-semibold">Até<input type="date" className="input mt-1" value={historyTo} onChange={(e) => setHistoryTo(e.target.value)}/></label><button onClick={() => { setHistoryDetailDate(""); loadHistoryRange(); }} className="btn-secondary"><Search size={17}/>Consultar</button></>}<button onClick={exportDailyReport} className="btn-secondary"><Download size={17}/>Exportar Excel</button>{historyDetailDate && <button onClick={() => setHistoryDetailDate("")} className="btn-secondary"><ChevronLeft size={17}/>Voltar aos dias</button>}<button onClick={() => { setEditingDailyId(""); setMode("manual"); }} className="btn-primary"><Plus size={17}/>Novo lançamento</button></div></div>{!historyDetailDate ? <div className="overflow-x-auto"><table><thead><tr><th>Data</th><th>Total diário</th><th>Detalhes</th></tr></thead><tbody>{historyFilteredDays.map(([date, rows]) => <tr key={date}><td className="whitespace-nowrap text-lg font-semibold">{date.split("-").reverse().join("/")}</td><td className="text-lg font-bold">{rows.length}</td><td><button className="row-action" onClick={() => setHistoryDetailDate(date)}>Detalhes <ChevronRight size={15}/></button></td></tr>)}{!historyFilteredDays.length && <tr><td colSpan={3} className="py-8 text-center text-slate-500">Nenhum lançamento neste período.</td></tr>}</tbody></table></div> : <div className="overflow-x-auto"><table><thead><tr><th>Frota</th><th>Placa</th><th>Equipamento</th><th>Status</th><th>Horímetro</th><th>KM</th><th>Total horímetro</th><th>Total KM</th><th>Ações</th></tr></thead><tbody>{historyFiltered.filter((row) => row.entryDate === historyDetailDate).map((row) => <tr key={row.id}><td className="font-semibold">{row.fleetNumber}</td><td>{row.plate || "—"}</td><td>{row.description}</td><td><Badge tone={row.status === "M" ? "amber" : row.status === "AB" ? "blue" : "green"}>{row.status}</Badge></td><td>{row.hourmeterStart ?? "—"} → {row.hourmeterEnd ?? "—"}</td><td>{row.kilometerStart ?? "—"} → {row.kilometerEnd ?? "—"}</td><td className="font-semibold">{formatReading(readingTotal(row.hourmeterStart, row.hourmeterEnd))}</td><td className="font-semibold">{formatReading(readingTotal(row.kilometerStart, row.kilometerEnd))}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => editDaily(row)} className="row-action"><Pencil size={14}/> Editar</button><DeletionRequestButton companyId={companyId} module="daily_parts" entityType="daily_part" entityId={row.id} label={`Parte diária ${row.fleetNumber} • ${row.entryDate}`} snapshot={row} onSent={setMessage}/></div></td></tr>)}</tbody></table></div>}</section>}
+      {mode === "history" && <section className="panel overflow-hidden"><div className="mb-4 grid gap-3 p-4 md:grid-cols-2"><label className="text-sm font-semibold">Equipamento<select className="input mt-1" value={historyEquipmentFilter} onChange={(e) => setHistoryEquipmentFilter(e.target.value)}><option value="">Todos os equipamentos</option>{(equipmentOptions.length > 0 ? equipmentOptions.map((eq: any) => <option key={eq.id} value={eq.id}>{eq.fleetNumber} / {eq.plate || "sem placa"} - {eq.description}</option>) : Array.from(new Map(history.map((row) => [row.equipmentId, row])).values()).map((row) => <option key={row.equipmentId} value={row.equipmentId}>{row.fleetNumber} / {row.plate || "sem placa"} - {row.description}</option>))}</select></label><label className="text-sm font-semibold">Canteiro<select className="input mt-1" value={historyWorksiteFilter} onChange={(e) => setHistoryWorksiteFilter(e.target.value)}><option value="">Todos os centros de custo</option>{historyWorksites.map((site) => <option key={site} value={site}>{site}</option>)}</select></label></div><div className="panel-head flex-wrap"><div><div className="flex flex-wrap items-center gap-2">{fromAppropriation && <button type="button" className="btn-secondary" onClick={() => { sessionStorage.removeItem("frota_came_from_appropriation"); setFromAppropriation(false); setScreen?.("Apropriação"); }}>← Voltar para Apropriação</button>}<h3>{historyDetailDate ? `Detalhes de ${historyDetailDate.split("-").reverse().join("/")}` : "Lançamento de Partes Diárias"}</h3></div><p>{historyDetailDate ? `${historyFiltered.filter((row) => row.entryDate === historyDetailDate).length} lançamento(s) no dia` : `${historyFilteredDays.length} dia(s) • ${historyFiltered.length} lançamento(s) no período`}</p></div><div className="flex flex-wrap items-end gap-2">{!historyDetailDate && <><label className="text-xs font-semibold">De<input type="date" className="input mt-1" value={historyFrom} onChange={(e) => setHistoryFrom(e.target.value)}/></label><label className="text-xs font-semibold">Até<input type="date" className="input mt-1" value={historyTo} onChange={(e) => setHistoryTo(e.target.value)}/></label><button onClick={() => { setHistoryDetailDate(""); loadHistoryRange(); }} className="btn-secondary"><Search size={17}/>Consultar</button></>}<button onClick={exportDailyReport} className="btn-secondary"><Download size={17}/>Exportar Excel</button>{historyDetailDate && <button onClick={() => setHistoryDetailDate("")} className="btn-secondary"><ChevronLeft size={17}/>Voltar aos dias</button>}<button onClick={() => { setEditingDailyId(""); setMode("manual"); }} className="btn-primary"><Plus size={17}/>Novo lançamento</button></div></div>{!historyDetailDate ? <div className="overflow-x-auto"><table><thead><tr><th>Data</th><th>Total diário</th><th>Detalhes</th></tr></thead><tbody>{historyFilteredDays.map(([date, rows]) => <tr key={date}><td className="whitespace-nowrap text-lg font-semibold">{date.split("-").reverse().join("/")}</td><td className="text-lg font-bold">{rows.length}</td><td><button className="row-action" onClick={() => setHistoryDetailDate(date)}>Detalhes <ChevronRight size={15}/></button></td></tr>)}{!historyFilteredDays.length && <tr><td colSpan={3} className="py-8 text-center text-slate-500">Nenhum lançamento neste período.</td></tr>}</tbody></table></div> : <div className="overflow-x-auto"><table><thead><tr><th>Frota</th><th>Placa</th><th>Equipamento</th><th>Status</th><th>Horímetro</th><th>KM</th><th>Total horímetro</th><th>Total KM</th><th>Ações</th></tr></thead><tbody>{historyFiltered.filter((row) => row.entryDate === historyDetailDate).map((row) => <tr key={row.id}><td className="font-semibold">{row.fleetNumber}</td><td>{row.plate || "—"}</td><td>{row.description}</td><td><Badge tone={row.status === "M" ? "amber" : row.status === "AB" ? "blue" : "green"}>{row.status}</Badge></td><td>{row.hourmeterStart ?? "—"} → {row.hourmeterEnd ?? "—"}</td><td>{row.kilometerStart ?? "—"} → {row.kilometerEnd ?? "—"}</td><td className="font-semibold">{formatReading(readingTotal(row.hourmeterStart, row.hourmeterEnd))}</td><td className="font-semibold">{formatReading(readingTotal(row.kilometerStart, row.kilometerEnd))}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => editDaily(row)} className="row-action"><Pencil size={14}/> Editar</button><DeletionRequestButton companyId={companyId} module="daily_parts" entityType="daily_part" entityId={row.id} label={`Parte diária ${row.fleetNumber} • ${row.entryDate}`} snapshot={row} onSent={setMessage}/></div></td></tr>)}</tbody></table></div>}</section>}
       {mode === "history" && historyDetailDate && <div className="flex justify-end"><button onClick={() => { setForm((current) => ({ ...current, entryDate: historyDetailDate, fleetNumber: "", plate: "", maintenanceOrderNumber: "", hourmeterStart: "", hourmeterEnd: "", kilometerStart: "", kilometerEnd: "", observation: "" })); setMode("manual"); setMessage(`Novo veículo para ${historyDetailDate.split("-").reverse().join("/")}.`); }} className="btn-primary"><Plus size={17}/>Adicionar veículo neste dia</button></div>}
       <div className="grid gap-3 panel p-4 md:grid-cols-4">
         <Mini value="T" label="Trabalhando • pago" />
@@ -5951,6 +5966,14 @@ function Appropriation({ setModal, setScreen }: { setModal: (s: string) => void;
             targetRow.getCell(bc).border = JSON.parse(JSON.stringify(origBordersMap[br][bc]));
           }
         }
+      }
+      // Garante a borda externa direita continua da pagina na coluna Q (col 17) em todo o quadro (linhas 3 ate r(35))
+      const endPageRow = r(35);
+      for (let brRow = 3; brRow <= endPageRow; brRow++) {
+        const rightCell = sheet.getRow(brRow).getCell(17);
+        const curBorder = rightCell.border ? JSON.parse(JSON.stringify(rightCell.border)) : {};
+        curBorder.right = { style: "thin", color: { argb: "FF000000" } };
+        rightCell.border = curBorder;
       }
       // Preserva integralmente a configuracao, margens, larguras e alturas do modelo original
       const maxRowToKeep = r(35);

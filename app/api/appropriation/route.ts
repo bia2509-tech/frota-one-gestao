@@ -51,7 +51,7 @@ export async function GET(request: Request) {
         entryDate: dailyPartEntries.entryDate,
         status: dailyPartEntries.status,
         maintenanceOrderId: dailyPartEntries.maintenanceOrderId,
-        orderNumber: maintenanceOrders.orderNumber, orderDescription: maintenanceOrders.description,
+        orderNumber: sql<string | null>`coalesce(nullif(${dailyPartEntries.maintenanceOrderNumber}, ''), ${maintenanceOrders.orderNumber})`, orderDescription: maintenanceOrders.description,
         hourmeterStart: dailyPartEntries.hourmeterStart,
         hourmeterEnd: dailyPartEntries.hourmeterEnd,
         kilometerStart: dailyPartEntries.kilometerStart,

@@ -60,7 +60,7 @@ export function calculateAppropriation(
       ).length;
       return {
         maintenanceOrderId: group.find((e) => e.maintenanceOrderId)?.maintenanceOrderId || null,
-      orderNumber: group.find((e) => e.orderNumber)?.orderNumber || null,
+      orderNumber: group.find((e) => e.orderNumber || (e as any).maintenanceOrderNumber)?.orderNumber || group.find((e) => (e as any).maintenanceOrderNumber)?.maintenanceOrderNumber || null,
         startDate: group[0].entryDate,
         endDate: group.at(-1)!.entryDate,
         realDays: group.length,

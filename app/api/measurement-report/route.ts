@@ -1,4 +1,4 @@
-﻿import { and, desc, eq, gte, lt, lte } from "drizzle-orm";
+﻿import { and, desc, eq, gte, lt, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { appropriationAdjustments, contractEquipmentItems, contracts, dailyPartEntries, equipment, maintenanceOrderItems, maintenanceOrders, quickServiceEntries, suppliers } from "@/db/schema";
 import { calculateAppropriation } from "@/lib/appropriation";
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     const [supplier] = supplierId ? await db.select({ taxId: suppliers.taxId }).from(suppliers).where(and(eq(suppliers.id, supplierId), eq(suppliers.companyId, companyId))).limit(1) : [];
     const items = [];
     for (const row of contractRows) {
-      const daily = await db.select({ entryDate: dailyPartEntries.entryDate, status: dailyPartEntries.status, maintenanceOrderId: dailyPartEntries.maintenanceOrderId, orderNumber: maintenanceOrders.orderNumber }).from(dailyPartEntries).leftJoin(maintenanceOrders, eq(dailyPartEntries.maintenanceOrderId, maintenanceOrders.id)).where(and(eq(dailyPartEntries.companyId, companyId), eq(dailyPartEntries.equipmentId, row.equipmentId)));
+      const daily = await db.select({ entryDate: dailyPartEntries.entryDate, status: dailyPartEntries.status, maintenanceOrderId: dailyPartEntries.maintenanceOrderId, orderNumber: sql<string | null>`coalesce(nullif(${dailyPartEntries.maintenanceOrderNumber}, ''), ${maintenanceOrders.orderNumber})` }).from(dailyPartEntries).leftJoin(maintenanceOrders, eq(dailyPartEntries.maintenanceOrderId, maintenanceOrders.id)).where(and(eq(dailyPartEntries.companyId, companyId), eq(dailyPartEntries.equipmentId, row.equipmentId)));
       const monthlyCents = calculateContractMonthlyCents(row);
       const ap = calculateAppropriation(daily, referenceMonth, monthlyCents, periodStart, periodEnd, maintenanceGraceDays);
       const osItems = await db.select({ totalCents: maintenanceOrderItems.totalCents, paymentResponsibility: maintenanceOrderItems.paymentResponsibility }).from(maintenanceOrderItems).innerJoin(maintenanceOrders, eq(maintenanceOrderItems.maintenanceOrderId, maintenanceOrders.id)).where(and(eq(maintenanceOrderItems.companyId, companyId), eq(maintenanceOrders.equipmentId, row.equipmentId), eq(maintenanceOrders.status, "closed"), gte(maintenanceOrders.closedAt, periodStart), lt(maintenanceOrders.closedAt, nextDay)));

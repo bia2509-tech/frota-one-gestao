@@ -52,7 +52,7 @@ export async function GET(request: Request) {
         status: dailyPartEntries.status,
         maintenanceOrderId: dailyPartEntries.maintenanceOrderId,
         orderNumber: maintenanceOrders.orderNumber,
-      maintenanceOrderNumber: dailyPartEntries.maintenanceOrderNumber, orderDescription: maintenanceOrders.description,
+      orderDescription: maintenanceOrders.description,
         hourmeterStart: dailyPartEntries.hourmeterStart,
         hourmeterEnd: dailyPartEntries.hourmeterEnd,
         kilometerStart: dailyPartEntries.kilometerStart,
@@ -78,7 +78,7 @@ export async function GET(request: Request) {
     const orderNumberById = new Map(linkedOrders.map((o) => [o.id, o.orderNumber]));
     const normalizedEntries = entries.map((e) => ({
       ...e,
-      orderNumber: e.orderNumber || e.maintenanceOrderNumber || (e.maintenanceOrderId ? orderNumberById.get(e.maintenanceOrderId) || null : null),
+      orderNumber: e.orderNumber || (e.maintenanceOrderId ? orderNumberById.get(e.maintenanceOrderId) || null : null),
     }));
     const result = calculateAppropriation(normalizedEntries,
       referenceMonth,
@@ -89,7 +89,7 @@ export async function GET(request: Request) {
     );
     const periodEndExclusive = new Date(`${periodEnd}T00:00:00Z`); periodEndExclusive.setUTCDate(periodEndExclusive.getUTCDate() + 1);
     const nextDay = periodEndExclusive.toISOString().slice(0, 10);
-    const serviceItemRows = await db.select({ orderNumber: maintenanceOrders.orderNumber, orderStatus: maintenanceOrders.status, maintenanceStatus: maintenanceOrders.maintenanceStatus, startedAt: maintenanceOrders.startedAt, closedAt: maintenanceOrders.closedAt, productService: maintenanceOrderItems.productService, serviceClass: maintenanceOrderItems.itemType, paymentResponsibility: maintenanceOrderItems.paymentResponsibility, invoiceNumber: maintenanceOrderItems.invoiceNumber, supplierName: maintenanceOrderItems.supplierName, totalCents: maintenanceOrderItems.totalCents }).from(maintenanceOrderItems).innerJoin(maintenanceOrders, eq(maintenanceOrderItems.maintenanceOrderId, maintenanceOrders.id)).where(and(eq(maintenanceOrderItems.companyId, companyId), eq(maintenanceOrders.equipmentId, equipmentId)));
+    const serviceItemRows = await db.select({ orderNumber: maintenanceOrders.orderNumber, orderStatus: maintenanceOrders.status, maintenanceStatus: maintenanceOrders.maintenanceStatus, startedAt: maintenanceOrders.startedAt, closedAt: maintenanceOrders.startedAt, productService: maintenanceOrderItems.productService, serviceClass: maintenanceOrderItems.itemType, paymentResponsibility: maintenanceOrderItems.paymentResponsibility, invoiceNumber: maintenanceOrderItems.invoiceNumber, supplierName: maintenanceOrderItems.supplierName, totalCents: maintenanceOrderItems.totalCents }).from(maintenanceOrderItems).innerJoin(maintenanceOrders, eq(maintenanceOrderItems.maintenanceOrderId, maintenanceOrders.id)).where(and(eq(maintenanceOrderItems.companyId, companyId), eq(maintenanceOrders.equipmentId, equipmentId)));
     const normStr = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
   const normalizeIsoDate = (raw: unknown) => {
     if (!raw) return "";

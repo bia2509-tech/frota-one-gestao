@@ -1,4 +1,4 @@
-﻿const money = (cents: number) => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const money = (cents: number) => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 import ExcelJS from "exceljs";
 ﻿import { exportMaintenanceOrderXlsx } from "@/lib/exportMaintenanceOrderXlsx";
 "use client";
@@ -386,6 +386,8 @@ const zh: Record<string, string> = {
   "DESGASTE NORMAL (Uso diário / Peça gasta)": "正常磨损（日常使用 / 零件老化）",
   "DANOS POR ACESSO (Pista ruim / Buracos / Poeira)": "路况损坏（路况差 / 坑洼 / 扬尘）",
   "FALHA INTERNA/DEFEFEITO (Peça que quebra sozinha / Defeito de fábrica)": "内部故障 / 质量缺陷（零件自损 / 出厂缺陷）",
+  "FALHA INTERNA/DEFEITO (Peça que quebra sozinha / Defeito de fábrica)": "内部故障 / 质量缺陷（零件自损 / 出厂缺陷）",
+  "HORAS EXTRAS EXCEDENTES": "超时加班 (超出正常工时)",
   "Em andamento": "进行中",
   "Concluída": "已完成",
   "Selecione o tipo de serviço": "选择服务类型",
@@ -906,6 +908,8 @@ const zh: Record<string, string> = {
   "DESGASTE NORMAL (Uso diário / Peça gasta)": "正常磨损（日常使用 / 零件老化）",
   "DANOS POR ACESSO (Pista ruim / Buracos / Poeira)": "路况损坏（路况差 / 坑洼 / 扬尘）",
   "FALHA INTERNA/DEFEFEITO (Peça que quebra sozinha / Defeito de fábrica)": "内部故障 / 质量缺陷（零件自损 / 出厂缺陷）",
+  "FALHA INTERNA/DEFEITO (Peça que quebra sozinha / Defeito de fábrica)": "内部故障 / 质量缺陷（零件自损 / 出厂缺陷）",
+  "HORAS EXTRAS EXCEDENTES": "超时加班 (超出正常工时)",
   "Em andamento": "进行中",
   "Concluída": "已完成",
   "Selecione o tipo de serviço": "选择服务类型",
@@ -3837,7 +3841,7 @@ function MaintenancePage({ setModal: _setModal }: { setModal: (s: string) => voi
 
         {orderForm.orderKind === "purchase_service" && <FieldFuel label="Mapa de cotação aprovado"><select className="input mt-1" value={orderForm?.quotationMapId || ""} onChange={(e) => setOrderForm({ ...orderForm, quotationMapId: e.target.value })}><option value="">Sem mapa — justificar no processo</option>{(typeof quotationMaps !== "undefined" && Array.isArray(quotationMaps) ? quotationMaps : []).map((row: any) => { const opts = Array.isArray(row?.options) ? row.options : []; const chosen = opts.filter((option: any) => option?.selected); return <option key={row.id} value={row.id}>{row.number} — {chosen.map((option: any) => option?.supplierName).filter(Boolean).join(", ") || "Sem fornecedor premiado"} — {(chosen.reduce((sum: number, option: any) => sum + Number(option?.totalCents || 0), 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</option>; })}</select></FieldFuel>}
 
-        <FieldFuel label="Causa"><select required className="input mt-1" value={orderForm?.maintenanceType || ""} onChange={(e) => setOrderForm({ ...orderForm, maintenanceType: e.target.value, cause: e.target.value } as any)}><option value="">Selecione a causa</option><option value="AVARIA">AVARIA (Erro de operação / Batida)</option><option value="DESGASTE NORMAL">DESGASTE NORMAL (Uso diário / Peça gasta)</option><option value="DANOS POR ACESSO">DANOS POR ACESSO (Pista ruim / Buracos / Poeira)</option><option value="FALHA INTERNA/DEFEITO">FALHA INTERNA/DEFEFEITO (Peça que quebra sozinha / Defeito de fábrica)</option></select></FieldFuel>
+        <FieldFuel label="Causa"><select required className="input mt-1" value={orderForm?.maintenanceType || ""} onChange={(e) => setOrderForm({ ...orderForm, maintenanceType: e.target.value, cause: e.target.value } as any)}><option value="">Selecione a causa</option><option value="AVARIA">AVARIA (Erro de operação / Batida)</option><option value="DESGASTE NORMAL">DESGASTE NORMAL (Uso diário / Peça gasta)</option><option value="DANOS POR ACESSO">DANOS POR ACESSO (Pista ruim / Buracos / Poeira)</option><option value="FALHA INTERNA/DEFEITO">FALHA INTERNA/DEFEITO (Peça que quebra sozinha / Defeito de fábrica)</option></select></FieldFuel>
 
             <FuelField label="Status da O.S."><select className="input mt-1" value={orderForm?.maintenanceStatus || ""} onChange={(e) => setOrderForm({ ...orderForm, maintenanceStatus: e.target.value })}>{maintenanceStatuses.length ? maintenanceStatuses.map((row) => <option key={row.id} value={row.name}>{row.name}</option>) : <><option>Em lançamento</option><option>Aguardando assinatura da Ficha</option><option>Aguardando aprovação da Ficha</option><option>Ficha aprovada</option><option>Em andamento</option><option>Concluída</option></>}</select></FuelField>
 

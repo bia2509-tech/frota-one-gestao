@@ -15,7 +15,7 @@ export async function GET(request: Request) {
       periodStart = url.searchParams.get("periodStart") || `${referenceMonth}-01`,
       periodEnd = url.searchParams.get("periodEnd") || `${referenceMonth}-31`,
       movementType = url.searchParams.get("movementType") || "normal";
-    await requirePermission(companyId, "appropriation", "view");
+    const access = await requirePermission(companyId, "appropriation", "view");
     if (!/^\d{4}-\d{2}$/.test(referenceMonth))
     return Response.json({ error: "Competência inválida." }, { status: 400 });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(periodStart) || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd) || periodStart > periodEnd)
@@ -160,4 +160,5 @@ export async function GET(request: Request) {
     return apiError(error);
   }
 }
+
 

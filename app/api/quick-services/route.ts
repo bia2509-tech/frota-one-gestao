@@ -1,4 +1,4 @@
-import { and, desc, eq, max } from "drizzle-orm";
+﻿import { and, desc, eq, max } from "drizzle-orm";
 import { getDb } from "@/db";
 import { equipment, quickServiceEntries } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
@@ -202,6 +202,47 @@ export async function DELETE(request: Request) {
       .delete(quickServiceEntries)
       .where(and(eq(quickServiceEntries.id, id), eq(quickServiceEntries.companyId, companyId)));
     return Response.json({ deleted: true });
+  } catch (error) {
+    return apiError(error);
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const companyId = String(body.companyId || "");
+    const id = String(body.id || "");
+    const form = body.form || {};
+    await requirePermission(companyId, "maintenance", "edit");
+    if (!id) return Response.json({ error: "Registro não informado." }, { status: 400 });
+    const db = getDb();
+    const quantityMilli = Math.max(1, Math.round(toNumber(form.quantity ?? 1) * 1000));
+    const unitPriceCents = Math.max(0, Math.round(toNumber(form.unitPrice ?? 0) * 100));
+    const totalCents = Math.round((quantityMilli / 1000) * unitPriceCents);
+    await db
+      .update(quickServiceEntries)
+      .set({
+        entryDate: String(form.entryDate || "").slice(0, 10),
+        equipmentId: form.equipmentId ? String(form.equipmentId) : null,
+        fleetNumber: form.fleetNumber ? String(form.fleetNumber).trim() : null,
+        plate: form.plate ? String(form.plate).trim() : null,
+        category: String(form.category || "Outro serviço recorrente").trim(),
+        serviceDescription: String(form.serviceDescription || "").trim(),
+        supplierName: form.supplierName ? String(form.supplierName).trim() : null,
+        driverName: form.driverName ? String(form.driverName).trim() : null,
+        quantityMilli,
+        unitPriceCents,
+        totalCents,
+        kilometer: form.kilometer !== "" && form.kilometer != null ? Math.round(toNumber(form.kilometer)) : null,
+        hourmeter: form.hourmeter !== "" && form.hourmeter != null ? Math.round(toNumber(form.hourmeter)) : null,
+        costCenter: form.costCenter ? String(form.costCenter).trim() : null,
+        requisitionNumber: form.requisitionNumber ? String(form.requisitionNumber).trim() : null,
+        paymentResponsibility: form.paymentResponsibility === "lessor" ? "lessor" : "company",
+        invoiceNumber: form.invoiceNumber ? String(form.invoiceNumber).trim() : null,
+        observation: form.observation ? String(form.observation).trim() : null,
+      })
+      .where(and(eq(quickServiceEntries.id, id), eq(quickServiceEntries.companyId, companyId)));
+    return Response.json({ updated: true, entries: [{ id }] });
   } catch (error) {
     return apiError(error);
   }

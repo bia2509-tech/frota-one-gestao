@@ -17,14 +17,14 @@ export async function GET(request: Request) {
           status: measurements.status,
           approvedAt: measurements.approvedAt,
           supplierName: contracts.supplierName,
-          contractNumber: contracts.contractNumber,
-          totalValueCents: contracts.totalValueCents,
+          contractNumber: contracts.number,
+          totalValueCents: contracts.totalCents,
         })
         .from(measurements)
         .innerJoin(contracts, eq(contracts.id, measurements.contractId))
         .where(eq(contracts.companyId, companyId))
-        .orderBy(desc(measurements.createdAt))
-    : await db.select().from(measurements).orderBy(desc(measurements.createdAt));
+        .orderBy(desc(measurements.sequence))
+    : await db.select().from(measurements).orderBy(desc(measurements.sequence));
   return Response.json({ measurements: rows });
 }
 
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
       .set({
         amountCents,
         status,
-        approvedAt: status === "approved" ? new Date() : existing[0].approvedAt,
+        approvedAt: status === "approved" ? new Date().toISOString() : existing[0].approvedAt,
       })
       .where(eq(measurements.id, existing[0].id))
       .returning();
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
       sequence: allForContract.length + 1,
       amountCents,
       status,
-      approvedAt: status === "approved" ? new Date() : null,
+      approvedAt: status === "approved" ? new Date().toISOString() : null,
     })
     .returning();
   return Response.json({ measurement: created }, { status: 201 });

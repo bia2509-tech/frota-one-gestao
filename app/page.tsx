@@ -6029,6 +6029,11 @@ function MeasurementReport() {
   useEffect(() => { fetch("/api/companies").then((r) => r.json()).then((data) => { const list = data.companies || []; setCompanies(list); if (list[0]) selectCompany(list[0].id); }); }, []);
   async function selectCompany(id: string) { setCompanyId(id); setReport(null); const response = await fetch(`/api/contracts?companyId=${encodeURIComponent(id)}`), data = await response.json(); const names = [...new Set((data.contracts || []).map((row: any) => row.supplierName).filter(Boolean))] as string[]; setSuppliersList(names); setSupplierName(names[0] || ""); }
   const [supplierContractsInfo, setSupplierContractsInfo] = useState<{ contracts: any[]; measuredApprovedCents: number }>({ contracts: [], measuredApprovedCents: 0 });
+  const [signedAttachmentName, setSignedAttachmentName] = useState("");
+  const [fiscalInvoicesList, setFiscalInvoicesList] = useState("");
+  const [modalityCheck, setModalityCheck] = useState("");
+  const [taxesCheck, setTaxesCheck] = useState("");
+  const [internalInvoiceNumber, setInternalInvoiceNumber] = useState("");
   const isApproved = history.some((h: any) => h.fieldName === "approval_status" && h.newValue === "APROVADO");
   async function approveMeasurement() {
     if (!report) return;

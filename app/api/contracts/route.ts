@@ -111,7 +111,7 @@ export async function PATCH(request: Request) {
     if (body.action === "update_equipment") {
       if (!body.itemId) return Response.json({ error: "Informe o item do contrato." }, { status: 400 });
       const current = await db.select().from(contractEquipmentItems).where(and(eq(contractEquipmentItems.id, body.itemId), eq(contractEquipmentItems.contractId, body.contractId), eq(contractEquipmentItems.companyId, companyId))).limit(1);
-      if (!current[0]) return Response.json({ error: "Equipamento do contrato não encontrado." }, { status: 404 });
+      if (!current[0]) return Response.json({ error: "Equipamento do contrato nao encontrado." }, { status: 404 });
       const item = body.item;
       const values = { startsAt: item.startsAt || "", endsAt: item.endsAt || "", billingMode: item.billingMode || "Mensal", monthlyEquipmentCents: Math.round(Number(item.monthlyEquipment || 0) * 100), monthlyOperatorCents: Math.round(Number(item.monthlyOperator || 0) * 100), mobilizationCents: Math.round(Number(item.mobilization || 0) * 100), demobilizationCents: Math.round(Number(item.demobilization || 0) * 100), quantityMilli: Math.round(Number(item.quantity || 1) * 1000), status: item.startsAt ? (item.status === "pending_mobilization" ? "mobilized" : (item.status || "mobilized")) : "pending_mobilization" };
       await db.update(contractEquipmentItems).set(values).where(and(eq(contractEquipmentItems.id, body.itemId), eq(contractEquipmentItems.companyId, companyId)));
@@ -122,7 +122,7 @@ export async function PATCH(request: Request) {
     if (body.action === "remove_equipment") {
       if (!body.itemId) return Response.json({ error: "Informe o item do contrato." }, { status: 400 });
       const current = await db.select().from(contractEquipmentItems).where(and(eq(contractEquipmentItems.id, body.itemId), eq(contractEquipmentItems.contractId, body.contractId), eq(contractEquipmentItems.companyId, companyId))).limit(1);
-      if (!current[0]) return Response.json({ error: "Equipamento do contrato n
+      if (!current[0]) return Response.json({ error: "Equipamento do contrato nao encontrado." }, { status: 404 });
 ã
 o encontrado." }, { status: 404 });
       await db.delete(contractEquipmentItems).where(and(eq(contractEquipmentItems.id, body.itemId), eq(contractEquipmentItems.contractId, body.contractId), eq(contractEquipmentItems.companyId, companyId)));

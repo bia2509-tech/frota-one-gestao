@@ -1,4 +1,4 @@
-﻿import { and, desc, eq, max } from "drizzle-orm";
+import { and, desc, eq, max } from "drizzle-orm";
 import { getDb } from "@/db";
 import { equipment, quickServiceEntries } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
@@ -212,9 +212,10 @@ export async function PATCH(request: Request) {
     const body = await request.json();
     const companyId = String(body.companyId || "");
     const id = String(body.id || "");
-    const form = body.form || {};
+    const form = body.form && typeof body.form === "object" ? body.form : body;
     await requirePermission(companyId, "maintenance", "edit");
     if (!id) return Response.json({ error: "Registro não informado." }, { status: 400 });
+    if (!String(form.equipmentId || "").trim()) return Response.json({ error: "Equipamento/frota obrigatório." }, { status: 400 });
     const db = getDb();
     const quantityMilli = Math.max(1, Math.round(toNumber(form.quantity ?? 1) * 1000));
     const unitPriceCents = Math.max(0, Math.round(toNumber(form.unitPrice ?? 0) * 100));

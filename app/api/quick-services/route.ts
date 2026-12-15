@@ -241,6 +241,7 @@ export async function PATCH(request: Request) {
         paymentResponsibility: form.paymentResponsibility === "lessor" ? "lessor" : "company",
         invoiceNumber: form.invoiceNumber ? String(form.invoiceNumber).trim() : null,
         observation: form.observation ? String(form.observation).trim() : null,
+        status: form.status === "cancelled" ? "cancelled" : "confirmed",
       })
       .where(and(eq(quickServiceEntries.id, id), eq(quickServiceEntries.companyId, companyId)));
     return Response.json({ updated: true, entries: [{ id }] });

@@ -124,7 +124,6 @@ export async function PATCH(request: Request) {
       const current = await db.select().from(contractEquipmentItems).where(and(eq(contractEquipmentItems.id, body.itemId), eq(contractEquipmentItems.contractId, body.contractId), eq(contractEquipmentItems.companyId, companyId))).limit(1);
       if (!current[0]) return Response.json({ error: "Equipamento do contrato nao encontrado." }, { status: 404 });
 ã
-o encontrado." }, { status: 404 });
       await db.delete(contractEquipmentItems).where(and(eq(contractEquipmentItems.id, body.itemId), eq(contractEquipmentItems.contractId, body.contractId), eq(contractEquipmentItems.companyId, companyId)));
       await recalculateContract(companyId, body.contractId);
       await log(`Equipamento removido do contrato (${current[0].equipmentId}) | antes=${JSON.stringify(current[0])}`);

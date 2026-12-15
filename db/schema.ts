@@ -538,6 +538,8 @@ export const fiscalInvoiceItems = sqliteTable(
     pisCents: integer("pis_cents").notNull().default(0),
     cofinsCents: integer("cofins_cents").notNull().default(0),
     issCents: integer("iss_cents").notNull().default(0),
+    inssCents: integer("inss_cents").notNull().default(0),
+    irrfCents: integer("irrf_cents").notNull().default(0),
     cbsCents: integer("cbs_cents").notNull().default(0),
     ibsCents: integer("ibs_cents").notNull().default(0),
     selectiveTaxCents: integer("selective_tax_cents").notNull().default(0),

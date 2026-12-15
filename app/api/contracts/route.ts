@@ -119,6 +119,17 @@ export async function PATCH(request: Request) {
       await log(`Equipamento do contrato editado (${body.itemId}) | antes=${JSON.stringify(current[0])} | depois=${JSON.stringify(values)}`);
       return Response.json({ updated: true });
     }
+    if (body.action === "remove_equipment") {
+      if (!body.itemId) return Response.json({ error: "Informe o item do contrato." }, { status: 400 });
+      const current = await db.select().from(contractEquipmentItems).where(and(eq(contractEquipmentItems.id, body.itemId), eq(contractEquipmentItems.contractId, body.contractId), eq(contractEquipmentItems.companyId, companyId))).limit(1);
+      if (!current[0]) return Response.json({ error: "Equipamento do contrato n
+ã
+o encontrado." }, { status: 404 });
+      await db.delete(contractEquipmentItems).where(and(eq(contractEquipmentItems.id, body.itemId), eq(contractEquipmentItems.contractId, body.contractId), eq(contractEquipmentItems.companyId, companyId)));
+      await recalculateContract(companyId, body.contractId);
+      await log(`Equipamento removido do contrato (${current[0].equipmentId}) | antes=${JSON.stringify(current[0])}`);
+      return Response.json({ removed: true });
+    }
     if (body.action !== "add_equipment" || !body.item?.equipmentId) return Response.json({ error: "Informe o contrato e o equipamento." }, { status: 400 });
     const [[contract], [asset], [duplicate]] = await Promise.all([
       db.select({ id: contracts.id }).from(contracts).where(and(eq(contracts.id, body.contractId), eq(contracts.companyId, companyId))).limit(1),

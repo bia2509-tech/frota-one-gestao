@@ -1,4 +1,4 @@
-import ExcelJS from "exceljs";
+﻿import ExcelJS from "exceljs";
 
 async function resolveEquipmentType(selected: any): Promise<string> {
   const direct = String(selected?.equipmentType || selected?.category || "").trim();
@@ -43,7 +43,7 @@ export async function exportMaintenanceOrderXlsx(selected: any, items: any[]) {
   ws.getCell("J4").value = String(selected?.startedAt || "").slice(0, 10);
   const fleetTypeVal = await resolveEquipmentType(selected);
   const respList = Array.from(new Set((items || []).map((r: any) => String(r.paymentResponsibility || "")).filter(Boolean)));
-  const pagtoVal = respList.includes("lessor") ? (respList.length > 1 ? "REEMBOLSO PARCIAL" : "REEMBOLSO (Locador)") : respList.includes("company_charge_lessor") ? "N\u00c3O (Desconto Locador)" : "N\u00c3O (Custo Obra)";
+  const pagtoVal = respList.includes("lessor") ? (respList.length > 1 ? "Reembolso Parcial" : "Reembolso Locador") : respList.includes("company_charge_lessor") ? "Desconto Locador" : "Custo Obra";
 
   ws.getRow(6).height = 30;
   safeMerge("A6:B6"); ws.getCell("A6").value = "PLACA\n\u76d8\u5b50"; box(6, 1, 6, 2, fontBold);
@@ -96,3 +96,4 @@ export async function exportMaintenanceOrderXlsx(selected: any, items: any[]) {
   const a = document.createElement("a"); a.href = url; a.download = "Pedido_Manutencao_OS_" + (selected?.orderNumber || "ficha") + ".xlsx";
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
+

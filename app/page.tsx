@@ -282,6 +282,20 @@ const zh: Record<string, string> = {
 "Ordens de Serviço (O.S.)": "维修工单 (O.S.)",
 "Em operação": "运行中",
 "Desmobilizados": "已退场",
+  "Em Operação": "运行中设备",
+  "Total de Contratos": "合同总数",
+  "Total de Aditivos": "补充协议总数",
+  "Custo Manutenção Obra": "项目维修费用",
+  "Reembolso ao Locador": "出租方报销",
+  "Desconto do Locador": "出租方扣款",
+  "Top 5 Maiores Manutenções": "前五大维修费用",
+  "Custo ARLA (Período)": "尿素溶液费用（周期）",
+  "Ignorar transferências internas (comboios)": "排除油罐车内部调拨",
+  "Índice Eficiência (T+D)": "效率指数 (T+D)",
+  "Índice Produtividade (T)": "生产率指数 (T)",
+  "Improdutividade (M+D+AB)": "非生产率 (M+D+AB)",
+  "NF Encaminhadas Pagto": "已提交付款发票",
+  "Custo Pneus (Período)": "轮胎费用（周期）",
 "Reservas / Outros": "备用 / 其他",
 "Em aberto": "待处理",
 "Aguard. aprovação": "待审批",
@@ -2690,8 +2704,8 @@ function Dashboard({
     fuel: any[];
     dailyLogs: any[];
     rapidServices: any[];
-    invoices: any[];
-  }>({ equipment: [], contracts: [], orders: [], fuel: [], dailyLogs: [], rapidServices: [], invoices: [] });
+    invoices: any[]; measurements: any[];
+  }>({ equipment: [], contracts: [], orders: [], fuel: [], dailyLogs: [], rapidServices: [], invoices: [], measurements: [] });
 
   useEffect(() => {
     let active = true;
@@ -2711,8 +2725,8 @@ function Dashboard({
       ]);
       const parse = async (r: PromiseSettledResult<Response>) =>
         r.status === "fulfilled" && r.value.ok ? await r.value.json() : {};
-      const [eqD, ctD, odD, flD, dlD, rsD, invD, delD] = await Promise.all([
-        parse(eqR), parse(ctR), parse(odR), parse(flR), parse(dlR), parse(rsR), parse(invR), parse(delR),
+      const [eqD, ctD, odD, flD, dlD, rsD, invD, delD, msD] = await Promise.all([
+        parse(eqR), parse(ctR), parse(odR), parse(flR), parse(dlR), parse(rsR), parse(invR), parse(delR), parse(msR),
       ]);
       if (!active) return;
       setPendingApprovals((delD.requests || []).filter((row: any) => row.status === "pending"));
@@ -2722,8 +2736,8 @@ function Dashboard({
         orders: odD.orders || [],
         fuel: flD.entries || flD.movements || flD.records || flD.fuelRecords || flD.supplies || flD.rows || [],
         dailyLogs: dlD.entries || dlD.logs || dlD.dailyLogs || dlD.records || [],
-        rapidServices: rsD.services || rsD.rapidServices || rsD.records || [],
-        invoices: invD.invoices || invD.records || [],
+        rapidServices: rsD.services || rsD.quickServices || rsD.items || rsD.records || [],
+        invoices: invD.invoices || invD.records || [], measurements: msD.measurements || msD.records || msD.items || [],
       });
     })();
     return () => { active = false; };
@@ -2841,49 +2855,114 @@ function Dashboard({
     .filter((r: any) => inPeriod(r.closedAt || r.startedAt))
     .reduce((acc: number, r: any) => acc + Number(r.totalCostCents || r.totalValueCents || 0), 0);
   const periodOrders = dashboardData.orders.filter((r: any) => inPeriod(r.closedAt || r.startedAt || r.openedAt || r.createdAt));
-const getOrdCents = (r: any) => Number(r.totalCostCents || r.totalValueCents || 0);
-const maintObraCents = periodOrders.filter((r: any) => /obra/i.test(String(r.paymentResponsibility || r.pagtoRes || r.billingType || ""))).reduce((acc: number, r: any) => acc + getOrdCents(r), 0);
-const maintReembolsoCents = periodOrders.filter((r: any) => /reembolso/i.test(String(r.paymentResponsibility || r.pagtoRes || r.billingType || ""))).reduce((acc: number, r: any) => acc + getOrdCents(r), 0);
-const maintDescontoCents = periodOrders.filter((r: any) => /desconto/i.test(String(r.paymentResponsibility || r.pagtoRes || r.billingType || ""))).reduce((acc: number, r: any) => acc + getOrdCents(r), 0);
+const getOrdCents = (r: any) => {
+  const itemsSum = Array.isArray(r.items) ? r.items.reduce((s: number, it: any) => s + Number(it.totalCents || 0), 0) : 0;
+  return Number(r.totalCostCents || r.totalValueCents || itemsSum || 0);
+};
+const maintCostCentsFixed = periodOrders.reduce((acc: number, r: any) => acc + getOrdCents(r), 0);
+
+let maintObraCents = 0, maintReembolsoCents = 0, maintDescontoCents = 0, tireOrdersCents = 0;
+periodOrders.forEach((r: any) => {
+  const items = Array.isArray(r.items) ? r.items : [];
+  if (items.length > 0) {
+    items.forEach((it: any) => {
+      const c = Number(it.totalCents || 0);
+      const resp = String(it.paymentResponsibility || r.paymentResponsibility || "");
+      if (resp === "lessor" || /reembolso/i.test(resp)) maintReembolsoCents += c;
+      else if (resp === "company_charge_lessor" || /desconto/i.test(resp)) maintDescontoCents += c;
+      else maintObraCents += c;
+      if (/pneu|recap/i.test(String(it.productService || it.description || ""))) tireOrdersCents += c;
+    });
+  } else {
+    const c = getOrdCents(r);
+    const resp = String(r.paymentResponsibility || r.pagtoRes || "");
+    if (resp === "lessor" || /reembolso/i.test(resp)) maintReembolsoCents += c;
+    else if (resp === "company_charge_lessor" || /desconto/i.test(resp)) maintDescontoCents += c;
+    else maintObraCents += c;
+    if (/pneu|recap/i.test(`${r.category || ""} ${r.description || ""} ${r.serviceDescription || ""}`)) tireOrdersCents += c;
+  }
+});
+
 const top5Maint = [...periodOrders].map((r: any) => {
   const eq = eqAll.find((e: any) => String(e.id) === String(r.equipmentId));
   const label = eq ? `${eq.fleetNumber || ""}${eq.plate ? ` - ${eq.plate}` : ""}` : `O.S. #${r.number || r.id}`;
   return { id: r.id, label, desc: r.description || r.serviceDescription || "Manutenção", cents: getOrdCents(r) };
 }).filter((x: any) => x.cents > 0).sort((a: any, b: any) => b.cents - a.cents).slice(0, 5);
 
-const periodInvoices = dashboardData.invoices.filter((r: any) => inPeriod(r.paymentDate || r.paidAt || r.dueDate || r.issueDate || r.createdAt));
-const paidLocacaoCents = periodInvoices.filter((r: any) => /loca|medi|alug|contrato/i.test(`${r.category || ""} ${r.description || ""} ${r.type || ""}`) || r.contractId || r.measurementId).reduce((acc: number, r: any) => acc + Number(r.totalCents || r.valueCents || r.amountCents || 0), 0);
+// Custo ARLA no periodo
+const totalArlaCents = fuelFiltered
+  .filter((r: any) => /arla/i.test(String(r.product || r.fuelType || r.description || "")))
+  .reduce((acc: number, r: any) => acc + Number(r.totalCents || r.totalValueCents || Math.round(Number(r.total ?? r.totalValue ?? 0) * 100) || 0), 0);
 
-const totalContractsCount = dashboardData.contracts.length;
-const totalAdditivesCount = dashboardData.contracts.reduce((acc: number, c: any) => acc + (Array.isArray(c.additives) ? c.additives.length : Number(c.additivesCount || c.additiveCount || (/aditivo/i.test(String(c.type || c.contractType || "")) ? 1 : 0))), 0);
+// Borracharia / Lava-jato (quickServices) no periodo
+const rapidPeriodCents = dashboardData.rapidServices
+  .filter((r: any) => inPeriod(r.serviceDate || r.date || r.performedAt || r.createdAt))
+  .reduce((acc: number, r: any) => acc + Number(r.totalCents || r.valueCents || r.amountCents || Math.round(Number(r.totalValue ?? r.value ?? r.amount ?? 0) * 100) || 0), 0);
 
+// Locacao / Contratos: valor pago/aprovado em medicao no periodo
+const periodMeasurements = (dashboardData.measurements || []).filter((m: any) => {
+  const refDate = m.referenceMonth ? `${String(m.referenceMonth).slice(0, 7)}-15` : (m.approvedAt || m.paidAt || m.createdAt);
+  return inPeriod(refDate);
+});
+const paidLocacaoCents = periodMeasurements
+  .filter((m: any) => /paid|pago|approved|aprovad|closed|encerrad|faturad/i.test(String(m.status || "")) || Boolean(m.approvedAt))
+  .reduce((acc: number, m: any) => acc + Number(m.amountCents || m.totalCents || m.measuredCents || 0), 0);
+
+// Contratos x Aditivos (documentKind === "initial" vs aditivos)
+const initialContracts = dashboardData.contracts.filter((c: any) => (c.documentKind || "initial") === "initial");
+const totalContractsCount = initialContracts.length;
+const totalAdditivesCount = dashboardData.contracts.filter((c: any) => c.documentKind && c.documentKind !== "initial").length
+  + initialContracts.reduce((acc: number, c: any) => acc + (Array.isArray(c.additives) ? c.additives.length : Number(c.additivesCount || 0)), 0);
+
+// Padronizacao dos 4 Canteiros (Centros de Custo)
+const normalizeSite = (raw: string) => {
+  const clean = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+  if (!clean || clean === "SEM CANTEIRO") return "Sem canteiro";
+  if (clean.includes("LAGOA")) return "LAGOA DO TOCANTINS - TO";
+  if (clean.includes("NOVO ACORDO")) return "NOVO ACORDO - TO";
+  if (clean.includes("PONTE ALTA")) return "PONTE ALTA - TO";
+  if (clean.includes("RIO DO SONO")) return "RIO DO SONO - TO";
+  return raw.replace(/\s*-\s*/g, " - ").trim().toUpperCase();
+};
 const dailyBySiteMap = new Map<string, number>();
 dailyPeriod.forEach((r: any) => {
   const eq = eqAll.find((e: any) => String(e.id) === String(r.equipmentId));
-  const site = String(r.costCenter || r.workSite || r.canteiro || eq?.costCenter || eq?.workSite || "Sem canteiro").trim();
+  const rawSite = String(r.costCenter || r.workSite || r.canteiro || eq?.costCenter || eq?.workSite || "");
+  const site = normalizeSite(rawSite);
+  if (site === "Sem canteiro" && dailyPeriod.length > 0) return;
   dailyBySiteMap.set(site, (dailyBySiteMap.get(site) || 0) + 1);
 });
 const dailyBySiteList = Array.from(dailyBySiteMap.entries()).sort((a, b) => b[1] - a[1]);
 
-let prodHours = 0, improdHours = 0;
+// Indices de Eficiencia (T + D), Produtividade (T) e Improdutividade (M + D + AB)
+let countT = 0, countD = 0, countM = 0, countAB = 0;
 dailyPeriod.forEach((r: any) => {
-  const worked = Number(r.workedHours ?? r.productiveHours ?? r.hoursWorked ?? 0);
-  const idle = Number(r.idleHours ?? r.unproductiveHours ?? r.stoppedHours ?? r.maintenanceHours ?? r.rainHours ?? 0);
-  if (worked > 0 || idle > 0) { prodHours += worked; improdHours += idle; }
-  else if (/parado|manut|chuva|disposi|improd|quebra/.test(String(r.status || r.occurrence || r.activity || "").toLowerCase())) improdHours += 1;
-  else prodHours += 1;
+  const st = String(r.status || "").trim().toUpperCase();
+  if (st === "T") countT += 1;
+  else if (st === "D") countD += 1;
+  else if (st === "M") countM += 1;
+  else if (st === "AB") countAB += 1;
+  else countT += 1;
 });
-const totalProdBase = prodHours + improdHours;
-const prodPct = totalProdBase > 0 ? ((prodHours / totalProdBase) * 100).toFixed(1).replace(".", ",") : "0,0";
-const improdPct = totalProdBase > 0 ? ((improdHours / totalProdBase) * 100).toFixed(1).replace(".", ",") : "0,0";
+const totalDailyStatus = countT + countD + countM + countAB;
+const effPct = totalDailyStatus > 0 ? (((countT + countD) / totalDailyStatus) * 100).toFixed(1).replace(".", ",") : "0,0";
+const prodPct = totalDailyStatus > 0 ? ((countT / totalDailyStatus) * 100).toFixed(1).replace(".", ",") : "0,0";
+const improdPct = totalDailyStatus > 0 ? (((countM + countD + countAB) / totalDailyStatus) * 100).toFixed(1).replace(".", ",") : "0,0";
 
-const forwardedInvoicesCents = periodInvoices.filter((r: any) => Boolean(r.appropriatedAt) || /encaminhad|pagamento|aprovad|apropriad|pago|liquid/i.test(String(r.status || ""))).reduce((acc: number, r: any) => acc + Number(r.totalCents || r.valueCents || r.amountCents || 0), 0);
-const totalTiresCents = periodInvoices.filter((r: any) => /pneu|recap|borrach/i.test(`${r.category || ""} ${r.description || ""} ${r.itemsText || ""}`)).reduce((acc: number, r: any) => acc + Number(r.totalCents || r.valueCents || r.amountCents || 0), 0) + periodOrders.filter((r: any) => /pneu|recap/i.test(`${r.category || ""} ${r.description || ""} ${r.serviceDescription || ""}`)).reduce((acc: number, r: any) => acc + getOrdCents(r), 0);
+// Notas fiscais encaminhadas para pagamento e Custo Pneus
+const periodInvoices = dashboardData.invoices.filter((r: any) => inPeriod(r.paymentDate || r.paidAt || r.dueDate || r.issueDate || r.createdAt));
+const forwardedInvoicesCents = periodInvoices
+  .filter((r: any) => Boolean(r.appropriatedAt) || /encaminhad|pagamento|aprovad|apropriad|pago|liquid|sent|forwarded/i.test(String(r.status || "")))
+  .reduce((acc: number, r: any) => acc + Number(r.totalCents || r.valueCents || r.amountCents || Math.round(Number(r.totalValue ?? r.value ?? r.amount ?? 0) * 100) || 0), 0);
 
+const tireInvoicesCents = periodInvoices
+  .filter((r: any) => /pneu|recap|borrach/i.test(`${r.category || ""} ${r.description || ""} ${r.itemsText || ""} ${r.notes || ""}`))
+  .reduce((acc: number, r: any) => acc + Number(r.totalCents || r.valueCents || r.amountCents || Math.round(Number(r.totalValue ?? r.value ?? r.amount ?? 0) * 100) || 0), 0);
+const totalTiresCents = tireInvoicesCents + tireOrdersCents;
 const categoryBars = [
     { name: "Abastecimento", valor: Math.round(totalFuelCents / 100), label: (totalFuelCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#006EFD" },
-    { name: "Borracharia / Lavajato", valor: Math.round(rapidTotalCents / 100), label: (rapidTotalCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#E30613" },
-    { name: "Manutenção", valor: Math.round(maintCostCents / 100), label: (maintCostCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#10B981" },
+    { name: "Borracharia / Lavajato", valor: Math.round(rapidPeriodCents / 100), label: (rapidPeriodCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#E30613" },
+    { name: "Manutenção", valor: Math.round(maintCostCentsFixed / 100), label: (maintCostCentsFixed / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#10B981" },
     { name: "Locação / Contratos", valor: Math.round(paidLocacaoCents / 100), label: (paidLocacaoCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#F59E0B" },
   ];
 
@@ -2956,7 +3035,7 @@ const categoryBars = [
             <div className="rounded-xl bg-slate-50 p-2.5"><div className="text-[11px] font-semibold text-slate-500">Volume Total</div><div className="mt-1 text-base font-extrabold text-slate-900">{fmtInt(totalLiters)} L</div></div>
             <div className="rounded-xl bg-slate-50 p-2.5"><div className="text-[11px] font-semibold text-slate-500">Valor Total</div><div className="mt-1 text-sm font-extrabold text-slate-900">{fmtBrl(totalFuelCents)}</div></div>
             <button type="button" onClick={() => setScreen("Abastecimento")} className="rounded-xl bg-blue-50/80 p-2.5 text-left transition hover:bg-blue-100/70"><div className="text-[11px] font-semibold text-slate-600">Total Comboio</div><div className="mt-0.5 flex items-center gap-1 text-base font-extrabold text-[#0B2D6B]"><Truck size={15} className="text-[#006EFD]" /> {comboioAssets.length}</div><div className="text-[10px] font-bold text-[#006EFD]">(Ver saldos)</div></button>
-            <div className="flex flex-col justify-between rounded-xl bg-slate-50 p-2.5"><div className="text-[10px] font-semibold leading-tight text-slate-600">Excluir consumo próprio do comboio</div><button type="button" onClick={() => setExcludeComboioOwn(!excludeComboioOwn)} className={`mt-1.5 inline-flex h-6 w-11 items-center rounded-full p-0.5 transition ${excludeComboioOwn ? "bg-[#006EFD]" : "bg-slate-300"}`}><span className={`h-5 w-5 rounded-full bg-white shadow transition ${excludeComboioOwn ? "translate-x-5" : "translate-x-0"}`} /></button></div>
+            <div className="flex flex-col justify-between rounded-xl bg-slate-50 p-2.5"><div className="text-[10px] font-semibold leading-tight text-slate-600">Ignorar transferências internas (comboios)</div><button type="button" onClick={() => setExcludeComboioOwn(!excludeComboioOwn)} className={`mt-1.5 inline-flex h-6 w-11 items-center rounded-full p-0.5 transition ${excludeComboioOwn ? "bg-[#006EFD]" : "bg-slate-300"}`}><span className={`h-5 w-5 rounded-full bg-white shadow transition ${excludeComboioOwn ? "translate-x-5" : "translate-x-0"}`} /></button></div>
           </div>
         </div>
       </div>
@@ -2985,7 +3064,7 @@ const categoryBars = [
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><BarChart3 size={17} className="text-[#006EFD]" /><h4 className="text-sm font-extrabold text-[#0B2D6B]">Principais Indicadores (Período)</h4></div>
-          <div className="mt-2.5 grid grid-cols-2 gap-2 text-center"><div className="rounded-xl bg-slate-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Produtividade x Improd.</div><div className="mt-0.5 text-xs font-extrabold text-[#0B2D6B]">{prodPct}% x {improdPct}%</div></div><div className="rounded-xl bg-slate-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">NF Encaminhadas Pagto</div><div className="mt-0.5 text-xs font-extrabold text-emerald-700">{fmtBrl(forwardedInvoicesCents)}</div></div><div className="rounded-xl bg-slate-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Custo Pneus (Período)</div><div className="mt-0.5 text-xs font-extrabold text-amber-700">{fmtBrl(totalTiresCents)}</div></div>
+          <div className="mt-2.5 grid grid-cols-2 gap-2 text-center"><div className="rounded-xl bg-slate-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Índice Eficiência (T+D)</div><div className="mt-0.5 text-xs font-extrabold text-emerald-700">{effPct}%</div></div><div className="rounded-xl bg-slate-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Índice Produtividade (T)</div><div className="mt-0.5 text-xs font-extrabold text-[#0B2D6B]">{prodPct}%</div></div><div className="rounded-xl bg-slate-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Improdutividade (M+D+AB)</div><div className="mt-0.5 text-xs font-extrabold text-[#E30613]">{improdPct}%</div></div><div className="rounded-xl bg-slate-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">NF Encaminhadas Pagto</div><div className="mt-0.5 text-xs font-extrabold text-emerald-700">{fmtBrl(forwardedInvoicesCents)}</div></div><div className="rounded-xl bg-slate-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Custo Pneus (Período)</div><div className="mt-0.5 text-xs font-extrabold text-amber-700">{fmtBrl(totalTiresCents)}</div></div>
             <div className="rounded-xl bg-emerald-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Disponibilidade</div><div className="mt-0.5 text-base font-extrabold text-emerald-600">{availabilityPct}%</div></div>
             <div className="rounded-xl bg-amber-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Tempo médio manut.</div><div className="mt-0.5 text-base font-extrabold text-slate-900">{mttrDays} dias</div></div>
             <div className="rounded-xl bg-blue-50/80 p-2"><div className="text-[10px] font-semibold text-slate-600">Custo / equipamento</div><div className="mt-0.5 text-xs font-extrabold text-slate-900">{fmtBrl(costPerEqCents)}</div></div>
@@ -8411,6 +8490,8 @@ function FuelCreditNotesManager({ companyId, suppliers, activeTab, onTabChange }
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
+
 
 
 

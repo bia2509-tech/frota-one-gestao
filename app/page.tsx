@@ -2791,7 +2791,7 @@ function Dashboard({
       }, 0) / closedOrdersWithDates.length).toFixed(1).replace(".", ",")
     : "0,0";
 
-  const fuelFiltered = dashboardData.fuel.filter((r: any) => { if (!inPeriod(r.supplyDate || r.fuelDate || r.date || r.createdAt)) return false;
+  const fuelFiltered = dashboardData.fuel.filter((r: any) => {
     
     if (excludeComboioOwn && (r.isInternalDistribution || /distribu|transfer/i.test(`${r.supplyType || ""} ${r.operationType || ""} ${r.recordType || ""}`))) return false;
     return true;
@@ -2840,52 +2840,11 @@ function Dashboard({
   const maintCostCents = dashboardData.orders
     .filter((r: any) => inPeriod(r.closedAt || r.startedAt))
     .reduce((acc: number, r: any) => acc + Number(r.totalCostCents || r.totalValueCents || 0), 0);
-  const periodOrders = dashboardData.orders.filter((r: any) => inPeriod(r.closedAt || r.startedAt || r.openedAt || r.date || r.createdAt));
-const getOrderCents = (r: any) => Number(r.totalCostCents || r.totalValueCents || Math.round(Number(r.totalCost ?? r.totalValue ?? r.value ?? 0) * 100) || 0);
-const maintCostCentsReal = periodOrders.reduce((acc: number, r: any) => acc + getOrderCents(r), 0);
-const maintObraCents = periodOrders.filter((r: any) => /obra/i.test(String(r.paymentResponsibility || r.pagtoRes || r.billingType || ""))).reduce((acc: number, r: any) => acc + getOrderCents(r), 0);
-const maintReembolsoCents = periodOrders.filter((r: any) => /reembolso/i.test(String(r.paymentResponsibility || r.pagtoRes || r.billingType || ""))).reduce((acc: number, r: any) => acc + getOrderCents(r), 0);
-const maintDescontoCents = periodOrders.filter((r: any) => /desconto/i.test(String(r.paymentResponsibility || r.pagtoRes || r.billingType || ""))).reduce((acc: number, r: any) => acc + getOrderCents(r), 0);
-const top5Maint = [...periodOrders].map((r: any) => {
-  const eq = eqAll.find((e: any) => String(e.id) === String(r.equipmentId));
-  const label = eq ? `${eq.fleetNumber || ""}${eq.plate ? ` - ${eq.plate}` : ""}` : (r.fleetNumber || r.plate || `O.S. #${r.number || r.id}`);
-  return { id: r.id, label, desc: r.description || r.serviceDescription || r.problem || "Manutenção", cents: getOrderCents(r) };
-}).filter((x: any) => x.cents > 0).sort((a: any, b: any) => b.cents - a.cents).slice(0, 5);
-
-const periodInvoices = dashboardData.invoices.filter((r: any) => inPeriod(r.paymentDate || r.paidAt || r.dueDate || r.issueDate || r.date || r.createdAt));
-const paidLocacaoCents = periodInvoices.filter((r: any) => /loca|medi|alug|contrato/i.test(`${r.category || ""} ${r.description || ""} ${r.type || ""}`) || r.contractId || r.measurementId).reduce((acc: number, r: any) => acc + Number(r.totalCents || r.valueCents || r.amountCents || Math.round(Number(r.totalValue ?? r.value ?? r.amount ?? 0) * 100) || 0), 0);
-
-const totalContractsCount = dashboardData.contracts.length;
-const totalAdditivesCount = dashboardData.contracts.reduce((acc: number, c: any) => acc + (Array.isArray(c.additives) ? c.additives.length : Number(c.additivesCount || c.additiveCount || (/aditivo/i.test(String(c.type || c.contractType || "")) ? 1 : 0))), 0);
-
-const dailyBySiteMap = new Map<string, number>();
-dailyPeriod.forEach((r: any) => {
-  const eq = eqAll.find((e: any) => String(e.id) === String(r.equipmentId));
-  const site = String(r.costCenter || r.workSite || r.canteiro || eq?.costCenter || eq?.workSite || "Sem canteiro").trim();
-  dailyBySiteMap.set(site, (dailyBySiteMap.get(site) || 0) + 1);
-});
-const dailyBySiteList = Array.from(dailyBySiteMap.entries()).sort((a, b) => b[1] - a[1]);
-
-let prodHours = 0, improdHours = 0;
-dailyPeriod.forEach((r: any) => {
-  const worked = Number(r.workedHours ?? r.productiveHours ?? r.hoursWorked ?? 0);
-  const idle = Number(r.idleHours ?? r.unproductiveHours ?? r.stoppedHours ?? r.maintenanceHours ?? r.rainHours ?? 0);
-  if (worked > 0 || idle > 0) { prodHours += worked; improdHours += idle; }
-  else if (/parado|manut|chuva|disposi|improd|quebra/.test(String(r.status || r.occurrence || r.activity || "").toLowerCase())) improdHours += 1;
-  else prodHours += 1;
-});
-const totalProdBase = prodHours + improdHours;
-const prodPct = totalProdBase > 0 ? ((prodHours / totalProdBase) * 100).toFixed(1).replace(".", ",") : "0,0";
-const improdPct = totalProdBase > 0 ? ((improdHours / totalProdBase) * 100).toFixed(1).replace(".", ",") : "0,0";
-
-const forwardedInvoicesCents = periodInvoices.filter((r: any) => /encaminhad|pagamento|aprovad|apropriad|pago|liquid/i.test(String(r.status || "")) || r.appropriatedAt || r.forwardedAt).reduce((acc: number, r: any) => acc + Number(r.totalCents || r.valueCents || r.amountCents || Math.round(Number(r.totalValue ?? r.value ?? r.amount ?? 0) * 100) || 0), 0);
-const totalTiresCents = periodInvoices.filter((r: any) => /pneu|recap|borrach/i.test(`${r.category || ""} ${r.description || ""} ${r.itemsText || ""}`)).reduce((acc: number, r: any) => acc + Number(r.totalCents || r.valueCents || r.amountCents || Math.round(Number(r.totalValue ?? r.value ?? r.amount ?? 0) * 100) || 0), 0) + periodOrders.filter((r: any) => /pneu|recap/i.test(`${r.category || ""} ${r.description || ""} ${r.serviceDescription || ""}`)).reduce((acc: number, r: any) => acc + getOrderCents(r), 0);
-
-const categoryBars = [
+  const categoryBars = [
     { name: "Abastecimento", valor: Math.round(totalFuelCents / 100), label: (totalFuelCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#006EFD" },
     { name: "Borracharia / Lavajato", valor: Math.round(rapidTotalCents / 100), label: (rapidTotalCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#E30613" },
-    { name: "Manutenção", valor: Math.round(maintCostCentsReal / 100), label: (maintCostCentsReal / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#10B981" },
-    { name: "Locação / Contratos", valor: Math.round(paidLocacaoCents / 100), label: (paidLocacaoCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#F59E0B" },
+    { name: "Manutenção", valor: Math.round(maintCostCents / 100), label: (maintCostCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#10B981" },
+    { name: "Locação / Contratos", valor: Math.round(contractTotalCents / 100), label: (contractTotalCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#F59E0B" },
   ];
 
   const donutData = [
@@ -2925,7 +2884,7 @@ const categoryBars = [
           </div>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <button type="button" onClick={() => setScreen("Equipamentos")} className="rounded-xl bg-gradient-to-br from-[#0B2D6B] to-[#006EFD] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Truck size={20} /></div><div><div className="text-[11px] font-semibold text-blue-100">Equipamentos Gerenciados</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(totalEq)}<div className="mt-2.5 space-y-1 border-t border-slate-100 pt-2 text-[11px]"><div className="flex justify-between"><span className="text-slate-600">Custo Manutenção Obra</span><span className="font-bold text-slate-900">{fmtBrl(maintObraCents)}</span></div><div className="flex justify-between"><span className="text-slate-600">Reembolso ao Locador</span><span className="font-bold text-blue-700">{fmtBrl(maintReembolsoCents)}</span></div><div className="flex justify-between"><span className="text-slate-600">Desconto do Locador</span><span className="font-bold text-emerald-700">{fmtBrl(maintDescontoCents)}</span></div></div>{top5Maint.length > 0 && (<div className="mt-2 border-t border-slate-100 pt-2"><div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Top 5 Maiores Manutenções</div><div className="space-y-1 text-[11px]">{top5Maint.map((m: any, i: number) => (<div key={m.id || i} className="flex items-center justify-between gap-2"><span className="truncate text-slate-700" title={`${m.label} - ${m.desc}`}>{i + 1}. {m.label}</span><span className="shrink-0 font-bold text-[#E30613]">{fmtBrl(m.cents)}</span></div>))}</div></div>)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-blue-100">{eqActive} ativos | {eqMaint} em manutenção | {eqDemob} desmob.</div></button>
+          <button type="button" onClick={() => setScreen("Equipamentos")} className="rounded-xl bg-gradient-to-br from-[#0B2D6B] to-[#006EFD] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Truck size={20} /></div><div><div className="text-[11px] font-semibold text-blue-100">Equipamentos Gerenciados</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(totalEq)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-blue-100">{eqActive} ativos | {eqMaint} em manutenção | {eqDemob} desmob.</div></button>
           <button type="button" onClick={() => setScreen("Contratos")} className="rounded-xl bg-gradient-to-br from-[#065F46] to-[#10B981] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><FileText size={20} /></div><div><div className="text-[11px] font-semibold text-emerald-100">Contratos Ativos</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(activeContracts.length)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-emerald-100">{fmtBrl(contractTotalCents)}</div></button>
           <button type="button" onClick={() => setScreen("Ordens de Serviço")} className="rounded-xl bg-gradient-to-br from-[#C2410C] to-[#F97316] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Wrench size={20} /></div><div><div className="text-[11px] font-semibold text-orange-100">O.S. em Andamento</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(openOrders.length)}</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-orange-100">{preventiveOrders.length} Preventivas | {correctiveOrders.length} Corretivas</div></button>
           <button type="button" onClick={() => setScreen("Abastecimento")} className="rounded-xl bg-gradient-to-br from-[#4C1D95] to-[#7C3AED] p-3.5 text-left text-white shadow transition hover:scale-[1.01]"><div className="flex items-center gap-2.5"><div className="rounded-lg bg-white/15 p-2"><Fuel size={20} /></div><div><div className="text-[11px] font-semibold text-purple-100">Consumo (Período)</div><div className="text-2xl font-extrabold leading-tight">{fmtInt(totalLiters)} L</div></div></div><div className="mt-2 truncate border-t border-white/15 pt-1.5 text-[10px] text-purple-100">{fmtBrl(totalFuelCents)}</div></button>
@@ -2936,7 +2895,7 @@ const categoryBars = [
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Truck size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Situação da Frota</h3></div>
-          <div className="mt-3 grid grid-cols-[135px_1fr] items-center gap-3"><div className="rounded-xl bg-slate-50 p-2.5"><div className="text-[11px] text-slate-500">Produtividade x Improdutividade</div><div className="mt-1 text-sm font-black text-[#0B2D6B]">{prodPct}% x {improdPct}%</div></div><div className="rounded-xl bg-slate-50 p-2.5"><div className="text-[11px] text-slate-500">NF Encaminhadas p/ Pagto</div><div className="mt-1 text-sm font-black text-emerald-700">{fmtBrl(forwardedInvoicesCents)}</div></div><div className="rounded-xl bg-slate-50 p-2.5"><div className="text-[11px] text-slate-500">Custo Pneus (Período)</div><div className="mt-1 text-sm font-black text-amber-700">{fmtBrl(totalTiresCents)}</div></div>
+          <div className="mt-3 grid grid-cols-[135px_1fr] items-center gap-3">
             <div className="relative h-[135px] w-[135px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={totalEq > 0 ? donutData : [{ name: "Sem dados", value: 1, color: "#E2E8F0" }]} dataKey="value" innerRadius={42} outerRadius={62} paddingAngle={2}>{(totalEq > 0 ? donutData : [{ color: "#E2E8F0" }]).map((entry, i) => <Cell key={i} fill={entry.color} />)}</Pie></PieChart></ResponsiveContainer><div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"><span className="text-xl font-extrabold text-slate-900">{fmtInt(donutData[0]?.value || 0)}</span><span className="text-[10px] font-semibold text-slate-500">Em operação</span></div></div>
             <div className="space-y-2 text-xs">{donutData.map((d, idx) => (<div key={d.name} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 font-medium text-slate-700"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.color }} />{idx === 0 ? "Total de equipamentos" : d.name}</span><span className="font-extrabold text-slate-900">{idx === 0 ? fmtInt(totalEq) : d.value} {idx === 0 ? null : <span className="font-normal text-slate-400">({pct(d.value)}%)</span>}</span></div>))}</div>
           </div>
@@ -2953,7 +2912,7 @@ const categoryBars = [
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5"><Fuel size={18} className="text-[#006EFD]" /><h3 className="text-base font-extrabold text-[#0B2D6B]">Abastecimento</h3></div>
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="rounded-xl bg-slate-50 p-2.5"><div className="text-[11px] font-semibold text-slate-500">Volume Total</div><div className="mt-1 text-base font-extrabold text-slate-900">{fmtInt(totalLiters)} L</div></div>
             <div className="rounded-xl bg-slate-50 p-2.5"><div className="text-[11px] font-semibold text-slate-500">Valor Total</div><div className="mt-1 text-sm font-extrabold text-slate-900">{fmtBrl(totalFuelCents)}</div></div>
             <button type="button" onClick={() => setScreen("Abastecimento")} className="rounded-xl bg-blue-50/80 p-2.5 text-left transition hover:bg-blue-100/70"><div className="text-[11px] font-semibold text-slate-600">Total Comboio</div><div className="mt-0.5 flex items-center gap-1 text-base font-extrabold text-[#0B2D6B]"><Truck size={15} className="text-[#006EFD]" /> {comboioAssets.length}</div><div className="text-[10px] font-bold text-[#006EFD]">(Ver saldos)</div></button>
@@ -2965,7 +2924,7 @@ const categoryBars = [
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><FileText size={17} className="text-[#006EFD]" /><div><h4 className="text-sm font-extrabold text-[#0B2D6B]">Contratos</h4><p className="text-[10px] text-slate-400">Visão geral e vigências</p></div></div>
           <div className="mt-2.5 space-y-1.5 text-xs">
-            <div className="flex justify-between"><span className="text-slate-600">Total de Contratos</span><span className="font-extrabold text-[#0B2D6B]">{totalContractsCount}</span></div><div className="flex justify-between"><span className="text-slate-600">Total de Aditivos</span><span className="font-extrabold text-blue-600">{totalAdditivesCount}</span></div>
+            <div className="flex justify-between"><span className="text-slate-600">Ativos</span><span className="font-extrabold text-emerald-600">{activeContracts.length}</span></div>
             <div className="flex justify-between"><span className="text-slate-600">Vencem em até 30 dias</span><span className="font-extrabold text-amber-600">{expiringContracts.length}</span></div>
             <div className="flex justify-between"><span className="text-slate-600">Vencidos</span><span className="font-extrabold text-[#E30613]">{expiredContracts.length}</span></div>
             <div className="flex justify-between border-t border-slate-100 pt-1.5"><span className="text-slate-600">Saldo contratual</span><span className="font-extrabold text-slate-900">{fmtBrl(contractBalanceCents)}</span></div>
@@ -2973,7 +2932,7 @@ const categoryBars = [
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><CalendarClock size={17} className="text-[#006EFD]" /><div><h4 className="text-sm font-extrabold text-[#0B2D6B]">Lançamento de Partes Diárias</h4><p className="text-[10px] text-slate-400">Total de lançamentos no período</p></div></div>
-          <div className="mt-4 flex items-center justify-between"><div><div className="text-3xl font-extrabold text-slate-900">{fmtInt(dailyPeriod.length)}</div><div className={`mt-1 text-[11px] font-semibold ${dailyDeltaPct !== null && dailyDeltaPct < 0 ? "text-amber-600" : "text-emerald-600"}`}>{dailyDeltaPct !== null ? `${dailyDeltaPct >= 0 ? "ç +" : "ç "}${dailyDeltaPct}% em relação ao período anterior` : "Registros reais confirmados no período"}</div></div><ClipboardCheck size={38} className="text-slate-200" /></div>{dailyBySiteList.length > 0 && (<div className="mt-2.5 max-h-24 space-y-1 overflow-y-auto border-t border-slate-100 pt-2 text-[11px]">{dailyBySiteList.map(([site, count]) => (<div key={site} className="flex items-center justify-between gap-2"><span className="truncate text-slate-600" title={site}>{site}</span><span className="font-bold text-slate-900">{count}</span></div>))}</div>)}
+          <div className="mt-4 flex items-center justify-between"><div><div className="text-3xl font-extrabold text-slate-900">{fmtInt(dailyPeriod.length)}</div><div className={`mt-1 text-[11px] font-semibold ${dailyDeltaPct !== null && dailyDeltaPct < 0 ? "text-amber-600" : "text-emerald-600"}`}>{dailyDeltaPct !== null ? `${dailyDeltaPct >= 0 ? "ç +" : "ç "}${dailyDeltaPct}% em relação ao período anterior` : "Registros reais confirmados no período"}</div></div><ClipboardCheck size={38} className="text-slate-200" /></div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2"><Settings size={17} className="text-[#006EFD]" /><div><h4 className="text-sm font-extrabold text-[#0B2D6B]">Manutenção</h4><p className="text-[10px] text-slate-400">Preventiva e corretiva</p></div></div>
@@ -8412,9 +8371,6 @@ function FuelCreditNotesManager({ companyId, suppliers, activeTab, onTabChange }
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
-
-
-
 
 
 

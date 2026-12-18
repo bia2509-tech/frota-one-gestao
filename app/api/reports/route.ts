@@ -1,4 +1,4 @@
-import { and, eq, gte, lte, ne } from "drizzle-orm";
+﻿import { and, eq, gte, lte, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { appropriationAdjustments, contractEquipmentItems, contracts, dailyPartEntries, equipment, fiscalInvoicePayments, fiscalInvoices, fuelEntries, maintenanceOrderItems, maintenanceOrders, quickServiceEntries, suppliers, fuelStockMovements } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
@@ -15,25 +15,25 @@ export async function GET(request: Request) {
     const db = getDb();
 
     const [assets, parts, fuel, quick, orderItems, rents, invoices, payments, maintenanceHistory, measurementAdjustments, movements] = await Promise.all([
-      db.select().from(equipment).where(and(eq(equipment.companyId, companyId), ne(equipment.status, "demo"))),
+      db.select().from(equipment).where(and(eq(equipment.companyId, companyId), ne(equipment.status, "demo"))).catch(() => []),
       db.select({ entryDate: dailyPartEntries.entryDate, status: dailyPartEntries.status, equipmentId: dailyPartEntries.equipmentId, fleetNumber: equipment.fleetNumber, plate: equipment.plate, description: equipment.description, equipmentType: equipment.equipmentType, costCenter: equipment.costCenter, projectName: equipment.projectName })
         .from(dailyPartEntries).innerJoin(equipment, eq(dailyPartEntries.equipmentId, equipment.id))
-        .where(and(eq(dailyPartEntries.companyId, companyId), gte(dailyPartEntries.entryDate, from), lte(dailyPartEntries.entryDate, to))),
+        .where(and(eq(dailyPartEntries.companyId, companyId), gte(dailyPartEntries.entryDate, from), lte(dailyPartEntries.entryDate, to))).catch(() => []),
       db.select({ equipmentId: fuelEntries.equipmentId, totalCents: fuelEntries.totalCents, litersMilli: fuelEntries.litersMilli, fleetNumber: equipment.fleetNumber, plate: equipment.plate, description: equipment.description, externalIdentifier: fuelEntries.externalIdentifier, externalAssetType: fuelEntries.externalAssetType, externalCompanyName: fuelEntries.externalCompanyName, externalDescription: fuelEntries.externalDescription })
         .from(fuelEntries).leftJoin(equipment, eq(fuelEntries.equipmentId, equipment.id))
-        .where(and(eq(fuelEntries.companyId, companyId), gte(fuelEntries.entryDate, from), lte(fuelEntries.entryDate, to), eq(fuelEntries.status, "confirmed"))),
+        .where(and(eq(fuelEntries.companyId, companyId), gte(fuelEntries.entryDate, from), lte(fuelEntries.entryDate, to), eq(fuelEntries.status, "confirmed"))).catch(() => []),
       db.select({ equipmentId: quickServiceEntries.equipmentId, category: quickServiceEntries.category, totalCents: quickServiceEntries.totalCents, paymentResponsibility: quickServiceEntries.paymentResponsibility, fleetNumber: equipment.fleetNumber, plate: equipment.plate, description: equipment.description })
         .from(quickServiceEntries).innerJoin(equipment, eq(quickServiceEntries.equipmentId, equipment.id))
-        .where(and(eq(quickServiceEntries.companyId, companyId), gte(quickServiceEntries.entryDate, from), lte(quickServiceEntries.entryDate, to), eq(quickServiceEntries.status, "confirmed"))),
+        .where(and(eq(quickServiceEntries.companyId, companyId), gte(quickServiceEntries.entryDate, from), lte(quickServiceEntries.entryDate, to), eq(quickServiceEntries.status, "confirmed"))).catch(() => []),
       db.select({ item: maintenanceOrderItems, orderNumber: maintenanceOrders.orderNumber, orderKind: maintenanceOrders.orderKind, orderPaymentResponsibility: maintenanceOrders.paymentResponsibility, orderTotalCents: maintenanceOrders.totalCents, startedAt: maintenanceOrders.startedAt, closedAt: maintenanceOrders.closedAt, orderStatus: maintenanceOrders.status, equipmentId: maintenanceOrders.equipmentId, fleetNumber: equipment.fleetNumber, plate: equipment.plate, equipmentDescription: equipment.description })
         .from(maintenanceOrderItems).innerJoin(maintenanceOrders, eq(maintenanceOrderItems.maintenanceOrderId, maintenanceOrders.id)).leftJoin(equipment, eq(maintenanceOrders.equipmentId, equipment.id))
-        .where(and(eq(maintenanceOrderItems.companyId, companyId), gte(maintenanceOrders.startedAt, from), lte(maintenanceOrders.startedAt, to))),
-      db.select({ item: contractEquipmentItems, contractNumber: contracts.number, contractObject: contracts.object, supplierName: contracts.supplierName, projectName: contracts.projectName }).from(contractEquipmentItems).innerJoin(contracts, eq(contractEquipmentItems.contractId, contracts.id)).where(eq(contractEquipmentItems.companyId, companyId)),
-      db.select({ id: fiscalInvoices.id, supplierId: fiscalInvoices.supplierId, supplierName: suppliers.name, invoiceNumber: fiscalInvoices.invoiceNumber, issueDate: fiscalInvoices.issueDate, dueDate: fiscalInvoices.dueDate, costCenter: fiscalInvoices.costCenter, totalCents: fiscalInvoices.totalCents, status: fiscalInvoices.status }).from(fiscalInvoices).innerJoin(suppliers, eq(fiscalInvoices.supplierId, suppliers.id)).where(and(eq(fiscalInvoices.companyId, companyId), gte(fiscalInvoices.issueDate, from), lte(fiscalInvoices.issueDate, to))),
-      db.select().from(fiscalInvoicePayments).where(eq(fiscalInvoicePayments.companyId, companyId)),
+        .where(and(eq(maintenanceOrderItems.companyId, companyId), gte(maintenanceOrders.startedAt, from), lte(maintenanceOrders.startedAt, to))).catch(() => []),
+      db.select({ item: contractEquipmentItems, contractNumber: contracts.number, contractObject: contracts.object, supplierName: contracts.supplierName, projectName: contracts.projectName }).from(contractEquipmentItems).innerJoin(contracts, eq(contractEquipmentItems.contractId, contracts.id)).where(eq(contractEquipmentItems.companyId, companyId)).catch(() => []),
+      db.select().from(fiscalInvoices).where(and(eq(fiscalInvoices.companyId, companyId), gte(fiscalInvoices.issueDate, from), lte(fiscalInvoices.issueDate, to))).catch(() => []),
+      db.select().from(fiscalInvoicePayments).where(eq(fiscalInvoicePayments.companyId, companyId)).catch(() => []),
       db.select({ entryDate: dailyPartEntries.entryDate, status: dailyPartEntries.status, equipmentId: dailyPartEntries.equipmentId, maintenanceOrderId: dailyPartEntries.maintenanceOrderId, orderNumber: maintenanceOrders.orderNumber })
         .from(dailyPartEntries).leftJoin(maintenanceOrders, eq(dailyPartEntries.maintenanceOrderId, maintenanceOrders.id))
-        .where(eq(dailyPartEntries.companyId, companyId)),
+        .where(eq(dailyPartEntries.companyId, companyId)).catch(() => []),
       db.select().from(appropriationAdjustments).where(and(eq(appropriationAdjustments.companyId, companyId), eq(appropriationAdjustments.scope, "measurement"), eq(appropriationAdjustments.periodStart, from), eq(appropriationAdjustments.periodEnd, to))).orderBy(appropriationAdjustments.createdAt).catch(() => []), db.select().from(fuelStockMovements).where(and(eq(fuelStockMovements.companyId, companyId), gte(fuelStockMovements.movementDate, from), lte(fuelStockMovements.movementDate, to))).catch(() => []),
     ]);
 
@@ -142,5 +142,6 @@ export async function GET(request: Request) {
     return Response.json({ period: { from, to }, summary: { equipmentTotal: assets.filter((r) => ["active", "available", "mobilized"].includes(r.status) && Boolean(r.arrivalDate)).length, activeEquipment: assets.filter((r) => ["active", "available", "mobilized"].includes(r.status) && Boolean(r.arrivalDate)).length, demobilizedEquipment: assets.filter((r) => r.status === "demobilized").length, worked, idle, maintenance, allowance, efficiency: (worked + idle) / Math.max(1, efficiencyBase), rentCents, fuelCents, quickCompanyCents, directMaintenanceCents, lessorReimbursementCents, lessorDiscountCents, invoiceTotalCents: invoices.reduce((s, r) => s + r.totalCents, 0), invoicePaidCents: invoiceDetails.reduce((s, r) => s + r.paidCents, 0), companyOperatingCostCents: fuelCents + quickCompanyCents + directMaintenanceCents, totalCompanyCostCents: rentCents + fuelCents + quickCompanyCents + directMaintenanceCents }, vehicleCosts, efficiency, productivityByType, productivityByEquipment, monthlyPanel, maintenanceEntries, tires, batteries, supplierSpending, invoiceDetails, contractExpenses });
   } catch (error) { return apiError(error); }
 }
+
 
 

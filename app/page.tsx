@@ -1,4 +1,4 @@
-﻿const money = (cents: number) => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const money = (cents: number) => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 import ExcelJS from "exceljs";
 ﻿import { exportMaintenanceOrderXlsx } from "@/lib/exportMaintenanceOrderXlsx";
 "use client";
@@ -2959,12 +2959,13 @@ const tireInvoicesCents = periodInvoices
   .filter((r: any) => /pneu|recap|borrach/i.test(`${r.category || ""} ${r.description || ""} ${r.itemsText || ""} ${r.notes || ""}`))
   .reduce((acc: number, r: any) => acc + Number(r.totalCents || r.valueCents || r.amountCents || Math.round(Number(r.totalValue ?? r.value ?? r.amount ?? 0) * 100) || 0), 0);
 const totalTiresCents = tireInvoicesCents + tireOrdersCents;
+const locacaoChartCents = Number((typeof reportSummaryRentCents !== "undefined" ? reportSummaryRentCents : paidLocacaoCents) || paidLocacaoCents || 0);
 const categoryBars = [
-    { name: "Abastecimento", valor: Math.round(totalFuelCents / 100), label: (totalFuelCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#006EFD" },
-    { name: "Borracharia / Lavajato", valor: Math.round(rapidPeriodCents / 100), label: (rapidPeriodCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#E30613" },
-    { name: "Manutenção", valor: Math.round(maintCostCentsFixed / 100), label: (maintCostCentsFixed / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#10B981" },
-    { name: "Locação / Contratos", valor: Math.round(paidLocacaoCents / 100), label: (paidLocacaoCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#F59E0B" },
-  ];
+  { name: "Abastecimento", valor: Math.round((Number(totalFuelCents) || 0) / 100), label: ((Number(totalFuelCents) || 0) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#006EFD" },
+  { name: "Borracharia / Lavajato", valor: Math.round((Number(rapidPeriodCents) || 0) / 100), label: ((Number(rapidPeriodCents) || 0) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#E30613" },
+  { name: "Manutenção", valor: Math.round((Number(maintCostCentsFixed) || 0) / 100), label: ((Number(maintCostCentsFixed) || 0) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#10B981" },
+  { name: "Locação / Contratos", valor: Math.round(locacaoChartCents / 100), label: (locacaoChartCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), color: "#F59E0B" },
+];
 
   const donutData = [
     { name: "Em operação", value: eqActive, color: "#10B981" },

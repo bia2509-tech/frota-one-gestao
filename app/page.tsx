@@ -4295,7 +4295,7 @@ function Contracts({ query, setQuery, setModal: _setModal }: { query: string; se
     const response = await offlineRequest(`/api/contract-documents?companyId=${encodeURIComponent(companyId)}&fileId=${encodeURIComponent(doc.id)}`, { method: "DELETE" });
     const data = await response.json().catch(() => ({}));
     setSaving(false);
-    if (!response.ok) return setMessage(data.error || "N?o foi poss?vel excluir o documento.");
+    if (!response.ok) return setMessage(data.error || "Não foi possível excluir o documento.");
     await openContract(detail.contract.id);
     setMessage("Documento exclu?do com sucesso.");
   }
@@ -6253,7 +6253,7 @@ function MeasurementReport() {
           changes: pendingChanges,
         }),
       });
-      if (!r.ok) return setMessage("Erro ao registrar etapa da medi??o.");
+      if (!r.ok) return setMessage("Erro ao registrar etapa da medição.");
       if (closeContract && supplierContractsInfo.contracts[0]?.id) {
         await fetch("/api/measurements", {
           method: "POST",
@@ -6262,7 +6262,7 @@ function MeasurementReport() {
         });
       }
       await generateReport();
-      setMessage(closeContract ? "Medi??o ENCERRADA e abatida do Saldo Contratual com sucesso!" : "Etapa atualizada para: " + nextStage);
+      setMessage(closeContract ? "Medição ENCERRADA e abatida do Saldo Contratual com sucesso!" : "Etapa atualizada para: " + nextStage);
     };
     return (
       <div className="mt-4 space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 print:hidden">
@@ -6275,18 +6275,18 @@ function MeasurementReport() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800">Etapa Atual: {lastStage}</span>
-            <span className="font-semibold text-slate-700">Impress?o: {history.some((h: any) => h.fieldName === "print_status") ? "J? IMPRESSO" : "N?O IMPRESSO"}</span>
+            <span className="font-semibold text-slate-700">Impressão: {history.some((h: any) => h.fieldName === "print_status") ? "J? IMPRESSO" : "NÃO IMPRESSO"}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {(lastStage === "GERADA" || lastStage === "EM_NEGOCIACAO") && (
-              <button type="button" onClick={() => advanceStage("APROVADA_INTERNA", "Aprova??o interna realizada" + (signedAttachmentName ? " (Anexo: " + signedAttachmentName + ")" : ""))} className="btn-primary text-xs"><CheckCircle2 size={15}/>1. Aprovação Interna + Anexo</button>
+              <button type="button" onClick={() => advanceStage("APROVADA_INTERNA", "Aprovação interna realizada" + (signedAttachmentName ? " (Anexo: " + signedAttachmentName + ")" : ""))} className="btn-primary text-xs"><CheckCircle2 size={15}/>1. Aprovação Interna + Anexo</button>
             )}
             {lastStage === "APROVADA_INTERNA" && (
               <button type="button" onClick={() => advanceStage("ENVIADA_LOCADOR", "Enviado ao locador" + (signedAttachmentName ? " com anexo: " + signedAttachmentName : ""))} className="btn-primary text-xs">2. Enviar ao Locador</button>
             )}
             {lastStage === "ENVIADA_LOCADOR" && (
               <>
-                <button type="button" onClick={() => { if (!justification.trim()) return setMessage("Informe a justificativa do locador antes de colocar em negocia??o."); advanceStage("EM_NEGOCIACAO", "Locador n?o aprovou ? Em negocia??o"); }} className="btn-secondary text-xs">Locador N?o Aprovou (Negociar)</button>
+                <button type="button" onClick={() => { if (!justification.trim()) return setMessage("Informe a justificativa do locador antes de colocar em negociação."); advanceStage("EM_NEGOCIACAO", "Locador n?o aprovou ? Em negociação"); }} className="btn-secondary text-xs">Locador N?o Aprovou (Negociar)</button>
                 <button type="button" onClick={() => advanceStage("FATURAMENTO_AUTORIZADO", "Aprovada pelo locador ? Faturamento autorizado")} className="btn-primary text-xs"><CheckCircle2 size={15}/>3. Locador Aprovou ? Autorizar Faturamento</button>
               </>
             )}
@@ -6311,7 +6311,7 @@ function MeasurementReport() {
         </div>
       </div>
     );
-  })()}<div className="mt-4 flex justify-end print:hidden"><button onClick={printReport} className="btn-primary"><Printer size={17}/>Imprimir / Salvar PDF</button></div>{history.length>0&&<div className="mt-6 rounded-xl border border-slate-200 print:hidden"><div className="border-b border-slate-200 p-4"><h4 className="font-black">Histórico de correções para auditoria</h4><p className="text-sm text-slate-500">Registros permanentes da competência, com responsável e justificativa.</p></div><div className="overflow-x-auto"><table><thead><tr><th>Data e hora</th><th>Responsável</th><th>Equipamento</th><th>Campo</th><th>Antes</th><th>Depois</th><th>Justificativa</th></tr></thead><tbody>{[...history].reverse().map((entry:any)=><tr key={entry.id}><td>{new Date(entry.createdAt).toLocaleString("pt-BR")}</td><td>{entry.createdByName}</td><td>{rows.find((row)=>row.id===entry.itemId)?.fleetNumber||entry.equipmentId||"—"}</td><td>{auditFields[entry.fieldName]||entry.fieldName}</td><td>{auditValue(entry.fieldName,entry.oldValue)}</td><td className="font-semibold">{auditValue(entry.fieldName,entry.newValue)}</td><td>{entry.justification}</td></tr>)}</tbody></table></div></div>}</div>}</section>;
+  })()}<div className="mt-4 flex justify-end print:hidden"><button onClick={printReport} className="btn-primary"><Printer size={17}/>Imprimir / Salvar PDF</button></div>{history.length>0&&<div className="mt-6 rounded-xl border border-slate-200 print:hidden"><div className="border-b border-slate-200 p-4"><h4 className="font-black">Histórico de correções para auditoria</h4><p className="text-sm text-slate-500">Registros permanentes da competência, com responsável e justificativa.</p></div><div className="overflow-x-auto"><table><thead><tr><th>Data e hora</th><th>Responsável</th><th>Equipamento</th><th>Campo</th><th>Antes</th><th>Depois</th><th>Justificativa</th></tr></thead><tbody>{[...history].reverse().map((entry:any)=><tr key={entry.id}><td>{new Date(entry.createdAt).toLocaleString("pt-BR")}</td><td>{entry.createdByName}</td><td>{rows.find((row)=>row.id===entry.itemId)?.fleetNumber||entry.equipmentId||"—"}</td><td>{auditFields[entry.fieldName]||entry.fieldName}</td><td>{(entry.fieldName === 'workflow_stage' ? String(entry.oldValue || '—') : auditValue(entry.fieldName,entry.oldValue))}</td><td className="font-semibold">{(entry.fieldName === 'workflow_stage' ? String(entry.newValue || '—') : auditValue(entry.fieldName,entry.newValue))}</td><td>{entry.justification}</td></tr>)}</tbody></table></div></div>}</div>}</section>;
 }
 
 type ReportSearchOption = { value: string; label: string; search?: string };
@@ -8532,6 +8532,8 @@ const output = await workbook.xlsx.writeBuffer();
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
+
 
 
 

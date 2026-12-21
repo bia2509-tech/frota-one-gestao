@@ -3507,7 +3507,24 @@ function InvoicePage() {
       
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await templateResponse.arrayBuffer());
-      const sheet = workbook.worksheets[0]; const itemsArr = Array.isArray(detail.items) ? detail.items : []; const itemsTotalCents = itemsArr.reduce((sum: number, it: any) => sum + Number(it.totalCents || Math.round((Number(it.quantity || 0) * Number(it.unitPrice ?? (Number(it.unitPriceCents || 0) / 100)) - Number(it.discount || 0) + Number(it.freight || 0) + Number(it.ipi || 0)) * 100)), 0); const totalCents = Number(detail.invoice.totalCents || invoice?.totalCents || 0) > 0 ? Number(detail.invoice.totalCents || invoice?.totalCents) : itemsTotalCents; const sumTax = (k: string) => { const fromInv = Number(detail.invoice?.[k] ?? invoice?.[k] ?? 0); if (fromInv > 0) return fromInv; const fromInvCents = Number(detail.invoice?.[k + "Cents"] ?? invoice?.[k + "Cents"] ?? 0); if (fromInvCents > 0) return fromInvCents / 100; return itemsArr.reduce((acc: number, it: any) => acc + Number(it?.[k] ?? (Number(it?.[k + "Cents"] || 0) / 100)), 0); }; const pisVal = sumTax("pis"), cofinsVal = sumTax("cofins"), inssVal = sumTax("inss"), irrfVal = sumTax("irrf") || sumTax("irrl"), csllVal = sumTax("csll"), issVal = sumTax("iss"), icmsVal = sumTax("icms"); const cbsIbsRetidoVal = itemsArr.reduce((acc: number, it: any) => acc + (it?.cbsIbsMode === "retido" ? (Number(it?.cbs || 0) + Number(it?.ibs || 0)) : 0), 0); const withheldCents = Math.round((pisVal + cofinsVal + inssVal + irrfVal + csllVal + issVal + icmsVal + cbsIbsRetidoVal) * 100); const netCents = Math.max(0, totalCents - withheldCents); const issue = String(detail.invoice.issueDate || invoice?.issueDate || "").split("-"); if (issue.length === 3 && issue[0]) { sheet.getCell("N3").value = `${issue[0]}年 ${issue[1]}月 ${issue[2]}日` + "\n" + `${issue[2]} de ${issue[1]} de ${issue[0]}`; sheet.getCell("N3").alignment = { horizontal: "center", vertical: "middle", wrapText: true }; } const supObj = (Array.isArray(suppliers) ? suppliers : []).find((s: any) => s.id === detail.invoice.supplierId || String(s.name || "").trim().toUpperCase() === String(detail.invoice.supplierName || "").trim().toUpperCase()); let parsedCnpj = ""; try { if (supObj?.description && String(supObj.description).startsWith("{")) { const dObj = JSON.parse(supObj.description); parsedCnpj = dObj.cnpj || dObj.taxId || dObj.document || ""; } } catch {} const cnpjVal = detail.invoice.supplierCnpj || supObj?.taxId || supObj?.cnpj || parsedCnpj || ""; const todayNow = new Date(); const tY = todayNow.getFullYear(); const tM = String(todayNow.getMonth() + 1).padStart(2, "0"); const tD = String(todayNow.getDate()).padStart(2, "0"); sheet.getCell("N3").value = `${tY}年 ${tM}月 ${tD}日\n${tD} de ${tM} de ${tY}`; sheet.getCell("N3").alignment = { horizontal: "center", vertical: "middle", wrapText: true }; const obsVal = String(detail.invoice.observation || invoice?.observation || "").replace(/\s*\[LF:[^\]]*\]/g, "").trim(); const itemsDesc = [...new Set(itemsArr.map((it: any) => String(it.description || "").trim()).filter(Boolean))].join(" / "); const serviceDesc = obsVal || itemsDesc; sheet.getCell("D4").value = [String(detail.invoice.supplierName || invoice?.supplierName || "").trim(), cnpjVal ? `CNPJ: ${cnpjVal}` : "", serviceDesc].filter(Boolean).join(" — "); sheet.getCell("D4").alignment = { horizontal: "left", vertical: "middle", wrapText: true }; const eqIds = [...new Set([detail.invoice.equipmentId, ...itemsArr.map((it: any) => it.equipmentId)].filter(Boolean))]; const eqLabels = eqIds.map((eid: any) => { const eq = (Array.isArray(equipmentOptions) ? equipmentOptions : []).find((e: any) => e.id === eid); return eq ? `${eq.plate || eq.fleetNumber || ""}${eq.plate && eq.fleetNumber ? ` (${eq.fleetNumber})` : ""}`.trim() : ""; }).filter(Boolean); const lineNote = eqLabels.length ? `Placa: ${eqLabels.join(", ")}` : serviceDesc; sheet.getCell("B7").value = `NF ${detail.invoice.invoiceNumber}${lineNote ? ` • ${lineNote}` : ""}`; sheet.getCell("B7").alignment = { horizontal: "left", vertical: "middle", wrapText: true }; sheet.getCell("E7").value = 1; sheet.getCell("F7").value = totalCents / 100; const taxCols: Array<[string, number]> = [["G", pisVal], ["H", cofinsVal], ["I", inssVal], ["J", irrfVal], ["K", csllVal], ["L", issVal], ["M", icmsVal]]; taxCols.forEach(([col, val]) => { if (val > 0) { sheet.getCell(`${col}7`).value = val; sheet.getCell(`${col}13`).value = val; sheet.getCell(`${col}7`).numFmt = "#,##0.00"; sheet.getCell(`${col}13`).numFmt = "#,##0.00"; } }); sheet.getCell("N7").value = netCents / 100; sheet.getCell("F13").value = totalCents / 100; sheet.getCell("N13").value = netCents / 100; ["F7", "N7", "F13", "N13"].forEach((addr) => { sheet.getCell(addr).numFmt = "#,##0.00"; }); sheet.getCell("D14").value = chineseUppercaseMoney(netCents); sheet.getCell("D14").alignment = { horizontal: "left", vertical: "middle", wrapText: true }; sheet.getCell("O7").value = obsVal; const output = await workbook.xlsx.writeBuffer();
+      const sheet = workbook.worksheets[0];
+sheet.spliceColumns(1, 1);
+sheet.pageSetup = {
+  ...sheet.pageSetup,
+  orientation: "landscape",
+  scale: 85,
+  paperSize: 9,
+  fitToPage: false,
+  horizontalCentered: true,
+  margins: { left: 0.25, right: 0.25, top: 0.47, bottom: 0.2, header: 0.2, footer: 0.2 }
+}; const itemsArr = Array.isArray(detail.items) ? detail.items : []; const itemsTotalCents = itemsArr.reduce((sum: number, it: any) => sum + Number(it.totalCents || Math.round((Number(it.quantity || 0) * Number(it.unitPrice ?? (Number(it.unitPriceCents || 0) / 100)) - Number(it.discount || 0) + Number(it.freight || 0) + Number(it.ipi || 0)) * 100)), 0); const totalCents = Number(detail.invoice.totalCents || invoice?.totalCents || 0) > 0 ? Number(detail.invoice.totalCents || invoice?.totalCents) : itemsTotalCents; const sumTax = (k: string) => { const fromInv = Number(detail.invoice?.[k] ?? invoice?.[k] ?? 0); if (fromInv > 0) return fromInv; const fromInvCents = Number(detail.invoice?.[k + "Cents"] ?? invoice?.[k + "Cents"] ?? 0); if (fromInvCents > 0) return fromInvCents / 100; return itemsArr.reduce((acc: number, it: any) => acc + Number(it?.[k] ?? (Number(it?.[k + "Cents"] || 0) / 100)), 0); }; const pisVal = sumTax("pis"), cofinsVal = sumTax("cofins"), inssVal = sumTax("inss"), irrfVal = sumTax("irrf") || sumTax("irrl"), csllVal = sumTax("csll"), issVal = sumTax("iss"), icmsVal = sumTax("icms"); const cbsIbsRetidoVal = itemsArr.reduce((acc: number, it: any) => acc + (it?.cbsIbsMode === "retido" ? (Number(it?.cbs || 0) + Number(it?.ibs || 0)) : 0), 0); const withheldCents = Math.round((pisVal + cofinsVal + inssVal + irrfVal + csllVal + issVal + icmsVal + cbsIbsRetidoVal) * 100); const netCents = Math.max(0, totalCents - withheldCents); const issue = String(detail.invoice.issueDate || invoice?.issueDate || "").split("-"); if (issue.length === 3 && issue[0]) { sheet.getCell("M3").value = `${issue[0]}年 ${issue[1]}月 ${issue[2]}日` + "\n" + `${issue[2]} de ${issue[1]} de ${issue[0]}`; sheet.getCell("M3").alignment = { horizontal: "center", vertical: "middle", wrapText: true }; } const supObj = (Array.isArray(suppliers) ? suppliers : []).find((s: any) => s.id === detail.invoice.supplierId || String(s.name || "").trim().toUpperCase() === String(detail.invoice.supplierName || "").trim().toUpperCase()); let parsedCnpj = ""; try { if (supObj?.description && String(supObj.description).startsWith("{")) { const dObj = JSON.parse(supObj.description); parsedCnpj = dObj.cnpj || dObj.taxId || dObj.document || ""; } } catch {} const cnpjVal = detail.invoice.supplierCnpj || supObj?.taxId || supObj?.cnpj || parsedCnpj || ""; const todayNow = new Date(); const tY = todayNow.getFullYear(); const tM = String(todayNow.getMonth() + 1).padStart(2, "0"); const tD = String(todayNow.getDate()).padStart(2, "0"); sheet.getCell("M3").value = `${tY}年 ${tM}月 ${tD}日\n${tD} de ${tM} de ${tY}`; sheet.getCell("M3").alignment = { horizontal: "center", vertical: "middle", wrapText: true }; const obsVal = String(detail.invoice.observation || invoice?.observation || "").replace(/\s*\[LF:[^\]]*\]/g, "").trim(); const itemsDesc = [...new Set(itemsArr.map((it: any) => String(it.description || "").trim()).filter(Boolean))].join(" / "); const serviceDesc = obsVal || itemsDesc; sheet.getCell("C4").value = [String(detail.invoice.supplierName || invoice?.supplierName || "").trim(), cnpjVal ? `CNPJ: ${cnpjVal}` : "", serviceDesc].filter(Boolean).join(" — "); sheet.getCell("C4").alignment = { horizontal: "left", vertical: "middle", wrapText: true }; const eqIds = [...new Set([detail.invoice.equipmentId, ...itemsArr.map((it: any) => it.equipmentId)].filter(Boolean))]; const eqLabels = eqIds.map((eid: any) => { const eq = (Array.isArray(equipmentOptions) ? equipmentOptions : []).find((e: any) => e.id === eid); return eq ? `${eq.plate || eq.fleetNumber || ""}${eq.plate && eq.fleetNumber ? ` (${eq.fleetNumber})` : ""}`.trim() : ""; }).filter(Boolean); const lineNote = eqLabels.length ? `Placa: ${eqLabels.join(", ")}` : serviceDesc; sheet.getCell("A7").value = `NF ${detail.invoice.invoiceNumber}${lineNote ? ` • ${lineNote}` : ""}`; sheet.getCell("A7").alignment = { horizontal: "left", vertical: "middle", wrapText: true }; sheet.getCell("E7").value = 1; sheet.getCell("E7").value = totalCents / 100; const taxCols: Array<[string, number]> = [["F", pisVal], ["G", cofinsVal], ["H", inssVal], ["I", irrfVal], ["J", csllVal], ["K", issVal], ["L", icmsVal]]; taxCols.forEach(([col, val]) => { if (val > 0) { sheet.getCell(`${col}7`).value = val; sheet.getCell(`${col}13`).value = val; sheet.getCell(`${col}7`).numFmt = "#,##0.00"; sheet.getCell(`${col}13`).numFmt = "#,##0.00"; } }); sheet.getCell("M7").value = netCents / 100; sheet.getCell("E13").value = totalCents / 100; sheet.getCell("M13").value = netCents / 100; ["E7", "M7", "E13", "M13"].forEach((addr) => { sheet.getCell(addr).numFmt = "#,##0.00"; }); sheet.getCell("C14").value = chineseUppercaseMoney(netCents); sheet.getCell("C14").alignment = { horizontal: "left", vertical: "middle", wrapText: true }; sheet.getCell("O7").value = obsVal; [4, 7, 8, 9, 10, 11, 12, 13, 14].forEach((rIdx) => {
+  const row = sheet.getRow(rIdx);
+  row.eachCell((cell) => {
+    cell.alignment = { ...(cell.alignment || {}), wrapText: true, vertical: "middle" };
+  });
+  if (rIdx === 7) row.height = Math.max(row.height || 36, 48);
+});
+const output = await workbook.xlsx.writeBuffer();
       const blob = new Blob([new Uint8Array(output)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), link = document.createElement("a");
       link.href = url; link.download = `FATURA_${ctrlNumber}_NF_${detail.invoice.invoiceNumber}.xlsx`; link.click(); URL.revokeObjectURL(url);
@@ -3535,6 +3552,16 @@ function InvoicePage() {
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await templateResponse.arrayBuffer());
       const sheet = workbook.worksheets[0];
+sheet.spliceColumns(1, 1);
+sheet.pageSetup = {
+  ...sheet.pageSetup,
+  orientation: "landscape",
+  scale: 85,
+  paperSize: 9,
+  fitToPage: false,
+  horizontalCentered: true,
+  margins: { left: 0.25, right: 0.25, top: 0.47, bottom: 0.2, header: 0.2, footer: 0.2 }
+};
       const base = details[0].invoice || selectedRows[0];
       const nfNumbers = details.map((d: any) => d.invoice?.invoiceNumber).filter(Boolean).join(", ");
       const dates = details.map((d: any) => String(d.invoice?.issueDate || "").split("-").reverse().join("/")).filter(Boolean).join(", ");
@@ -3556,18 +3583,25 @@ function InvoicePage() {
       }
       const totalTaxes = pisVal + cofinsVal + inssVal + irrfVal + csllVal + issVal + icmsVal;
       const netCents = Math.max(0, totalCents - Math.round(totalTaxes * 100));
-      sheet.getCell("B7").value = `NFs ${nfNumbers} (Emissões: ${dates}) - ${qLabels.slice(0, 6).join("; ")}`;
-      sheet.getCell("B7").alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+      sheet.getCell("A7").value = `NFs ${nfNumbers} (Emissões: ${dates}) - ${qLabels.slice(0, 6).join("; ")}`;
+      sheet.getCell("A7").alignment = { horizontal: "left", vertical: "middle", wrapText: true };
       sheet.getCell("E7").value = selectedRows.length;
-      sheet.getCell("F7").value = totalCents / 100;
-      const taxCols: Array<[string, number]> = [["G", pisVal], ["H", cofinsVal], ["I", inssVal], ["J", irrfVal], ["K", csllVal], ["L", issVal], ["M", icmsVal]];
+      sheet.getCell("E7").value = totalCents / 100;
+      const taxCols: Array<[string, number]> = [["F", pisVal], ["G", cofinsVal], ["H", inssVal], ["I", irrfVal], ["J", csllVal], ["K", issVal], ["L", icmsVal]];
       taxCols.forEach(([col, val]) => { if (val > 0) { sheet.getCell(`${col}7`).value = val; sheet.getCell(`${col}13`).value = val; sheet.getCell(`${col}7`).numFmt = "#,##0.00"; sheet.getCell(`${col}13`).numFmt = "#,##0.00"; } });
-      sheet.getCell("N7").value = netCents / 100;
-      sheet.getCell("F13").value = totalCents / 100;
-      sheet.getCell("N13").value = netCents / 100;
-      ["F7", "N7", "F13", "N13"].forEach((addr) => { sheet.getCell(addr).numFmt = "#,##0.00"; });
+      sheet.getCell("M7").value = netCents / 100;
+      sheet.getCell("E13").value = totalCents / 100;
+      sheet.getCell("M13").value = netCents / 100;
+      ["E7", "M7", "E13", "M13"].forEach((addr) => { sheet.getCell(addr).numFmt = "#,##0.00"; });
       sheet.getCell("O7").value = `Fatura agrupada (${selectedRows.length} NFs) - Fornecedor: ${base.supplierName || ""}`;
-      const output = await workbook.xlsx.writeBuffer();
+      [4, 7, 8, 9, 10, 11, 12, 13, 14].forEach((rIdx) => {
+  const row = sheet.getRow(rIdx);
+  row.eachCell((cell) => {
+    cell.alignment = { ...(cell.alignment || {}), wrapText: true, vertical: "middle" };
+  });
+  if (rIdx === 7) row.height = Math.max(row.height || 36, 48);
+});
+const output = await workbook.xlsx.writeBuffer();
       const blob = new Blob([new Uint8Array(output)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), link = document.createElement("a");
       link.href = url; link.download = `FATURA_AGRUPADA_${String(base.supplierName || "FORNECEDOR").replace(/[^a-zA-Z0-9]/g, "_")}_${selectedRows.length}NFs.xlsx`; link.click(); URL.revokeObjectURL(url);
@@ -4333,7 +4367,7 @@ function Contracts({ query, setQuery, setModal: _setModal }: { query: string; se
       worksheet.getCell("Y3").value = detail.contract.number;
       worksheet.getCell("M7").value = detail.contract.supplierName || "";
       const withLabor = sourceItems.some((row: any) => Number(row.monthlyOperatorCents || 0) > 0);
-      worksheet.getCell("F7").value = withLabor ? "" : "X";
+      worksheet.getCell("E7").value = withLabor ? "" : "X";
       worksheet.getCell("F9").value = withLabor ? "X" : "";
       const excelDate = (value: string) => { const [y, m, d] = value.split("-").map(Number); return new Date(y, m - 1, d); };
       const moneyFmt = '#,##0.00;[Red]-#,##0.00;–';
@@ -8455,20 +8489,27 @@ function FuelCreditNotesManager({ companyId, suppliers, activeTab, onTabChange }
       const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(await templateResponse.arrayBuffer());
       const sheet = workbook.worksheets[0], totalCents = Number(credit.originalCents || 0), now = new Date();
       const tY = now.getFullYear(), tM = String(now.getMonth() + 1).padStart(2, "0"), tD = String(now.getDate()).padStart(2, "0");
-      sheet.getCell("N3").value = `${tY}年 ${tM}月 ${tD}日\n${tD} de ${tM} de ${tY}`; sheet.getCell("N3").alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+      sheet.getCell("M3").value = `${tY}年 ${tM}月 ${tD}日\n${tD} de ${tM} de ${tY}`; sheet.getCell("M3").alignment = { horizontal: "center", vertical: "middle", wrapText: true };
       const supName = credit.supplierName || suppliers.find((s) => s.id === credit.supplierId)?.name || "";
       const supObj = (Array.isArray(suppliers) ? suppliers : []).find((s: any) => s.id === credit.supplierId || String(s.name || "").trim().toUpperCase() === String(supName).trim().toUpperCase());
       let parsedCnpj = ""; try { if (supObj?.description && String(supObj.description).startsWith("{")) { const dObj = JSON.parse(supObj.description); parsedCnpj = dObj.cnpj || dObj.taxId || dObj.document || ""; } } catch {}
       const cnpjVal = supObj?.taxId || supObj?.cnpj || parsedCnpj || "";
       const linkedItems = Array.isArray((credit.fiscalInvoiceId ? invoiceDetailsMap[credit.fiscalInvoiceId] : null)?.items) ? invoiceDetailsMap[credit.fiscalInvoiceId].items : [];
       const itemsText = explicitProducts || linkedItems.map((it: any) => `${it.description} (${it.quantity})`).join(" / ") || "Crédito Antecipado de Combustível";
-      sheet.getCell("D4").value = [String(supName).trim(), cnpjVal ? `CNPJ: ${cnpjVal}` : "", itemsText].filter(Boolean).join(" — "); sheet.getCell("D4").alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+      sheet.getCell("C4").value = [String(supName).trim(), cnpjVal ? `CNPJ: ${cnpjVal}` : "", itemsText].filter(Boolean).join(" — "); sheet.getCell("C4").alignment = { horizontal: "left", vertical: "middle", wrapText: true };
       const issueFormatted = credit.issueDate ? String(credit.issueDate).split("-").reverse().join("/") : "";
-      sheet.getCell("B7").value = `NC ${credit.creditNumber || ""}${issueFormatted ? ` • Emissão: ${issueFormatted}` : ""} • ${itemsText}`; sheet.getCell("B7").alignment = { horizontal: "left", vertical: "middle", wrapText: true };
-      sheet.getCell("E7").value = 1; sheet.getCell("F7").value = totalCents / 100; sheet.getCell("N7").value = totalCents / 100; sheet.getCell("F13").value = totalCents / 100; sheet.getCell("N13").value = totalCents / 100;
-      ["F7", "N7", "F13", "N13"].forEach((addr) => { sheet.getCell(addr).numFmt = "#,##0.00"; });
-      sheet.getCell("D14").value = chineseUppercaseMoney(totalCents); sheet.getCell("D14").alignment = { horizontal: "left", vertical: "middle", wrapText: true };
-      const output = await workbook.xlsx.writeBuffer();
+      sheet.getCell("A7").value = `NC ${credit.creditNumber || ""}${issueFormatted ? ` • Emissão: ${issueFormatted}` : ""} • ${itemsText}`; sheet.getCell("A7").alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+      sheet.getCell("E7").value = 1; sheet.getCell("E7").value = totalCents / 100; sheet.getCell("M7").value = totalCents / 100; sheet.getCell("E13").value = totalCents / 100; sheet.getCell("M13").value = totalCents / 100;
+      ["E7", "M7", "E13", "M13"].forEach((addr) => { sheet.getCell(addr).numFmt = "#,##0.00"; });
+      sheet.getCell("C14").value = chineseUppercaseMoney(totalCents); sheet.getCell("C14").alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+      [4, 7, 8, 9, 10, 11, 12, 13, 14].forEach((rIdx) => {
+  const row = sheet.getRow(rIdx);
+  row.eachCell((cell) => {
+    cell.alignment = { ...(cell.alignment || {}), wrapText: true, vertical: "middle" };
+  });
+  if (rIdx === 7) row.height = Math.max(row.height || 36, 48);
+});
+const output = await workbook.xlsx.writeBuffer();
       const blob = new Blob([new Uint8Array(output)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), link = document.createElement("a"); link.href = url; link.download = `FATURA_NC_${credit.creditNumber || "CREDITO"}.xlsx`; link.click(); URL.revokeObjectURL(url);
       setNotice(`FATURA da Nota de Crédito ${credit.creditNumber} gerada automaticamente!`);
@@ -8491,6 +8532,7 @@ function FuelCreditNotesManager({ companyId, suppliers, activeTab, onTabChange }
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
 
 
 

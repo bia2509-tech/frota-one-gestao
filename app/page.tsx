@@ -6250,7 +6250,7 @@ function MeasurementReport() {
     setMessage("Medição APROVADA! Novas gerações exigem justificativa.");
   }
   async function regenerateWithJustification() {
-    if (justification.trim().length < 5) return setMessage("Medição APROVADA. Informe a justificativa (mín. 5 letras) para gerar novamente.");
+    if (!onlyMeta && justification.trim().length < 5) return setMessage("Medição APROVADA. Informe a justificativa (mín. 5 letras) para gerar novamente.");
     await fetch("/api/appropriation-adjustments", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, scope: "measurement", referenceMonth, periodStart, periodEnd, supplierName, justification: justification.trim() || "Dados fiscais e número de fatura interna registrados", changes: [{ itemId: "report", fieldName: "approval_status", oldValue: "APROVADO", newValue: "REABERTO" }] }) });
     await generateReport();
     setMessage("Medição gerada novamente com justificativa.");
@@ -6281,10 +6281,20 @@ setSignedAttachmentName(lastField("signed_attachment_name") || (attMatch ? attMa
   async function saveCorrections() {
     const changes: any[] = [];
     for (const row of rows) { const previous = originalRows.find((item) => item.id === row.id); if (!previous) continue; for (const fieldName of Object.keys(auditFields)) if (String(previous[fieldName] ?? "") !== String(row[fieldName] ?? "")) changes.push({ itemId: row.id, equipmentId: row.equipmentId, fieldName, oldValue: previous[fieldName] ?? "", newValue: row[fieldName] ?? "" }); }
+    if (!changes.length) {
+      const lastHistVal = (fn: string) => { const f = [...history].reverse().find((h: any) => h.fieldName === fn); return f ? String(f.newValue || "") : ""; };
+      ([["fiscal_invoices_list", fiscalInvoicesList.trim()], ["modality_check", modalityCheck.trim()], ["taxes_check", taxesCheck.trim()], ["internal_invoice_number", internalInvoiceNumber.trim()], ["signed_attachment_name", signedAttachmentName.trim()], ["signed_attachment_data", signedAttachmentDataUrl]] as Array<[string, string]>).forEach(([fn, curVal]) => {
+        const prevVal = lastHistVal(fn);
+        if (curVal !== prevVal || (fn === "signed_attachment_data" && curVal.length > 0)) {
+          changes.push({ itemId: "report", fieldName: fn, oldValue: prevVal, newValue: curVal });
+        }
+      });
+    }
+    const onlyMeta = changes.length > 0 && changes.every((c: any) => c.itemId === "report");
     if (!changes.length) return setMessage("Nenhuma correção foi identificada.");
-    if (justification.trim().length < 5) return setMessage("Informe a justificativa da correção para a auditoria.");
+    if (!onlyMeta && justification.trim().length < 5) return setMessage("Informe a justificativa da correção para a auditoria.");
     setMessage("Salvando correção e histórico...");
-    const response = await fetch("/api/appropriation-adjustments", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ companyId, scope:"measurement", referenceMonth, periodStart, periodEnd, supplierName, justification, changes }) });
+    const response = await fetch("/api/appropriation-adjustments", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ companyId, scope:"measurement", referenceMonth, periodStart, periodEnd, supplierName, justification: justification.trim() || "Anexo e dados fiscais registrados", changes }) });
     const data = await response.json(); if (!response.ok) return setMessage(data.error || "Não foi possível salvar a correção.");
     await generateReport(); setMessage(`Correção salva. ${data.saved} campo(s) registrado(s) no histórico de auditoria.`);
   }
@@ -8633,6 +8643,7 @@ const output = await workbook.xlsx.writeBuffer();
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
 
 
 

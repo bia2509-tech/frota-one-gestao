@@ -3664,13 +3664,15 @@ details.forEach((d: any, idx: number) => {
   const inv = d.invoice || {};
   const rowIdx = 7 + idx;
   const grossCents = Number(inv.totalCents || 0);
-  const pis = Number(inv.pisCents || 0) / 100;
-  const cofins = Number(inv.cofinsCents || 0) / 100;
-  const inss = Number(inv.inssCents || 0) / 100;
-  const irrf = Number(inv.irrfCents || 0) / 100;
-  const csll = Number(inv.csllCents || 0) / 100;
-  const iss = Number(inv.issCents || 0) / 100;
-  const icms = Number(inv.icmsCents || 0) / 100;
+  const dItems = Array.isArray(d.items) ? d.items : [];
+  const sumIt = (k: string) => dItems.reduce((a: number, it: any) => a + Number(it?.[k] || 0), 0);
+  const pis = sumIt("pis") || (Number(inv.pisCents || 0) / 100);
+  const cofins = sumIt("cofins") || (Number(inv.cofinsCents || 0) / 100);
+  const inss = sumIt("inss") || (Number(inv.inssCents || 0) / 100);
+  const irrf = sumIt("irrf") || (Number(inv.irrfCents || 0) / 100);
+  const csll = sumIt("csll") || (Number(inv.csllCents || 0) / 100);
+  const iss = sumIt("iss") || (Number(inv.issCents || 0) / 100);
+  const icms = sumIt("icms") || (Number(inv.icmsCents || 0) / 100);
   const cbsIbsRet = (d.items || []).reduce((acc: number, it: any) => acc + (it?.cbsIbsMode === "retido" ? (Number(it?.cbs || 0) + Number(it?.ibs || 0)) : 0), 0);
   const rowTaxes = pis + cofins + inss + irrf + csll + iss + icms + cbsIbsRet;
   const netCents = Math.max(0, grossCents - Math.round(rowTaxes * 100));
@@ -3712,7 +3714,7 @@ sumTaxPairs.forEach(([col, val]) => {
 });
 sheet.getCell(`M${totalRowIdx}`).value = sumNetCents / 100;
 sheet.getCell(`M${totalRowIdx}`).numFmt = "#,##0.00";
-sheet.getCell(`D${totalRowIdx + 1}`).value = `${valorPorExtensoBRL(sumNetCents / 100)} (${valorPorExtensoChines(sumNetCents / 100)})`;
+sheet.getCell(`D${totalRowIdx + 1}`).value = valorPorExtensoChines(sumNetCents / 100);
 const baseSup = suppliers.find((s: any) => String(s.id) === String(base.supplierId));
 const supCnpj = String(baseSup?.cnpj || baseSup?.document || "");
 sheet.getCell("D4").value = `${base.supplierName || ""}${supCnpj ? ` - CNPJ: ${supCnpj}` : ""} - FATURA AGRUPADA (${nfNumbers})`;
@@ -8728,6 +8730,7 @@ const output = await workbook.xlsx.writeBuffer();
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
 
 
 

@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+﻿import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { auditLog, equipment, fiscalInvoiceItems, fiscalInvoicePayments, fiscalInvoices, maintenanceOrderItems, maintenanceOrders, masterData, products, suppliers } from "@/db/schema";
 import { apiError, requirePermission } from "@/lib/tenant";
@@ -118,11 +118,11 @@ export async function PATCH(request: Request) {
       return Response.json({ id: invoice.id, totalCents, status: invoice.status, updated: true });
     }
     if (!action) return Response.json({ error: "Ação inválida." }, { status: 400 });
-    const access = await requirePermission(companyId, "invoices", action);
+    const access = await requirePermission(companyId, "invoices", action === "update_meta" ? "edit" : action);
     const db = getDb();
     const [invoice] = await db.select().from(fiscalInvoices).where(and(eq(fiscalInvoices.id, body.invoiceId || ""), eq(fiscalInvoices.companyId, companyId))).limit(1);
     if (!invoice) return Response.json({ error: "Nota fiscal não encontrada." }, { status: 404 });
-    if (action === "update_meta") { const curObs = String(invoice.observation || "").replace(/\s*\[LF:[^\]]*\]/g, "").trim(); const lfVal = body.fiscalLaunchNumber !== undefined ? String(body.fiscalLaunchNumber || "").trim() : (String(invoice.observation || "").match(/\[LF:([^\]]*)\]/)?.[1] || ""); const nextObs = [curObs, lfVal ? `[LF:${lfVal}]` : ""].filter(Boolean).join("\n") || null; const nextStatus = body.status !== undefined ? String(body.status || "").trim() : invoice.status; await db.batch([db.update(fiscalInvoices).set({ status: nextStatus, observation: nextObs, accountingChecked: nextStatus === "approved" || nextStatus === "Aprovada" }).where(eq(fiscalInvoices.id, invoice.id)), db.insert(auditLog).values({ id: crypto.randomUUID(), companyId, userId: access.user.userId, action: "invoice.update_meta", entity: "fiscal_invoice", entityId: invoice.id, createdAt: new Date().toISOString() })]); return Response.json({ status: nextStatus, fiscalLaunchNumber: lfVal }); } const status = action === "approve" ? "approved" : action === "cancel" ? "cancelled" : "pending_review";
+    if (action === "update_meta") { const curObs = String(invoice.observation || "").replace(/\s*\[LF:[^\]]*\]/g, "").trim(); const lfVal = body.fiscalLaunchNumber !== undefined ? String(body.fiscalLaunchNumber || "").trim() : (String(invoice.observation || "").match(/\[LF:([^\]]*)\]/)?.[1] || ""); const nextObs = [curObs, lfVal ? `[LF:${lfVal}]` : ""].filter(Boolean).join("\n") || null; const nextStatus = body.status !== undefined ? String(body.status || "").trim() : (lfVal && (!invoice.status || invoice.status === "pending_review" || invoice.status === "Aguardando conferência") ? "Aguardando Pagamento" : invoice.status); await db.batch([db.update(fiscalInvoices).set({ status: nextStatus, observation: nextObs, accountingChecked: nextStatus === "approved" || nextStatus === "Aprovada" }).where(eq(fiscalInvoices.id, invoice.id)), db.insert(auditLog).values({ id: crypto.randomUUID(), companyId, userId: access.user.userId, action: "invoice.update_meta", entity: "fiscal_invoice", entityId: invoice.id, createdAt: new Date().toISOString() })]); return Response.json({ status: nextStatus, fiscalLaunchNumber: lfVal }); } const status = action === "approve" ? "approved" : action === "cancel" ? "cancelled" : "pending_review";
     await db.batch([
       db.update(fiscalInvoices).set({ status, accountingChecked: action === "approve" }).where(eq(fiscalInvoices.id, invoice.id)),
       db.insert(auditLog).values({ id: crypto.randomUUID(), companyId, userId: access.user.userId, action: `invoice.${action}`, entity: "fiscal_invoice", entityId: invoice.id, createdAt: new Date().toISOString() }),
@@ -130,3 +130,4 @@ export async function PATCH(request: Request) {
     return Response.json({ status });
   } catch (error) { return apiError(error); }
 }
+

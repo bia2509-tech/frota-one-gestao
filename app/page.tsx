@@ -3382,7 +3382,7 @@ function FuelPage() {
     } catch (error) { setMessageIsError(true); setMessage(error instanceof Error ? error.message : "Arquivo inválido."); }
     setBusy(false);
   }
-  async function updateInvoiceMeta(invoiceId: string, patch: { status?: string; fiscalLaunchNumber?: string }) { try { setBusy(true); const res = await offlineFetch("/api/invoices", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, invoiceId, action: "update_meta", ...patch }) }); const data = await res.json(); if (!res.ok) return setNotice(data.error || "Erro ao atualizar nota."); setInvoices((prev) => prev.map((it) => it.id === invoiceId ? { ...it, ...(patch.status !== undefined ? { status: data.status ?? patch.status } : {}), ...(patch.fiscalLaunchNumber !== undefined ? { fiscalLaunchNumber: data.fiscalLaunchNumber ?? patch.fiscalLaunchNumber } : {}) } : it)); setNotice("Nota fiscal atualizada."); } catch { setNotice("Erro ao atualizar nota."); } finally { setBusy(false); } } const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
+  async function updateInvoiceMeta(invoiceId: string, patch: { status?: string; fiscalLaunchNumber?: string }) { try { setBusy(true); const res = await fetch("/api/invoices", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, invoiceId, action: "update_meta", ...patch }) }); const data = await res.json(); if (!res.ok) return setNotice(data.error || "Erro ao atualizar nota."); setInvoices((prev) => prev.map((it) => it.id === invoiceId ? { ...it, ...(patch.status !== undefined ? { status: data.status ?? patch.status } : {}), ...(patch.fiscalLaunchNumber !== undefined ? { fiscalLaunchNumber: data.fiscalLaunchNumber ?? patch.fiscalLaunchNumber } : {}) } : it)); setNotice("Nota fiscal atualizada."); } catch { setNotice("Erro ao atualizar nota."); } finally { setBusy(false); } } const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap gap-3">
@@ -3639,7 +3639,7 @@ sumTaxPairs.forEach(([col, val]) => {
 });
 sheet.getCell(`M${totalRowIdx}`).value = sumNetCents / 100;
 sheet.getCell(`M${totalRowIdx}`).numFmt = "#,##0.00";
-sheet.getCell(`C${totalRowIdx + 1}`).value = numberToChineseCurrency(sumNetCents / 100);
+sheet.getCell(`C${totalRowIdx + 1}`).value = (sumNetCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 sheet.getCell("C7").value = `Fatura agrupada (${selectedRows.length} NFs: ${nfNumbers}) - Fornecedor: ${base.supplierName || ""}`;
 
 for (let rIdx = 4; rIdx <= totalRowIdx + 1; rIdx++) {
@@ -3672,7 +3672,7 @@ const output = await workbook.xlsx.writeBuffer();
       await generateInvoiceForm(savedInvoice, true);
     }
   }
-  async function updateInvoiceMeta(invoiceId: string, patch: { status?: string; fiscalLaunchNumber?: string }) { try { setBusy(true); const res = await offlineFetch("/api/invoices", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, invoiceId, action: "update_meta", ...patch }) }); const data = await res.json(); if (!res.ok) return setNotice(data.error || "Erro ao atualizar nota."); setInvoices((prev) => prev.map((it) => it.id === invoiceId ? { ...it, ...(patch.status !== undefined ? { status: data.status ?? patch.status } : {}), ...(patch.fiscalLaunchNumber !== undefined ? { fiscalLaunchNumber: data.fiscalLaunchNumber ?? patch.fiscalLaunchNumber } : {}) } : it)); setNotice("Nota fiscal atualizada."); } catch { setNotice("Erro ao atualizar nota."); } finally { setBusy(false); } } const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  async function updateInvoiceMeta(invoiceId: string, patch: { status?: string; fiscalLaunchNumber?: string }) { try { setBusy(true); const res = await fetch("/api/invoices", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, invoiceId, action: "update_meta", ...patch }) }); const data = await res.json(); if (!res.ok) return setNotice(data.error || "Erro ao atualizar nota."); setInvoices((prev) => prev.map((it) => it.id === invoiceId ? { ...it, ...(patch.status !== undefined ? { status: data.status ?? patch.status } : {}), ...(patch.fiscalLaunchNumber !== undefined ? { fiscalLaunchNumber: data.fiscalLaunchNumber ?? patch.fiscalLaunchNumber } : {}) } : it)); setNotice("Nota fiscal atualizada."); } catch { setNotice("Erro ao atualizar nota."); } finally { setBusy(false); } } const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const filteredInvoices = invoices.filter((row) => `${row.invoiceNumber || ""} ${row.supplierName || ""} ${row.costCenter || ""} ${row.purchaseOrder || ""} ${row.issueDate || ""} ${row.entryDate || ""}`.toLowerCase().includes(invoiceSearch.toLowerCase()));
   return <div className="space-y-5">
     <FuelCreditNotesManager companyId={companyId} suppliers={suppliers} activeTab={nfSubTab} onTabChange={setNfSubTab} />
@@ -8649,6 +8649,7 @@ const output = await workbook.xlsx.writeBuffer();
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
 
 
 

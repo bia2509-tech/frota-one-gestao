@@ -6214,11 +6214,19 @@ const lastField = (fn: string) => {
   const found = [...histList].reverse().find((h: any) => h.fieldName === fn);
   return found ? String(found.newValue || "") : "";
 };
-setFiscalInvoicesList(lastField("fiscal_invoices_list"));
-setModalityCheck(lastField("modality_check"));
-setTaxesCheck(lastField("taxes_check"));
-setInternalInvoiceNumber(lastField("internal_invoice_number"));
-setSignedAttachmentName(lastField("signed_attachment_name")); try { const [ctR, msR] = await Promise.all([fetch("/api/contracts?companyId=" + encodeURIComponent(companyId), { cache: "no-store" }), fetch("/api/measurements?companyId=" + encodeURIComponent(companyId), { cache: "no-store" })]); const ctJ = ctR.ok ? await ctR.json() : { contracts: [] }; const msJ = msR.ok ? await msR.json() : { measurements: [] }; const supN = supplierName.trim().toLowerCase(); setSupplierContractsInfo({ contracts: (ctJ.contracts || []).filter((x: any) => String(x.supplierName || "").trim().toLowerCase() === supN), measuredApprovedCents: (msJ.measurements || []).filter((m: any) => m.status === "approved" && String(m.supplierName || "").trim().toLowerCase() === supN).reduce((a: number, m: any) => a + Number(m.amountCents || 0), 0) }); } catch {} setJustification(""); setMessage(""); }
+const encHist = [...histList].reverse().find((h: any) => String(h.justification || "").includes("Fatura Interna:"));
+const encJust = encHist ? String(encHist.justification || "") : "";
+const extPart = (label: string) => {
+  const m = encJust.match(new RegExp(label + "\\s*([^|]+)", "i"));
+  return m ? m[1].trim() : "";
+};
+setFiscalInvoicesList(lastField("fiscal_invoices_list") || extPart("Faturas/NFs:"));
+setModalityCheck(lastField("modality_check") || extPart("Modalidade:"));
+setTaxesCheck(lastField("taxes_check") || extPart("Impostos:"));
+setInternalInvoiceNumber(lastField("internal_invoice_number") || extPart("Fatura Interna:"));
+const attHist = [...histList].reverse().find((h: any) => String(h.justification || "").includes("com anexo:"));
+const attMatch = attHist ? String(attHist.justification || "").match(/com anexo:\s*([^)]+)\)/i) : null;
+setSignedAttachmentName(lastField("signed_attachment_name") || (attMatch ? attMatch[1].trim() : "")); try { const [ctR, msR] = await Promise.all([fetch("/api/contracts?companyId=" + encodeURIComponent(companyId), { cache: "no-store" }), fetch("/api/measurements?companyId=" + encodeURIComponent(companyId), { cache: "no-store" })]); const ctJ = ctR.ok ? await ctR.json() : { contracts: [] }; const msJ = msR.ok ? await msR.json() : { measurements: [] }; const supN = supplierName.trim().toLowerCase(); setSupplierContractsInfo({ contracts: (ctJ.contracts || []).filter((x: any) => String(x.supplierName || "").trim().toLowerCase() === supN), measuredApprovedCents: (msJ.measurements || []).filter((m: any) => m.status === "approved" && String(m.supplierName || "").trim().toLowerCase() === supN).reduce((a: number, m: any) => a + Number(m.amountCents || 0), 0) }); } catch {} setJustification(""); setMessage(""); }
   function updateRow(id: string, field: string, value: string) { setRows((current) => current.map((row) => { if (row.id !== id) return row; const centsFields = ["monthlyCents","measuredCents","mobilizationCents","demobilizationCents","reimbursementCents","discountCents","mobDesmobCents","operatorMonthlyCents","operatorMeasuredCents"]; const converted: any = centsFields.includes(field) ? Math.round(Number(value || 0) * 100) : field === "workedDays" ? Number(value || 0) : value; const next = field === "mobDesmobCents" ? { ...row, mobilizationCents: converted, demobilizationCents: 0 } : { ...row, [field]: converted }; if (field === "workedDays") { const days = Number(converted || 0); const eqMonthly = Number(next.equipmentMonthlyCents || next.monthlyCents || 0); const opMonthly = Number(next.operatorMonthlyCents || 0); next.equipmentMeasuredCents = days >= 30 ? eqMonthly : Math.min(eqMonthly, Math.round((eqMonthly * days) / 30)); next.operatorMeasuredCents = days >= 30 ? opMonthly : Math.min(opMonthly, Math.round((opMonthly * days) / 30)); next.measuredCents = next.equipmentMeasuredCents + next.operatorMeasuredCents; } if (field === "operatorMonthlyCents" || field === "operatorMeasuredCents") { next.monthlyCents = Number(next.equipmentMonthlyCents || 0) + Number(next.operatorMonthlyCents || 0); next.measuredCents = Number(next.equipmentMeasuredCents || 0) + Number(next.operatorMeasuredCents || 0); } next.totalCents = Number(next.measuredCents || 0) + Number(next.mobilizationCents || 0) + Number(next.demobilizationCents || 0) + Number(next.reimbursementCents || 0) - Number(next.discountCents || 0); return next; })); }
   const number = (cents = 0) => (Number(cents) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const totals = rows.reduce((sum, row) => ({ measured: sum.measured + row.measuredCents, mob: sum.mob + row.mobilizationCents + row.demobilizationCents, reimbursement: sum.reimbursement + row.reimbursementCents, discount: sum.discount + row.discountCents, total: sum.total + row.totalCents }), { measured: 0, mob: 0, reimbursement: 0, discount: 0, total: 0 });
@@ -6330,7 +6338,7 @@ setSignedAttachmentName(lastField("signed_attachment_name")); try { const [ctR, 
         </div>
       </div>
     );
-  })()}<div className="mt-4 flex justify-end print:hidden"><button onClick={printReport} className="btn-primary"><Printer size={17}/>Imprimir / Salvar PDF</button></div>{history.length>0&&<div className="mt-6 rounded-xl border border-slate-200 print:hidden"><div className="border-b border-slate-200 p-4"><h4 className="font-black">Histórico de correções para auditoria</h4><p className="text-sm text-slate-500">Registros permanentes da competência, com responsável e justificativa.</p></div><div className="overflow-x-auto"><table><thead><tr><th>Data e hora</th><th>Responsável</th><th>Equipamento</th><th>Campo</th><th>Antes</th><th>Depois</th><th>Justificativa</th></tr></thead><tbody>{[...history].reverse().map((entry:any)=><tr key={entry.id}><td>{new Date(entry.createdAt).toLocaleString("pt-BR")}</td><td>{entry.createdByName}</td><td>{rows.find((row)=>row.id===entry.itemId)?.fleetNumber||entry.equipmentId||"—"}</td><td>{auditFields[entry.fieldName]||entry.fieldName}</td><td>{(['workflow_stage','fiscal_invoices_list','modality_check','taxes_check','internal_invoice_number','signed_attachment_name'].includes(entry.fieldName) ? String(entry.oldValue || '—') : auditValue(entry.fieldName,entry.oldValue))}</td><td className="font-semibold">{(['workflow_stage','fiscal_invoices_list','modality_check','taxes_check','internal_invoice_number','signed_attachment_name'].includes(entry.fieldName) ? String(entry.newValue || '—') : auditValue(entry.fieldName,entry.newValue))}</td><td>{entry.justification}</td></tr>)}</tbody></table></div></div>}</div>}</section>;
+  })()}<div className="mt-4 flex justify-end print:hidden"><button onClick={printReport} className="btn-primary"><Printer size={17}/>Imprimir / Salvar PDF</button></div>{history.length>0&&<div className="mt-6 rounded-xl border border-slate-200 print:hidden"><div className="border-b border-slate-200 p-4"><h4 className="font-black">Histórico de correções para auditoria</h4><p className="text-sm text-slate-500">Registros permanentes da competência, com responsável e justificativa.</p></div><div className="overflow-x-auto"><table><thead><tr><th>Data e hora</th><th>Responsável</th><th>Equipamento</th><th>Campo</th><th>Antes</th><th>Depois</th><th>Justificativa</th></tr></thead><tbody>{[...history].reverse().map((entry:any)=><tr key={entry.id}><td>{new Date(entry.createdAt).toLocaleString("pt-BR")}</td><td>{entry.createdByName}</td><td>{rows.find((row)=>row.id===entry.itemId)?.fleetNumber||entry.equipmentId||"—"}</td><td>{auditFields[entry.fieldName]||entry.fieldName}</td><td>{(['workflow_stage','approval_status','fiscal_invoices_list','modality_check','taxes_check','internal_invoice_number','signed_attachment_name'].includes(entry.fieldName) ? String(entry.oldValue || '—') : auditValue(entry.fieldName,entry.oldValue))}</td><td className="font-semibold">{(['workflow_stage','approval_status','fiscal_invoices_list','modality_check','taxes_check','internal_invoice_number','signed_attachment_name'].includes(entry.fieldName) ? String(entry.newValue || '—') : auditValue(entry.fieldName,entry.newValue))}</td><td>{entry.justification}</td></tr>)}</tbody></table></div></div>}</div>}</section>;
 }
 
 type ReportSearchOption = { value: string; label: string; search?: string };
@@ -7265,11 +7273,19 @@ const lastField = (fn: string) => {
   const found = [...histList].reverse().find((h: any) => h.fieldName === fn);
   return found ? String(found.newValue || "") : "";
 };
-setFiscalInvoicesList(lastField("fiscal_invoices_list"));
-setModalityCheck(lastField("modality_check"));
-setTaxesCheck(lastField("taxes_check"));
-setInternalInvoiceNumber(lastField("internal_invoice_number"));
-setSignedAttachmentName(lastField("signed_attachment_name")); setSummary(data.summary || {}); }
+const encHist = [...histList].reverse().find((h: any) => String(h.justification || "").includes("Fatura Interna:"));
+const encJust = encHist ? String(encHist.justification || "") : "";
+const extPart = (label: string) => {
+  const m = encJust.match(new RegExp(label + "\\s*([^|]+)", "i"));
+  return m ? m[1].trim() : "";
+};
+setFiscalInvoicesList(lastField("fiscal_invoices_list") || extPart("Faturas/NFs:"));
+setModalityCheck(lastField("modality_check") || extPart("Modalidade:"));
+setTaxesCheck(lastField("taxes_check") || extPart("Impostos:"));
+setInternalInvoiceNumber(lastField("internal_invoice_number") || extPart("Fatura Interna:"));
+const attHist = [...histList].reverse().find((h: any) => String(h.justification || "").includes("com anexo:"));
+const attMatch = attHist ? String(attHist.justification || "").match(/com anexo:\s*([^)]+)\)/i) : null;
+setSignedAttachmentName(lastField("signed_attachment_name") || (attMatch ? attMatch[1].trim() : "")); setSummary(data.summary || {}); }
   function editProduct(row: any) {
     setEditingId(row.id);
     setForm({
@@ -8561,6 +8577,7 @@ const output = await workbook.xlsx.writeBuffer();
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
 
 
 

@@ -6241,6 +6241,15 @@ setSignedAttachmentName(lastField("signed_attachment_name")); try { const [ctR, 
     const globalContractCents = supplierContractsInfo.contracts.reduce((acc: number, x: any) => acc + Number(x.totalCents ?? x.totalValueCents ?? 0), 0);
     const remainingAfterCurrentCents = Math.max(0, globalContractCents - supplierContractsInfo.measuredApprovedCents - (lastStage === "ENCERRADA" ? 0 : totals.total));
     const advanceStage = async (nextStage: string, extraNote: string, closeContract = false) => {
+    const metaChanges: any[] = [];
+    const lastHv = (fn: string) => { const f = [...history].reverse().find((h: any) => h.fieldName === fn); return f ? String(f.newValue || "") : ""; };
+    ([["fiscal_invoices_list", fiscalInvoicesList.trim()], ["modality_check", modalityCheck.trim()], ["taxes_check", taxesCheck.trim()], ["internal_invoice_number", internalInvoiceNumber.trim()], ["signed_attachment_name", signedAttachmentName.trim()]] as Array<[string, string]>).forEach(([fn, v]) => {
+      const pv = lastHv(fn);
+      if (v && v !== pv) metaChanges.push({ itemId: "report", fieldName: fn, oldValue: pv, newValue: v });
+    });
+    if (metaChanges.length > 0) {
+      await fetch("/api/appropriation-adjustments", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ companyId, scope: "measurement", referenceMonth, periodStart, periodEnd, supplierName, justification: extraNote || "Dados fiscais registrados na etapa", changes: metaChanges }) });
+    }
       setMessage("Registrando etapa: " + nextStage + "...");
       const pendingChanges: any[] = [];
       for (const row of rows) {
@@ -8552,6 +8561,7 @@ const output = await workbook.xlsx.writeBuffer();
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
 
 
 

@@ -122,7 +122,7 @@ export async function PATCH(request: Request) {
     const db = getDb();
     const [invoice] = await db.select().from(fiscalInvoices).where(and(eq(fiscalInvoices.id, body.invoiceId || ""), eq(fiscalInvoices.companyId, companyId))).limit(1);
     if (!invoice) return Response.json({ error: "Nota fiscal não encontrada." }, { status: 404 });
-    if (action === "update_meta") { const curObs = String(invoice.observation || "").replace(/\s*\[LF:[^\]]*\]/g, "").trim(); const lfVal = body.fiscalLaunchNumber !== undefined ? String(body.fiscalLaunchNumber || "").trim() : (String(invoice.observation || "").match(/\[LF:([^\]]*)\]/)?.[1] || ""); const nextObs = [curObs, lfVal ? `[LF:${lfVal}]` : ""].filter(Boolean).join("\n") || null; const nextStatus = body.status !== undefined ? String(body.status || "").trim() : (lfVal && (!invoice.status || invoice.status === "pending_review" || invoice.status === "Aguardando conferência") ? "Aguardando Pagamento" : invoice.status); await db.run(sql`UPDATE fiscal_invoices SET status = ${nextStatus}, observation = ${nextObs} WHERE id = ${invoice.id} AND company_id = ${companyId}`);
+    if (action === "update_meta") { const curObs = String(invoice.observation || "").replace(/\s*\[LF:[^\]]*\]/g, "").trim(); const lfVal = body.fiscalLaunchNumber !== undefined ? String(body.fiscalLaunchNumber || "").trim() : (String(invoice.observation || "").match(/\[LF:([^\]]*)\]/)?.[1] || ""); const nextObs = [curObs, lfVal ? `[LF:${lfVal}]` : ""].filter(Boolean).join("\n") || null; const nextStatus = body.status !== undefined ? String(body.status || "").trim() : (lfVal && (!invoice.status || invoice.status === "pending_review" || invoice.status === "Aguardando conferência") ? "Aguardando Pagamento" : invoice.status); await db.update(fiscalInvoices).set({ status: nextStatus, observation: nextObs }).where(and(eq(fiscalInvoices.id, invoice.id), eq(fiscalInvoices.companyId, companyId)));
       try { await db.insert(auditLog).values({ id: crypto.randomUUID(), companyId, userId: access.user.userId, action: "invoice.update_meta", entity: "fiscal_invoice", entityId: invoice.id, createdAt: new Date().toISOString() }); } catch {} return Response.json({ status: nextStatus, fiscalLaunchNumber: lfVal }); } const status = action === "approve" ? "approved" : action === "cancel" ? "cancelled" : "pending_review";
     await db.batch([
       db.update(fiscalInvoices).set({ status, accountingChecked: action === "approve" }).where(eq(fiscalInvoices.id, invoice.id)),
@@ -131,6 +131,7 @@ export async function PATCH(request: Request) {
     return Response.json({ status });
   } catch (error) { return apiError(error); }
 }
+
 
 
 

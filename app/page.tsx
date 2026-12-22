@@ -3497,7 +3497,45 @@ function InvoicePage() {
     setHeader({ ...emptyHeader, ...data.invoice, supplierId: data.invoice.supplierId || "", supplierName: data.invoice.supplierName || "" });
     setItems(data.items || []); setPayments(data.payments?.length ? data.payments : [{ amount: 0, dueDate: "", paymentMethod: "Boleto" }]); setSelectedOrderId(data.invoice.maintenanceOrderId || ""); setMode("form"); setNotice("Nota fiscal aberta para alteração. Confira os dados e salve.");
   }
-  async function generateInvoiceForm(invoice: any, automatic = false) {
+  const valorPorExtensoBRL = (valor: number): string => {
+  const n = Math.round(Number(valor || 0) * 100);
+  if (n === 0) return "zero real";
+  const u = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+  const d = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+  const c = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+  const grp = (v: number): string => {
+    if (v === 0) return "";
+    if (v === 100) return "cem";
+    const parts: string[] = [];
+    const cen = Math.floor(v / 100), rest = v % 100;
+    if (cen > 0) parts.push(c[cen]);
+    if (rest > 0 && rest < 20) parts.push(u[rest]);
+    else if (rest >= 20) {
+      const dez = Math.floor(rest / 10), uni = rest % 10;
+      parts.push(d[dez] + (uni > 0 ? " e " + u[uni] : ""));
+    }
+    return parts.join(" e ");
+  };
+  const inteiro = Math.floor(n / 100), centavos = n % 100;
+  const milhoes = Math.floor(inteiro / 1000000);
+  const milhares = Math.floor((inteiro % 1000000) / 1000);
+  const unidades = inteiro % 1000;
+  const segs: string[] = [];
+  if (milhoes > 0) segs.push(grp(milhoes) + (milhoes === 1 ? " milhão" : " milhões"));
+  if (milhares > 0) segs.push((milhares === 1 ? "mil" : grp(milhares) + " mil"));
+  if (unidades > 0) segs.push(grp(unidades));
+  let res = "";
+  if (segs.length > 0) {
+    res = segs.length > 1 ? segs.slice(0, -1).join(", ") + " e " + segs[segs.length - 1] : segs[0];
+    res += (inteiro === 1 ? " real" : " reais");
+  }
+  if (centavos > 0) {
+    const cTxt = grp(centavos) + (centavos === 1 ? " centavo" : " centavos");
+    res = res ? res + " e " + cTxt : cTxt;
+  }
+  return res.charAt(0).toUpperCase() + res.slice(1);
+};
+async function generateInvoiceForm(invoice: any, automatic = false) {
     setBusy(true); setNotice(automatic ? "Nota fiscal salva. Gerando a FATURA para impressão..." : "Gerando a FATURA bilíngue no modelo padrão...");
     try {
       const [templateResponse, detailResponse] = await Promise.all([fetch("/templates/modelo-fatura-nota-fiscal.xlsx"), fetch(`/api/invoices?companyId=${encodeURIComponent(companyId)}&invoiceId=${encodeURIComponent(invoice.id)}`)]);
@@ -3639,7 +3677,7 @@ sumTaxPairs.forEach(([col, val]) => {
 });
 sheet.getCell(`M${totalRowIdx}`).value = sumNetCents / 100;
 sheet.getCell(`M${totalRowIdx}`).numFmt = "#,##0.00";
-sheet.getCell(`D${totalRowIdx + 1}`).value = (sumNetCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+sheet.getCell(`D${totalRowIdx + 1}`).value = valorPorExtensoBRL(sumNetCents / 100);
 const baseSup = suppliers.find((s: any) => String(s.id) === String(base.supplierId));
 const supCnpj = String(baseSup?.cnpj || baseSup?.document || "");
 sheet.getCell("D4").value = `${base.supplierName || ""}${supCnpj ? ` - CNPJ: ${supCnpj}` : ""} - FATURA AGRUPADA (${nfNumbers})`;
@@ -8655,6 +8693,7 @@ const output = await workbook.xlsx.writeBuffer();
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
 
 
 

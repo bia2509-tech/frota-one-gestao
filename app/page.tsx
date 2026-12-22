@@ -3497,7 +3497,42 @@ function InvoicePage() {
     setHeader({ ...emptyHeader, ...data.invoice, supplierId: data.invoice.supplierId || "", supplierName: data.invoice.supplierName || "" });
     setItems(data.items || []); setPayments(data.payments?.length ? data.payments : [{ amount: 0, dueDate: "", paymentMethod: "Boleto" }]); setSelectedOrderId(data.invoice.maintenanceOrderId || ""); setMode("form"); setNotice("Nota fiscal aberta para alteração. Confira os dados e salve.");
   }
-  const valorPorExtensoBRL = (valor: number): string => {
+  const valorPorExtensoChines = (valor: number): string => {
+  const digits = ["零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"];
+  const units = ["", "拾", "佰", "仟", "万", "拾", "佰", "仟", "亿"];
+  const n = Math.round(Number(valor || 0) * 100);
+  if (n === 0) return "零元整";
+  const intPart = Math.floor(n / 100);
+  const decPart = n % 100;
+  let cn = "";
+  if (intPart > 0) {
+    const s = String(intPart);
+    let zeroFlag = false;
+    for (let i = 0; i < s.length; i++) {
+      const d = Number(s[i]);
+      const pos = s.length - 1 - i;
+      if (d === 0) {
+        zeroFlag = true;
+        if (pos === 4 || pos === 8) cn += units[pos];
+      } else {
+        if (zeroFlag) { cn += "零"; zeroFlag = false; }
+        cn += digits[d] + units[pos];
+      }
+    }
+    cn += "元";
+  }
+  const jiao = Math.floor(decPart / 10);
+  const fen = decPart % 10;
+  if (jiao === 0 && fen === 0) {
+    cn += "整";
+  } else {
+    if (jiao > 0) cn += digits[jiao] + "角";
+    else if (intPart > 0) cn += "零";
+    if (fen > 0) cn += digits[fen] + "分";
+  }
+  return cn;
+};
+const valorPorExtensoBRL = (valor: number): string => {
   const n = Math.round(Number(valor || 0) * 100);
   if (n === 0) return "zero real";
   const u = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
@@ -3677,7 +3712,7 @@ sumTaxPairs.forEach(([col, val]) => {
 });
 sheet.getCell(`M${totalRowIdx}`).value = sumNetCents / 100;
 sheet.getCell(`M${totalRowIdx}`).numFmt = "#,##0.00";
-sheet.getCell(`D${totalRowIdx + 1}`).value = valorPorExtensoBRL(sumNetCents / 100);
+sheet.getCell(`D${totalRowIdx + 1}`).value = `${valorPorExtensoBRL(sumNetCents / 100)} (${valorPorExtensoChines(sumNetCents / 100)})`;
 const baseSup = suppliers.find((s: any) => String(s.id) === String(base.supplierId));
 const supCnpj = String(baseSup?.cnpj || baseSup?.document || "");
 sheet.getCell("D4").value = `${base.supplierName || ""}${supCnpj ? ` - CNPJ: ${supCnpj}` : ""} - FATURA AGRUPADA (${nfNumbers})`;
@@ -8693,6 +8728,7 @@ const output = await workbook.xlsx.writeBuffer();
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
 
 
 

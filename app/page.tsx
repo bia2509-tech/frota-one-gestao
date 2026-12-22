@@ -3681,9 +3681,10 @@ details.forEach((d: any, idx: number) => {
   sumPis += pis; sumCofins += cofins; sumInss += inss; sumIrrf += irrf; sumCsll += csll; sumIss += iss; sumIcms += icms;
   sumNetCents += netCents;
 
+  const cleanObs = String(inv.observation || "").replace(/\[LF:[^\]]*\]/gi, "").trim();
   const firstDesc = (d.items || []).map((it: any) => it.description).filter(Boolean).join(" / ");
-  const dtFmt = String(inv.issueDate || "").split("-").reverse().join("/");
-  sheet.getCell(`B${rowIdx}`).value = `NF ${inv.invoiceNumber || ""}${firstDesc ? ` • ${firstDesc}` : ""}${dtFmt ? ` (${dtFmt})` : ""}`;
+  const lineDetail = cleanObs || firstDesc;
+  sheet.getCell(`B${rowIdx}`).value = `NF ${inv.invoiceNumber || ""}${lineDetail ? ` • ${lineDetail}` : ""}`;
   sheet.getCell(`B${rowIdx}`).alignment = { horizontal: "left", vertical: "middle", wrapText: true };
   sheet.getCell(`D${rowIdx}`).value = 1;
   sheet.getCell(`D${rowIdx}`).numFmt = "#,##0.00";
@@ -3717,7 +3718,12 @@ sheet.getCell(`M${totalRowIdx}`).numFmt = "#,##0.00";
 sheet.getCell(`D${totalRowIdx + 1}`).value = valorPorExtensoChines(sumNetCents / 100);
 const baseSup = suppliers.find((s: any) => String(s.id) === String(base.supplierId));
 const supCnpj = String(baseSup?.cnpj || baseSup?.document || "");
-sheet.getCell("D4").value = `${base.supplierName || ""}${supCnpj ? ` - CNPJ: ${supCnpj}` : ""} - FATURA AGRUPADA (${nfNumbers})`;
+const uniquePeriods = Array.from(new Set(details.map((d: any) => {
+  const obs = String(d.invoice?.observation || "").replace(/\[LF:[^\]]*\]/gi, "").trim();
+  const itemDesc = (d.items || []).map((it: any) => it.description).filter(Boolean).join(" / ");
+  return obs || itemDesc;
+}).filter(Boolean)));
+sheet.getCell("D4").value = `${base.supplierName || ""}${supCnpj ? ` — CNPJ: ${supCnpj}` : ""}${uniquePeriods.length > 0 ? ` — ${uniquePeriods.join(" / ")}` : ""}`;
 const nowDt = new Date();
 const mesesPt = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 sheet.getCell("N3").value = `${nowDt.getFullYear()}年 ${String(nowDt.getMonth()+1).padStart(2,"0")}月 ${String(nowDt.getDate()).padStart(2,"0")}日\n${nowDt.getDate()} de ${mesesPt[nowDt.getMonth()]} de ${nowDt.getFullYear()}`;
@@ -8730,6 +8736,7 @@ const output = await workbook.xlsx.writeBuffer();
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
 
 
 

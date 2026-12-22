@@ -3564,47 +3564,94 @@ sheet.pageSetup = {
 };
       const base = details[0].invoice || selectedRows[0];
       const nfNumbers = details.map((d: any) => d.invoice?.invoiceNumber).filter(Boolean).join(", ");
-      const dates = details.map((d: any) => String(d.invoice?.issueDate || "").split("-").reverse().join("/")).filter(Boolean).join(", ");
-      let totalCents = 0, pisVal = 0, cofinsVal = 0, inssVal = 0, irrfVal = 0, csllVal = 0, issVal = 0, icmsVal = 0;
-      const qLabels: string[] = [];
-      for (const d of details) {
-        const inv = d.invoice || {};
-        totalCents += Number(inv.totalCents || 0);
-        pisVal += Number(inv.pisCents || 0) / 100;
-        cofinsVal += Number(inv.cofinsCents || 0) / 100;
-        inssVal += Number(inv.inssCents || 0) / 100;
-        irrfVal += Number(inv.irrfCents || 0) / 100;
-        csllVal += Number(inv.csllCents || 0) / 100;
-        issVal += Number(inv.issCents || 0) / 100;
-        icmsVal += Number(inv.icmsCents || 0) / 100;
-        for (const it of (d.items || [])) {
-          if (it.description) qLabels.push(`${it.description} (NF ${inv.invoiceNumber})`);
-        }
-      }
-      const totalTaxes = pisVal + cofinsVal + inssVal + irrfVal + csllVal + issVal + icmsVal;
-      const netCents = Math.max(0, totalCents - Math.round(totalTaxes * 100));
-      sheet.getCell("A7").value = `NFs ${nfNumbers} (Emissões: ${dates}) - ${qLabels.slice(0, 6).join("; ")}`;
-      sheet.getCell("A7").alignment = { horizontal: "left", vertical: "middle", wrapText: true };
-      sheet.getCell("E7").value = selectedRows.length;
-      sheet.getCell("E7").value = totalCents / 100;
-      const taxCols: Array<[string, number]> = [["F", pisVal], ["G", cofinsVal], ["H", inssVal], ["I", irrfVal], ["J", csllVal], ["K", issVal], ["L", icmsVal]];
-      taxCols.forEach(([col, val]) => { if (val > 0) { sheet.getCell(`${col}7`).value = val; sheet.getCell(`${col}13`).value = val; sheet.getCell(`${col}7`).numFmt = "#,##0.00"; sheet.getCell(`${col}13`).numFmt = "#,##0.00"; } });
-      sheet.getCell("M7").value = netCents / 100;
-      sheet.getCell("E13").value = totalCents / 100;
-      sheet.getCell("M13").value = netCents / 100;
-      ["E7", "M7", "E13", "M13"].forEach((addr) => { sheet.getCell(addr).numFmt = "#,##0.00"; });
-      sheet.getCell("O7").value = `Fatura agrupada (${selectedRows.length} NFs) - Fornecedor: ${base.supplierName || ""}`;
-      [4, 7, 8, 9, 10, 11, 12, 13, 14].forEach((rIdx) => {
+      const existingCtrls = details.map((d: any) => String(d.invoice?.fiscalLaunchNumber || "").trim()).filter(Boolean);
+const autoIdx = Math.max(1, invoices.length + 1);
+const yr = new Date().toISOString().slice(0, 4);
+const defaultCtrl = existingCtrls[0] || `FAT-${yr}-${String(autoIdx).padStart(4, "0")}`;
+const typedCtrl = typeof window !== "undefined" ? window.prompt("Informe o Número de Controle desta Fatura Agrupada:", defaultCtrl) : defaultCtrl;
+const ctrlNumber = (typedCtrl && typedCtrl.trim()) ? typedCtrl.trim() : defaultCtrl;
+
+for (const r of selectedRows) {
+  await updateInvoiceMeta(r.id, { fiscalLaunchNumber: ctrlNumber });
+}
+
+sheet.getCell("M1").value = `Nº Controle: ${ctrlNumber}`;
+sheet.getCell("M1").font = { bold: true, size: 10 };
+sheet.getCell("M1").alignment = { horizontal: "right", vertical: "middle" };
+
+const extraNeeded = Math.max(0, details.length - 6);
+if (extraNeeded > 0) {
+  sheet.spliceRows(12, 0, ...Array(extraNeeded).fill([]));
+}
+const totalRowIdx = 13 + extraNeeded;
+
+let totalCents = 0, sumPis = 0, sumCofins = 0, sumInss = 0, sumIrrf = 0, sumCsll = 0, sumIss = 0, sumIcms = 0, sumNetCents = 0;
+
+details.forEach((d: any, idx: number) => {
+  const inv = d.invoice || {};
+  const rowIdx = 7 + idx;
+  const grossCents = Number(inv.totalCents || 0);
+  const pis = Number(inv.pisCents || 0) / 100;
+  const cofins = Number(inv.cofinsCents || 0) / 100;
+  const inss = Number(inv.inssCents || 0) / 100;
+  const irrf = Number(inv.irrfCents || 0) / 100;
+  const csll = Number(inv.csllCents || 0) / 100;
+  const iss = Number(inv.issCents || 0) / 100;
+  const icms = Number(inv.icmsCents || 0) / 100;
+  const cbsIbsRet = (d.items || []).reduce((acc: number, it: any) => acc + (it?.cbsIbsMode === "retido" ? (Number(it?.cbs || 0) + Number(it?.ibs || 0)) : 0), 0);
+  const rowTaxes = pis + cofins + inss + irrf + csll + iss + icms + cbsIbsRet;
+  const netCents = Math.max(0, grossCents - Math.round(rowTaxes * 100));
+
+  totalCents += grossCents;
+  sumPis += pis; sumCofins += cofins; sumInss += inss; sumIrrf += irrf; sumCsll += csll; sumIss += iss; sumIcms += icms;
+  sumNetCents += netCents;
+
+  const firstDesc = (d.items || []).map((it: any) => it.description).filter(Boolean).join(" / ");
+  const dtFmt = String(inv.issueDate || "").split("-").reverse().join("/");
+  sheet.getCell(`A${rowIdx}`).value = `NF ${inv.invoiceNumber || ""}${firstDesc ? ` • ${firstDesc}` : ""}${dtFmt ? ` (${dtFmt})` : ""}`;
+  sheet.getCell(`A${rowIdx}`).alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+  sheet.getCell(`D${rowIdx}`).value = 1;
+  sheet.getCell(`D${rowIdx}`).numFmt = "#,##0.00";
+  sheet.getCell(`E${rowIdx}`).value = grossCents / 100;
+  sheet.getCell(`E${rowIdx}`).numFmt = "#,##0.00";
+
+  const rowTaxPairs: Array<[string, number]> = [["F", pis], ["G", cofins], ["H", inss], ["I", irrf], ["J", csll], ["K", iss], ["L", icms]];
+  rowTaxPairs.forEach(([col, val]) => {
+    if (val > 0) {
+      sheet.getCell(`${col}${rowIdx}`).value = val;
+      sheet.getCell(`${col}${rowIdx}`).numFmt = "#,##0.00";
+    }
+  });
+
+  sheet.getCell(`M${rowIdx}`).value = netCents / 100;
+  sheet.getCell(`M${rowIdx}`).numFmt = "#,##0.00";
+  sheet.getRow(rowIdx).height = 34;
+});
+
+sheet.getCell(`E${totalRowIdx}`).value = totalCents / 100;
+sheet.getCell(`E${totalRowIdx}`).numFmt = "#,##0.00";
+const sumTaxPairs: Array<[string, number]> = [["F", sumPis], ["G", sumCofins], ["H", sumInss], ["I", sumIrrf], ["J", sumCsll], ["K", sumIss], ["L", sumIcms]];
+sumTaxPairs.forEach(([col, val]) => {
+  if (val > 0) {
+    sheet.getCell(`${col}${totalRowIdx}`).value = val;
+    sheet.getCell(`${col}${totalRowIdx}`).numFmt = "#,##0.00";
+  }
+});
+sheet.getCell(`M${totalRowIdx}`).value = sumNetCents / 100;
+sheet.getCell(`M${totalRowIdx}`).numFmt = "#,##0.00";
+sheet.getCell(`C${totalRowIdx + 1}`).value = numberToChineseCurrency(sumNetCents / 100);
+sheet.getCell("C7").value = `Fatura agrupada (${selectedRows.length} NFs: ${nfNumbers}) - Fornecedor: ${base.supplierName || ""}`;
+
+for (let rIdx = 4; rIdx <= totalRowIdx + 1; rIdx++) {
   const row = sheet.getRow(rIdx);
   row.eachCell((cell) => {
     cell.alignment = { ...(cell.alignment || {}), wrapText: true, vertical: "middle" };
   });
-  if (rIdx === 7) row.height = Math.max(row.height || 36, 48);
-});
+}
 const output = await workbook.xlsx.writeBuffer();
       const blob = new Blob([new Uint8Array(output)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob), link = document.createElement("a");
-      link.href = url; link.download = `FATURA_AGRUPADA_${String(base.supplierName || "FORNECEDOR").replace(/[^a-zA-Z0-9]/g, "_")}_${selectedRows.length}NFs.xlsx`; link.click(); URL.revokeObjectURL(url);
+      link.href = url; link.download = `FATURA_${ctrlNumber}_${String(base.supplierName || "FORNECEDOR").replace(/[^a-zA-Z0-9]/g, "_")}_${selectedRows.length}NFs.xlsx`; link.click(); URL.revokeObjectURL(url);
       setNotice(`FATURA agrupada das NFs (${nfNumbers}) gerada com sucesso! Total: R$ ${(totalCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Não foi possível gerar a FATURA agrupada.");
@@ -8577,6 +8624,7 @@ const output = await workbook.xlsx.writeBuffer();
     <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>Fornecedor</th><th>Nota</th><th>Produto(s)</th><th>Original</th><th>Utilizado</th><th>Saldo</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.map((r) => { const linked = r.fiscalInvoiceId ? invoiceDetailsMap[r.fiscalInvoiceId] : null; const prods = linked?.items?.map((it: any) => `${it.description} (${it.quantity})`).join(", ") || "Combustível (Crédito)"; return <tr key={r.id}><td>{r.supplierName}</td><td className="font-bold">{r.creditNumber}</td><td className="text-xs text-slate-600">{prods}</td><td>{(r.originalCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{((r.originalCents - r.remainingCents) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="font-semibold">{(r.remainingCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>{r.remainingCents > 0 ? "Disponível" : "Utilizado"}</td><td><div className="flex flex-wrap gap-2"><button type="button" onClick={() => generateCreditInvoiceForm(r)} disabled={busy} className="row-action"><FileSpreadsheet size={14}/>Imprimir FATURA</button><button type="button" onClick={() => startEdit(r)} disabled={busy} className="row-action"><Pencil size={14}/>Editar</button></div></td></tr>; })}{!rows.length && <tr><td colSpan={8} className="py-4 text-center text-slate-500">Nenhuma nota de crédito cadastrada.</td></tr>}</tbody></table></div>
   </section>}</div>;
 }
+
 
 
 

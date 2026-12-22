@@ -5,7 +5,7 @@ import { apiError, requirePermission } from "@/lib/tenant";
 
 const allowedFields = new Set([
   "monthlyCents", "workedDays", "measuredCents", "mobilizationCents",
-  "demobilizationCents", "reimbursementCents", "discountCents", "observation", "approval_status", "print_status", "workflow_stage", "supplier_invoices", "internal_invoice",
+  "demobilizationCents", "reimbursementCents", "discountCents", "observation", "approval_status", "print_status", "workflow_stage", "supplier_invoices", "internal_invoice", "fiscal_invoices_list", "modality_check", "taxes_check", "internal_invoice_number", "signed_attachment_name", "signed_attachment_data",
 ]);
 
 export async function GET(request: Request) {
@@ -54,5 +54,6 @@ export async function POST(request: Request) {
     return Response.json({ correctionId, saved: rows.length, createdAt }, { status: 201 });
   } catch (error) { return apiError(error); }
 }
+
 
 
